@@ -523,8 +523,4 @@ public class PlayerService implements ReadWriteLockSupport {
         }
         return player;
     }
-
-    public com.tesshu.jpsonic.domain.model.Player getDomainUPnPPlayer() {
-        return playerDao.getDomainPlayers(User.USERNAME_GUEST, UPNP_PLAYER_ID);
-    }
 }

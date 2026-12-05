@@ -26,6 +26,7 @@ import java.util.concurrent.atomic.LongAdder;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.tesshu.jpsonic.domain.model.ScanEvent;
 import com.tesshu.jpsonic.infrastructure.comparator.JpsonicComparators;
 import com.tesshu.jpsonic.infrastructure.language.MetadataReadingProcessor;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
@@ -33,8 +34,6 @@ import com.tesshu.jpsonic.persistence.api.entity.MediaFile.MediaType;
 import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao;
 import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao.ChildOrder;
-import com.tesshu.jpsonic.persistence.core.entity.ScanEvent;
-import com.tesshu.jpsonic.persistence.core.entity.ScanEvent.ScanEventType;
 import com.tesshu.jpsonic.service.MediaFileService;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
@@ -140,7 +139,7 @@ public class FileMetadataScanProcedure {
         boolean parsed = updatedCount > 0 || createdCount > 0;
 
         String comment = "Update(%d)/New(%d)".formatted(updatedCount, createdCount);
-        scanHelper.createScanEvent(context, ScanEventType.PARSE_ALBUM, comment);
+        scanHelper.createScanEvent(context, ScanEvent.Type.PARSE_ALBUM, comment);
 
         return parsed;
     }
@@ -311,7 +310,7 @@ public class FileMetadataScanProcedure {
         if (!scannerState.isEnableCleansing() || !context.sortStrict()) {
             updateIndexOfAlbum();
             scanHelper
-                .createScanEvent(context, ScanEventType.UPDATE_SORT_OF_ALBUM,
+                .createScanEvent(context, ScanEvent.Type.UPDATE_SORT_OF_ALBUM,
                         ScanConstants.MSG_SKIP);
             return updated;
         }
@@ -350,7 +349,7 @@ public class FileMetadataScanProcedure {
 
         String comment = "Merged(%d)/Copied(%d)/Compensated(%d)"
             .formatted(merged.size(), copied.size(), compensated.size());
-        scanHelper.createScanEvent(context, ScanEventType.UPDATE_SORT_OF_ALBUM, comment);
+        scanHelper.createScanEvent(context, ScanEvent.Type.UPDATE_SORT_OF_ALBUM, comment);
 
         return updated;
     }
@@ -466,7 +465,7 @@ public class FileMetadataScanProcedure {
         // Skip the update if marked as skippable
         if (skippable) {
             scanHelper
-                .createScanEvent(context, ScanEventType.UPDATE_ORDER_OF_ALBUM,
+                .createScanEvent(context, ScanEvent.Type.UPDATE_ORDER_OF_ALBUM,
                         ScanConstants.MSG_UNNECESSARY);
             return;
         }
@@ -482,7 +481,7 @@ public class FileMetadataScanProcedure {
 
         // Log scan event with number of updated entries
         String comment = "Updated order of (%d) albums".formatted(count);
-        scanHelper.createScanEvent(context, ScanEventType.UPDATE_ORDER_OF_ALBUM, comment);
+        scanHelper.createScanEvent(context, ScanEvent.Type.UPDATE_ORDER_OF_ALBUM, comment);
     }
 
     /**
@@ -511,7 +510,7 @@ public class FileMetadataScanProcedure {
         // Skip if cleansing is disabled or strict sort is not required
         if (!scannerState.isEnableCleansing() || !context.sortStrict()) {
             scanHelper
-                .createScanEvent(context, ScanEventType.UPDATE_SORT_OF_ARTIST,
+                .createScanEvent(context, ScanEvent.Type.UPDATE_SORT_OF_ARTIST,
                         ScanConstants.MSG_SKIP);
             return updated;
         }
@@ -549,7 +548,7 @@ public class FileMetadataScanProcedure {
         // Record the result as a scan event
         String comment = "Merged(%d)/Copied(%d)/Compensated(%d)"
             .formatted(merged.size(), copied.size(), compensated.size());
-        scanHelper.createScanEvent(context, ScanEventType.UPDATE_SORT_OF_ARTIST, comment);
+        scanHelper.createScanEvent(context, ScanEvent.Type.UPDATE_SORT_OF_ARTIST, comment);
 
         return updated;
     }
@@ -568,7 +567,7 @@ public class FileMetadataScanProcedure {
         // Skip the update if marked as skippable
         if (skippable) {
             scanHelper
-                .createScanEvent(context, ScanEventType.UPDATE_ORDER_OF_ARTIST,
+                .createScanEvent(context, ScanEvent.Type.UPDATE_ORDER_OF_ARTIST,
                         ScanConstants.MSG_UNNECESSARY);
             return;
         }
@@ -583,7 +582,7 @@ public class FileMetadataScanProcedure {
 
         // Record scan event with update count
         String comment = "Updated order of (%d) artists".formatted(count);
-        scanHelper.createScanEvent(context, ScanEventType.UPDATE_ORDER_OF_ARTIST, comment);
+        scanHelper.createScanEvent(context, ScanEvent.Type.UPDATE_ORDER_OF_ARTIST, comment);
     }
 
     /**
@@ -603,7 +602,7 @@ public class FileMetadataScanProcedure {
         }
 
         // Log scan event
-        scanHelper.createScanEvent(context, ScanEventType.UPDATE_ORDER_OF_SONG, null);
+        scanHelper.createScanEvent(context, ScanEvent.Type.UPDATE_ORDER_OF_SONG, null);
     }
 
 }

@@ -35,7 +35,6 @@ import java.util.stream.Collectors;
 
 import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.repository.MusicFolderDao;
-import com.tesshu.jpsonic.persistence.core.repository.StaticsDao;
 import com.tesshu.jpsonic.util.PlayerUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -56,7 +55,7 @@ class MusicFolderServiceTest {
         musicFolderDao = mock(MusicFolderDao.class);
         ScannerStateServiceImpl scannerStateService = mock(ScannerStateServiceImpl.class);
         Mockito.when(scannerStateService.tryScanningLock()).thenReturn(true);
-        musicFolderService = new MusicFolderServiceImpl(musicFolderDao, mock(StaticsDao.class),
+        musicFolderService = new MusicFolderServiceImpl(musicFolderDao, mock(ScanLogDao.class),
                 scannerStateService, mock(ApplicationEventPublisher.class));
 
         MusicFolder m1 = new MusicFolder(1, "/dummy/path", "Disabled&NonExisting", false, null, 0,

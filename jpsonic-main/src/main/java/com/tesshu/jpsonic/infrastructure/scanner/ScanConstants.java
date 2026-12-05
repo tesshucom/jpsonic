@@ -22,7 +22,7 @@ package com.tesshu.jpsonic.infrastructure.scanner;
 import java.util.Arrays;
 import java.util.List;
 
-import com.tesshu.jpsonic.persistence.core.entity.ScanEvent.ScanEventType;
+import com.tesshu.jpsonic.domain.model.ScanEvent;
 
 /**
  * Defines shared scan-related constants used across scan procedures and support
@@ -63,7 +63,7 @@ public final class ScanConstants {
      * Number of parsed media files between scan event emissions and log messages.
      * <p>
      * For every {@code SCAN_LOG_INTERVAL} media files scanned, the scanner logs
-     * progress and emits a {@link ScanEventType#SCANNED_COUNT} event.
+     * progress and emits a {@link ScanEvent.Type#SCANNED_COUNT} event.
      * </p>
      */
     public static final int SCAN_LOG_INTERVAL = 250;
@@ -109,18 +109,18 @@ public final class ScanConstants {
      * branching.
      * </p>
      */
-    public static final List<ScanEventType> SCAN_PHASE_ALL = Arrays
-        .asList(ScanEventType.BEFORE_SCAN, ScanEventType.MUSIC_FOLDER_CHECK,
-                ScanEventType.PARSE_FILE_STRUCTURE, ScanEventType.PARSE_VIDEO,
-                ScanEventType.PARSE_PODCAST, ScanEventType.CLEAN_UP_FILE_STRUCTURE,
-                ScanEventType.PARSE_ALBUM, ScanEventType.UPDATE_SORT_OF_ALBUM,
-                ScanEventType.UPDATE_ORDER_OF_ALBUM, ScanEventType.UPDATE_SORT_OF_ARTIST,
-                ScanEventType.UPDATE_ORDER_OF_ARTIST, ScanEventType.UPDATE_ORDER_OF_SONG,
-                ScanEventType.REFRESH_ALBUM_ID3, ScanEventType.UPDATE_ORDER_OF_ALBUM_ID3,
-                ScanEventType.REFRESH_ARTIST_ID3, ScanEventType.UPDATE_ORDER_OF_ARTIST_ID3,
-                ScanEventType.UPDATE_ALBUM_COUNTS, ScanEventType.UPDATE_GENRE_MASTER,
-                ScanEventType.RUN_STATS, ScanEventType.IMPORT_PLAYLISTS, ScanEventType.CHECKPOINT,
-                ScanEventType.AFTER_SCAN);
+    public static final List<ScanEvent.Type> SCAN_PHASE_ALL = Arrays
+        .asList(ScanEvent.Type.BEFORE_SCAN, ScanEvent.Type.MUSIC_FOLDER_CHECK,
+                ScanEvent.Type.PARSE_FILE_STRUCTURE, ScanEvent.Type.PARSE_VIDEO,
+                ScanEvent.Type.PARSE_PODCAST, ScanEvent.Type.CLEAN_UP_FILE_STRUCTURE,
+                ScanEvent.Type.PARSE_ALBUM, ScanEvent.Type.UPDATE_SORT_OF_ALBUM,
+                ScanEvent.Type.UPDATE_ORDER_OF_ALBUM, ScanEvent.Type.UPDATE_SORT_OF_ARTIST,
+                ScanEvent.Type.UPDATE_ORDER_OF_ARTIST, ScanEvent.Type.UPDATE_ORDER_OF_SONG,
+                ScanEvent.Type.REFRESH_ALBUM_ID3, ScanEvent.Type.UPDATE_ORDER_OF_ALBUM_ID3,
+                ScanEvent.Type.REFRESH_ARTIST_ID3, ScanEvent.Type.UPDATE_ORDER_OF_ARTIST_ID3,
+                ScanEvent.Type.UPDATE_ALBUM_COUNTS, ScanEvent.Type.UPDATE_GENRE_MASTER,
+                ScanEvent.Type.RUN_STATS, ScanEvent.Type.IMPORT_PLAYLISTS,
+                ScanEvent.Type.CHECKPOINT, ScanEvent.Type.AFTER_SCAN);
 
     // ------------------------------------------------------------------------------------
     // Acquisition and Wait Timing

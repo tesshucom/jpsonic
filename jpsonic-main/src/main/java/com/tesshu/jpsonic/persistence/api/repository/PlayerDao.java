@@ -36,7 +36,6 @@ import com.tesshu.jpsonic.domain.model.TranscodingDefinition.BitRateLimit;
 import com.tesshu.jpsonic.domain.system.CoverArtScheme;
 import com.tesshu.jpsonic.persistence.api.entity.PlayQueue;
 import com.tesshu.jpsonic.persistence.api.entity.Player;
-import com.tesshu.jpsonic.persistence.base.DaoUtils;
 import com.tesshu.jpsonic.persistence.base.TemplateWrapper;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.slf4j.Logger;
@@ -65,8 +64,6 @@ public class PlayerDao {
     private final TemplateWrapper template;
     private final PlayerDaoPlayQueueFactory playerDaoPlayQueueFactory;
     private final Map<Integer, PlayQueue> playlists;
-    private final RowMapper<com.tesshu.jpsonic.domain.model.Player> domainRowMapper = DaoUtils
-        .createRowMapper(com.tesshu.jpsonic.domain.model.Player.class);
 
     public PlayerDao(TemplateWrapper templateWrapper,
             PlayerDaoPlayQueueFactory playerDaoPlayQueueFactory) {
@@ -106,21 +103,6 @@ public class PlayerDao {
                 .query(sql, new PlayerRowMapper(playlists, playerDaoPlayQueueFactory), username,
                         clientId);
         }
-    }
-
-    public com.tesshu.jpsonic.domain.model.Player getDomainPlayers(String username,
-            @Nullable String clientId) {
-        String sql = """
-                select
-                id,
-                username,
-                transcode_scheme,
-                ip_address,
-                last_seen
-                from player
-                where username=? and client_id=?
-                """;
-        return template.queryOne(sql, domainRowMapper, username, clientId);
     }
 
     public void updateLastSeen(int id) {

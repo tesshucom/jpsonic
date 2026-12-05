@@ -23,6 +23,8 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 
+import com.tesshu.jpsonic.domain.model.ScanLog;
+import com.tesshu.jpsonic.domain.provider.resource.ScanLogProvider;
 import com.tesshu.jpsonic.persistence.NeedsDB;
 import com.tesshu.jpsonic.persistence.api.entity.Album;
 import com.tesshu.jpsonic.persistence.api.entity.Artist;
@@ -31,8 +33,6 @@ import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile.MediaType;
 import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.entity.Playlist;
-import com.tesshu.jpsonic.persistence.core.entity.ScanLog.ScanLogType;
-import com.tesshu.jpsonic.persistence.core.repository.StaticsDao;
 import com.tesshu.jpsonic.persistence.result.SortCandidate;
 import com.tesshu.jpsonic.util.PlayerUtils;
 import org.junit.jupiter.api.Test;
@@ -75,7 +75,7 @@ class DaoUnitTest {
     @Autowired
     private ShareDao shareDao;
     @Autowired
-    private StaticsDao staticsDao;
+    private ScanLogProvider scanLogProvider;
 
     @Test
     void testAlbumDao() {
@@ -211,11 +211,10 @@ class DaoUnitTest {
     }
 
     @Test
-    void testStaticsDao() {
-        staticsDao.getScanLog(ScanLogType.SCAN_ALL);
+    void testScanLogDao() {
+        scanLogProvider.findScanLog(ScanLog.Type.SCAN_ALL);
         Instant now = PlayerUtils.now();
-        staticsDao.deleteBefore(now);
-        staticsDao.getScanEvents(now);
-        staticsDao.getLastScanEventType(now);
+        scanLogProvider.getScanEvents(now);
+        scanLogProvider.getLastScanEventType(now);
     }
 }

@@ -12,14 +12,12 @@ import java.util.concurrent.atomic.LongAdder;
 import java.util.function.Function;
 
 import com.tesshu.jpsonic.domain.contract.Orderable;
+import com.tesshu.jpsonic.domain.model.ScanEvent;
+import com.tesshu.jpsonic.domain.model.ScanLog;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao;
-import com.tesshu.jpsonic.persistence.core.entity.ScanEvent;
-import com.tesshu.jpsonic.persistence.core.entity.ScanEvent.ScanEventType;
-import com.tesshu.jpsonic.persistence.core.entity.ScanLog.ScanLogType;
-import com.tesshu.jpsonic.persistence.core.repository.StaticsDao;
 import org.apache.commons.lang3.exception.UncheckedException;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
@@ -67,7 +65,7 @@ public class ScanHelper {
 
     private final ScannerStateServiceImpl scannerState;
     private final SettingsFacade settingsFacade;
-    private final StaticsDao staticsDao;
+    private final ScanLogDao scanLogDao;
     private final MediaFileDao mediaFileDao;
     private final Indexer indexer;
     private final WritableMediaFileService wmfs;
@@ -75,11 +73,11 @@ public class ScanHelper {
     private final AtomicBoolean cancel = new AtomicBoolean();
 
     public ScanHelper(ScannerStateServiceImpl scannerState, SettingsFacade settingsFacade,
-            StaticsDao staticsDao, MediaFileDao mediaFileDao, Indexer indexer,
+            ScanLogDao scanLogDao, MediaFileDao mediaFileDao, Indexer indexer,
             WritableMediaFileService wmfs) {
         this.scannerState = scannerState;
         this.settingsFacade = settingsFacade;
-        this.staticsDao = staticsDao;
+        this.scanLogDao = scanLogDao;
         this.mediaFileDao = mediaFileDao;
         this.indexer = indexer;
         this.wmfs = wmfs;
@@ -132,14 +130,14 @@ public class ScanHelper {
      *
      * @param logType the type of scan log to create
      */
-    void createScanLog(@NonNull ScanContext context, @NonNull ScanLogType logType) {
+    void createScanLog(@NonNull ScanContext context, ScanLog.@NonNull Type logType) {
         boolean shouldCreate = switch (logType) {
         case SCAN_ALL, EXPUNGE, FOLDER_CHANGED -> true;
         default -> context.useScanLog();
         };
 
         if (shouldCreate) {
-            staticsDao.createScanLog(context.scanDate(), logType);
+            scanLogDao.createScanLog(context.scanDate(), logType);
         }
     }
 
@@ -152,7 +150,7 @@ public class ScanHelper {
      * @param logType  the type of event being recorded
      * @param comment  optional message to include with the event
      */
-    public void createScanEvent(@NonNull ScanContext context, @NonNull ScanEventType logType,
+    public void createScanEvent(@NonNull ScanContext context, ScanEvent.@NonNull Type logType,
             @Nullable String comment) {
 
         scannerState.setLastEvent(logType);
@@ -180,7 +178,7 @@ public class ScanHelper {
         ScanEvent scanEvent = new ScanEvent(context.scanDate(), Instant.now(), logType, maxMemory,
                 totalMemory, freeMemory, null, comment);
 
-        staticsDao.createScanEvent(scanEvent);
+        scanLogDao.createScanEvent(scanEvent);
     }
 
     /**

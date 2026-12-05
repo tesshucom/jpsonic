@@ -26,7 +26,6 @@ import static org.mockito.Mockito.mock;
 import com.tesshu.jpsonic.domain.event.MusicFolderChangedEvent;
 import com.tesshu.jpsonic.domain.event.ScanFinishedEvent;
 import com.tesshu.jpsonic.persistence.base.TemplateWrapper;
-import com.tesshu.jpsonic.persistence.core.repository.StaticsDao;
 import com.tesshu.jpsonic.service.MediaFileCache;
 import com.tesshu.jpsonic.service.PlaylistService;
 import org.junit.jupiter.api.Test;
@@ -49,9 +48,9 @@ class PostScanProcedureEventTest {
     void testPublish() {
         PostScanProcedure postScanProcedure = new PostScanProcedure(
                 mock(MusicFolderServiceImpl.class), mock(IndexManager.class),
-                mock(PlaylistService.class), mock(TemplateWrapper.class), mock(StaticsDao.class),
-                mock(SortProcedureService.class), mock(MediaFileCache.class),
-                mock(ScanHelper.class), publisher);
+                mock(PlaylistService.class), mock(TemplateWrapper.class), mock(ScanLogDao.class),
+                mock(FolderStatisticsResister.class), mock(SortProcedureService.class),
+                mock(MediaFileCache.class), mock(ScanHelper.class), publisher);
 
         assertFalse(testListener.isScanFinished());
         postScanProcedure.afterScan(mock(ScanContext.class));

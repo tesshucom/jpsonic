@@ -28,6 +28,7 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 
+import com.tesshu.jpsonic.domain.model.ScanEvent;
 import com.tesshu.jpsonic.domain.provider.resource.ServerLocaleProvider;
 import com.tesshu.jpsonic.infrastructure.comparator.ComparatorsFacade;
 import com.tesshu.jpsonic.infrastructure.comparator.JpsonicComparators;
@@ -38,9 +39,6 @@ import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao;
-import com.tesshu.jpsonic.persistence.core.entity.ScanEvent;
-import com.tesshu.jpsonic.persistence.core.entity.ScanEvent.ScanEventType;
-import com.tesshu.jpsonic.persistence.core.repository.StaticsDao;
 import org.junit.Ignore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -52,7 +50,7 @@ class ScanHelperTest {
 
     private SettingsFacade settingsFacade;
     private ScanHelper scanHelper;
-    private StaticsDao staticsDao;
+    private ScanLogDao scanLogDao;
 
     @BeforeEach
     void setup() {
@@ -78,11 +76,11 @@ class ScanHelperTest {
     void init() {
 
         final ScannerStateServiceImpl scannerStateService = mock(ScannerStateServiceImpl.class);
-        staticsDao = mock(StaticsDao.class);
+        scanLogDao = mock(ScanLogDao.class);
         final MediaFileDao mediaFileDao = mock(MediaFileDao.class);
         final Indexer indexer = mock(Indexer.class);
         final WritableMediaFileService wmfs = mock(WritableMediaFileService.class);
-        scanHelper = new ScanHelper(scannerStateService, settingsFacade, staticsDao, mediaFileDao,
+        scanHelper = new ScanHelper(scannerStateService, settingsFacade, scanLogDao, mediaFileDao,
                 indexer, wmfs);
     }
 
@@ -99,15 +97,15 @@ class ScanHelperTest {
                 settingsFacade.get(SKeys.advanced.scanLog.useScanEvents),
                 settingsFacade.get(SKeys.advanced.scanLog.measureMemory));
 
-        scanHelper.createScanEvent(context, ScanEventType.SUCCESS, null);
-        Mockito.verify(staticsDao, Mockito.times(1)).createScanEvent(Mockito.any(ScanEvent.class));
-        scanHelper.createScanEvent(context, ScanEventType.CANCELED, null);
-        Mockito.verify(staticsDao, Mockito.times(2)).createScanEvent(Mockito.any(ScanEvent.class));
-        scanHelper.createScanEvent(context, ScanEventType.DESTROYED, null);
-        Mockito.verify(staticsDao, Mockito.times(3)).createScanEvent(Mockito.any(ScanEvent.class));
-        Mockito.clearInvocations(staticsDao);
-        scanHelper.createScanEvent(context, ScanEventType.PARSE_FILE_STRUCTURE, null);
-        Mockito.verify(staticsDao, Mockito.never()).createScanEvent(Mockito.any(ScanEvent.class));
+        scanHelper.createScanEvent(context, ScanEvent.Type.SUCCESS, null);
+        Mockito.verify(scanLogDao, Mockito.times(1)).createScanEvent(Mockito.any(ScanEvent.class));
+        scanHelper.createScanEvent(context, ScanEvent.Type.CANCELED, null);
+        Mockito.verify(scanLogDao, Mockito.times(2)).createScanEvent(Mockito.any(ScanEvent.class));
+        scanHelper.createScanEvent(context, ScanEvent.Type.DESTROYED, null);
+        Mockito.verify(scanLogDao, Mockito.times(3)).createScanEvent(Mockito.any(ScanEvent.class));
+        Mockito.clearInvocations(scanLogDao);
+        scanHelper.createScanEvent(context, ScanEvent.Type.PARSE_FILE_STRUCTURE, null);
+        Mockito.verify(scanLogDao, Mockito.never()).createScanEvent(Mockito.any(ScanEvent.class));
 
         // Log all events if useScanEvents=true
         settingsFacade = SettingsFacadeBuilder
@@ -134,16 +132,16 @@ class ScanHelperTest {
                 SKeys.advanced.scanLog.scanLogRetention.defaultValue(),
                 settingsFacade.get(SKeys.advanced.scanLog.useScanEvents),
                 settingsFacade.get(SKeys.advanced.scanLog.measureMemory));
-        Mockito.clearInvocations(staticsDao);
+        Mockito.clearInvocations(scanLogDao);
 
-        scanHelper.createScanEvent(context, ScanEventType.SUCCESS, null);
-        Mockito.verify(staticsDao, Mockito.times(1)).createScanEvent(Mockito.any(ScanEvent.class));
-        scanHelper.createScanEvent(context, ScanEventType.CANCELED, null);
-        Mockito.verify(staticsDao, Mockito.times(2)).createScanEvent(Mockito.any(ScanEvent.class));
-        scanHelper.createScanEvent(context, ScanEventType.DESTROYED, null);
-        Mockito.verify(staticsDao, Mockito.times(3)).createScanEvent(Mockito.any(ScanEvent.class));
-        scanHelper.createScanEvent(context, ScanEventType.PARSE_FILE_STRUCTURE, null);
-        Mockito.verify(staticsDao, Mockito.times(4)).createScanEvent(Mockito.any(ScanEvent.class));
+        scanHelper.createScanEvent(context, ScanEvent.Type.SUCCESS, null);
+        Mockito.verify(scanLogDao, Mockito.times(1)).createScanEvent(Mockito.any(ScanEvent.class));
+        scanHelper.createScanEvent(context, ScanEvent.Type.CANCELED, null);
+        Mockito.verify(scanLogDao, Mockito.times(2)).createScanEvent(Mockito.any(ScanEvent.class));
+        scanHelper.createScanEvent(context, ScanEvent.Type.DESTROYED, null);
+        Mockito.verify(scanLogDao, Mockito.times(3)).createScanEvent(Mockito.any(ScanEvent.class));
+        scanHelper.createScanEvent(context, ScanEvent.Type.PARSE_FILE_STRUCTURE, null);
+        Mockito.verify(scanLogDao, Mockito.times(4)).createScanEvent(Mockito.any(ScanEvent.class));
 
         // No memory metering
         settingsFacade = SettingsFacadeBuilder
@@ -169,11 +167,11 @@ class ScanHelperTest {
                 SKeys.advanced.scanLog.scanLogRetention.defaultValue(),
                 settingsFacade.get(SKeys.advanced.scanLog.useScanEvents),
                 settingsFacade.get(SKeys.advanced.scanLog.measureMemory));
-        Mockito.clearInvocations(staticsDao);
+        Mockito.clearInvocations(scanLogDao);
         ArgumentCaptor<ScanEvent> eventCap = ArgumentCaptor.forClass(ScanEvent.class);
-        Mockito.doNothing().when(staticsDao).createScanEvent(eventCap.capture());
-        scanHelper.createScanEvent(context, ScanEventType.PARSE_FILE_STRUCTURE, null);
-        assertEquals(-1, eventCap.getValue().getFreeMemory());
+        Mockito.doNothing().when(scanLogDao).createScanEvent(eventCap.capture());
+        scanHelper.createScanEvent(context, ScanEvent.Type.PARSE_FILE_STRUCTURE, null);
+        assertEquals(-1, eventCap.getValue().freeMemory());
 
         // With memory metering
         settingsFacade = SettingsFacadeBuilder
@@ -199,11 +197,11 @@ class ScanHelperTest {
                 SKeys.advanced.scanLog.scanLogRetention.defaultValue(),
                 settingsFacade.get(SKeys.advanced.scanLog.useScanEvents),
                 settingsFacade.get(SKeys.advanced.scanLog.measureMemory));
-        Mockito.clearInvocations(staticsDao);
+        Mockito.clearInvocations(scanLogDao);
         eventCap = ArgumentCaptor.forClass(ScanEvent.class);
-        Mockito.doNothing().when(staticsDao).createScanEvent(eventCap.capture());
-        scanHelper.createScanEvent(context, ScanEventType.PARSE_FILE_STRUCTURE, null);
-        assertNotEquals(-1, eventCap.getValue().getFreeMemory());
+        Mockito.doNothing().when(scanLogDao).createScanEvent(eventCap.capture());
+        scanHelper.createScanEvent(context, ScanEvent.Type.PARSE_FILE_STRUCTURE, null);
+        assertNotEquals(-1, eventCap.getValue().freeMemory());
     }
 
     @Test

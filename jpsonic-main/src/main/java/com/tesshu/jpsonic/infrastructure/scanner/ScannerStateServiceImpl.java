@@ -29,10 +29,9 @@ import java.util.concurrent.atomic.LongAdder;
 import java.util.concurrent.locks.ReentrantLock;
 
 import com.tesshu.jpsonic.ThreadSafe;
+import com.tesshu.jpsonic.domain.model.ScanEvent;
+import com.tesshu.jpsonic.domain.provider.resource.ScanLogProvider;
 import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
-import com.tesshu.jpsonic.persistence.core.entity.ScanEvent;
-import com.tesshu.jpsonic.persistence.core.entity.ScanEvent.ScanEventType;
-import com.tesshu.jpsonic.persistence.core.repository.StaticsDao;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
@@ -82,7 +81,7 @@ import org.springframework.stereotype.Service;
 @Service("scannerStateService")
 public class ScannerStateServiceImpl implements ScannerStateProvider {
 
-    private final StaticsDao staticsDao;
+    private final ScanLogProvider scanLogProvider;
 
     private final LongAdder scanCount = new LongAdder();
 
@@ -96,11 +95,11 @@ public class ScannerStateServiceImpl implements ScannerStateProvider {
 
     private Instant scanDate = FAR_PAST;
 
-    private ScanEventType lastEvent = ScanEventType.UNKNOWN;
+    private ScanEvent.Type lastEvent = ScanEvent.Type.UNKNOWN;
 
-    public ScannerStateServiceImpl(StaticsDao staticsDao) {
+    public ScannerStateServiceImpl(ScanLogProvider scanLogProvider) {
         super();
-        this.staticsDao = staticsDao;
+        this.scanLogProvider = scanLogProvider;
     }
 
     /**
@@ -116,7 +115,7 @@ public class ScannerStateServiceImpl implements ScannerStateProvider {
 
     @Override
     public boolean neverScanned() {
-        return staticsDao.isNeverScanned();
+        return scanLogProvider.isNeverScanned();
     }
 
     /**
@@ -157,7 +156,7 @@ public class ScannerStateServiceImpl implements ScannerStateProvider {
         if (acquired) {
             scanDate = now();
             scanCount.reset();
-            lastEvent = ScanEventType.UNKNOWN;
+            lastEvent = ScanEvent.Type.UNKNOWN;
         }
         return acquired;
     }
@@ -181,7 +180,7 @@ public class ScannerStateServiceImpl implements ScannerStateProvider {
     void unlockScanning() {
         scanDate = FAR_PAST;
         scanCount.reset();
-        lastEvent = ScanEventType.UNKNOWN;
+        lastEvent = ScanEvent.Type.UNKNOWN;
         scanningLock.unlock();
     }
 
@@ -239,7 +238,7 @@ public class ScannerStateServiceImpl implements ScannerStateProvider {
      *
      * @return the last emitted scan event, or {@code null} if none
      */
-    public ScanEventType getLastEvent() {
+    public ScanEvent.Type getLastEvent() {
         return lastEvent;
     }
 
@@ -249,7 +248,7 @@ public class ScannerStateServiceImpl implements ScannerStateProvider {
      *
      * @param event the scan event to store
      */
-    public void setLastEvent(ScanEventType lastEvent) {
+    public void setLastEvent(ScanEvent.Type lastEvent) {
         this.lastEvent = lastEvent;
     }
 }

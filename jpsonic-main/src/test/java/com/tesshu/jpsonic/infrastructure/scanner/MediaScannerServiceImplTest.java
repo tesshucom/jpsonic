@@ -47,6 +47,8 @@ import com.codahale.metrics.MetricRegistry;
 import com.codahale.metrics.Timer;
 import com.tesshu.jpsonic.MusicFolderTestDataUtils;
 import com.tesshu.jpsonic.TestCaseUtils;
+import com.tesshu.jpsonic.domain.model.ScanEvent;
+import com.tesshu.jpsonic.domain.provider.resource.ScanLogProvider;
 import com.tesshu.jpsonic.feature.filesystem.LibraryAccessPolicy;
 import com.tesshu.jpsonic.infrastructure.comparator.JpsonicComparators;
 import com.tesshu.jpsonic.infrastructure.comparator.JpsonicComparators.OrderBy;
@@ -69,9 +71,6 @@ import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao;
 import com.tesshu.jpsonic.persistence.api.repository.MusicFolderDao;
 import com.tesshu.jpsonic.persistence.base.DaoHelper;
 import com.tesshu.jpsonic.persistence.base.TemplateWrapper;
-import com.tesshu.jpsonic.persistence.core.entity.ScanEvent;
-import com.tesshu.jpsonic.persistence.core.entity.ScanEvent.ScanEventType;
-import com.tesshu.jpsonic.persistence.core.repository.StaticsDao;
 import com.tesshu.jpsonic.service.MediaFileCache;
 import com.tesshu.jpsonic.service.MediaFileService;
 import com.tesshu.jpsonic.service.MediaScannerService;
@@ -186,7 +185,10 @@ class MediaScannerServiceImplTest {
         private AlbumDao albumDao;
         private MediaFileService mediaFileService;
         private MediaFileDao mediaFileDao;
-        private StaticsDao staticsDao;
+        private ScanLogProvider scanLogProvider;
+        private ScanLogDao scanLogDao;
+        private FolderStatisticsResister folderStatisticsResister;
+
         private ScannerStateServiceImpl scannerStateService;
         private SortProcedureService utils;
         private WritableMediaFileService writableMediaFileService;
@@ -214,8 +216,11 @@ class MediaScannerServiceImplTest {
             artistDao = mock(ArtistDao.class);
             albumDao = mock(AlbumDao.class);
             utils = mock(SortProcedureService.class);
-            staticsDao = mock(StaticsDao.class);
-            scannerStateService = new ScannerStateServiceImpl(staticsDao);
+            scanLogProvider = mock(ScanLogProvider.class);
+            scanLogDao = mock(ScanLogDao.class);
+            folderStatisticsResister = mock(FolderStatisticsResister.class);
+
+            scannerStateService = new ScannerStateServiceImpl(scanLogProvider);
 
             JapaneseReadingUtils readingUtils = new JapaneseReadingUtils(settingsFacade);
             MetadataReadingProcessor readingProcessor = new MetadataReadingProcessor(settingsFacade,
@@ -236,7 +241,7 @@ class MediaScannerServiceImplTest {
             final JpsonicComparators comparators = mock(JpsonicComparators.class);
             final ThreadPoolTaskExecutor executor = mock(ThreadPoolTaskExecutor.class);
 
-            scanHelper = new ScanHelper(scannerStateService, settingsFacade, staticsDao,
+            scanHelper = new ScanHelper(scannerStateService, settingsFacade, scanLogDao,
                     mediaFileDao, indexer, writableMediaFileService);
             preScanProc = new PreScanProcedure(musicFolderService, indexManager, mediaFileDao,
                     artistDao, mediaFileCache, scanHelper);
@@ -251,12 +256,12 @@ class MediaScannerServiceImplTest {
                     genreMasterProviderAdapter, mediaFileService, mediaFileDao, artistDao, albumDao,
                     musicIndexProviderImpl, comparators, scanHelper);
             postScanProc = new PostScanProcedure(musicFolderService, indexManager, playlistService,
-                    templateWrapper, staticsDao, utils, mediaFileCache, scanHelper,
-                    mock(ApplicationEventPublisher.class));
+                    templateWrapper, scanLogDao, folderStatisticsResister, utils, mediaFileCache,
+                    scanHelper, mock(ApplicationEventPublisher.class));
 
             mediaScannerService = new MediaScannerServiceImpl(settingsFacade, scannerStateService,
                     preScanProc, directoryScanProc, fileMetaProc, id3MetaProc, postScanProc,
-                    scanHelper, staticsDao, executor);
+                    scanHelper, scanLogProvider, executor);
         }
 
         @SuppressWarnings("PMD.UnitTestShouldIncludeAssert") // It doesn't seem to be able to
@@ -280,7 +285,7 @@ class MediaScannerServiceImplTest {
             ThreadPoolTaskExecutor executor = mock(ThreadPoolTaskExecutor.class);
             mediaScannerService = new MediaScannerServiceImpl(settingsFacade, scannerStateService,
                     preScanProc, directoryScanProc, fileMetaProc, id3MetaProc, postScanProc,
-                    scanHelper, staticsDao, executor);
+                    scanHelper, scanLogProvider, executor);
             mediaScannerService.scanLibrary();
         }
 
@@ -343,7 +348,7 @@ class MediaScannerServiceImplTest {
             @Test
             void testNeverScanned() {
                 assertFalse(mediaScannerService.isScanning());
-                Mockito.when(staticsDao.isNeverScanned()).thenReturn(true);
+                Mockito.when(scanLogProvider.isNeverScanned()).thenReturn(true);
                 assertTrue(mediaScannerService.getLastScanEventType().isEmpty());
             }
 
@@ -354,9 +359,9 @@ class MediaScannerServiceImplTest {
             @Test
             void testNoRecords() {
                 assertFalse(mediaScannerService.isScanning());
-                Mockito.when(staticsDao.isNeverScanned()).thenReturn(false);
+                Mockito.when(scanLogProvider.isNeverScanned()).thenReturn(false);
                 assertFalse(mediaScannerService.getLastScanEventType().isEmpty());
-                assertEquals(ScanEventType.FAILED,
+                assertEquals(ScanEvent.Type.FAILED,
                         mediaScannerService.getLastScanEventType().get());
             }
 
@@ -367,14 +372,14 @@ class MediaScannerServiceImplTest {
             @Test
             void testWithRecords() {
                 assertFalse(mediaScannerService.isScanning());
-                Mockito.when(staticsDao.isNeverScanned()).thenReturn(false);
-                ScanEvent success = new ScanEvent(null, null, ScanEventType.SUCCESS, 0L, 0L, 0L,
+                Mockito.when(scanLogProvider.isNeverScanned()).thenReturn(false);
+                ScanEvent success = new ScanEvent(null, null, ScanEvent.Type.SUCCESS, 0L, 0L, 0L,
                         null, null);
                 Mockito
-                    .when(staticsDao.getLastScanAllStatuses())
+                    .when(scanLogProvider.findLastScanAllStatuses())
                     .thenReturn(Arrays.asList(success));
                 assertFalse(mediaScannerService.getLastScanEventType().isEmpty());
-                assertEquals(ScanEventType.SUCCESS,
+                assertEquals(ScanEvent.Type.SUCCESS,
                         mediaScannerService.getLastScanEventType().get());
             }
         }
@@ -404,7 +409,7 @@ class MediaScannerServiceImplTest {
                     .withBoolean(SKeys.musicFolder.scan.ignoreFileTimestamps, false)
                     .build();
 
-                Mockito.when(staticsDao.isNeverScanned()).thenReturn(true);
+                Mockito.when(scanLogProvider.isNeverScanned()).thenReturn(true);
                 assertFalse(mediaScannerService.isOptionalProcessSkippable());
             }
 
@@ -418,9 +423,9 @@ class MediaScannerServiceImplTest {
                     .withBoolean(SKeys.musicFolder.scan.ignoreFileTimestamps, false)
                     .build();
                 Mockito
-                    .when(staticsDao.getLastScanAllStatuses())
+                    .when(scanLogProvider.findLastScanAllStatuses())
                     .thenReturn(Arrays
-                        .asList(new ScanEvent(null, null, ScanEventType.CANCELED, null, null, null,
+                        .asList(new ScanEvent(null, null, ScanEvent.Type.CANCELED, null, null, null,
                                 null, null)));
 
                 assertFalse(mediaScannerService.isOptionalProcessSkippable());
@@ -437,11 +442,11 @@ class MediaScannerServiceImplTest {
                     .withBoolean(SKeys.musicFolder.scan.ignoreFileTimestamps, false)
                     .build();
                 Mockito
-                    .when(staticsDao.getLastScanAllStatuses())
+                    .when(scanLogProvider.findLastScanAllStatuses())
                     .thenReturn(Arrays
-                        .asList(new ScanEvent(null, null, ScanEventType.SUCCESS, null, null, null,
+                        .asList(new ScanEvent(null, null, ScanEvent.Type.SUCCESS, null, null, null,
                                 null, null)));
-                Mockito.when(staticsDao.isfolderChangedSinceLastScan()).thenReturn(true);
+                Mockito.when(scanLogProvider.isFolderChangedSinceLastScan()).thenReturn(true);
                 assertFalse(mediaScannerService.isOptionalProcessSkippable());
             }
 
@@ -456,11 +461,11 @@ class MediaScannerServiceImplTest {
                     .withBoolean(SKeys.musicFolder.scan.ignoreFileTimestamps, false)
                     .build();
                 Mockito
-                    .when(staticsDao.getLastScanAllStatuses())
+                    .when(scanLogProvider.findLastScanAllStatuses())
                     .thenReturn(Arrays
-                        .asList(new ScanEvent(null, null, ScanEventType.SUCCESS, null, null, null,
+                        .asList(new ScanEvent(null, null, ScanEvent.Type.SUCCESS, null, null, null,
                                 null, null)));
-                Mockito.when(staticsDao.isfolderChangedSinceLastScan()).thenReturn(false);
+                Mockito.when(scanLogProvider.isFolderChangedSinceLastScan()).thenReturn(false);
                 assertTrue(mediaScannerService.isOptionalProcessSkippable());
             }
         }
@@ -505,7 +510,7 @@ class MediaScannerServiceImplTest {
         @Autowired
         private PostScanProcedure postScanProc;
         @Autowired
-        private StaticsDao staticsDao;
+        private ScanLogProvider scanLogProvider;
 
         private MediaScannerService mediaScannerService;
 
@@ -514,7 +519,7 @@ class MediaScannerServiceImplTest {
             ThreadPoolTaskExecutor scanExecutor = ServiceMockUtils.mockNoAsyncTaskExecutor();
             mediaScannerService = new MediaScannerServiceImpl(settingsFacade, scannerStateService,
                     preScanProc, directoryScanProc, fileMetaProc, id3MetaProc, postScanProc,
-                    scanHelper, staticsDao, scanExecutor);
+                    scanHelper, scanLogProvider, scanExecutor);
         }
 
         /**
@@ -541,7 +546,7 @@ class MediaScannerServiceImplTest {
                 TestCaseUtils.execScan(mediaScannerService);
                 globalTimerContext.stop();
             }
-            assertEquals(ScanEventType.SUCCESS, mediaScannerService.getLastScanEventType().get());
+            assertEquals(ScanEvent.Type.SUCCESS, mediaScannerService.getLastScanEventType().get());
 
             logRecords(TestCaseUtils.recordsInAllTables(daoHelper));
 
@@ -776,7 +781,10 @@ class MediaScannerServiceImplTest {
                     mock(Indexer.class), mock(MusicIndexProviderImpl.class));
             musicFolderService = mock(MusicFolderServiceImpl.class);
             comparators = mock(JpsonicComparators.class);
-            final StaticsDao staticsDao = mock(StaticsDao.class);
+            final ScanLogDao scanLogDao = mock(ScanLogDao.class);
+            final FolderStatisticsResister folderStatisticsResister = mock(
+                    FolderStatisticsResister.class);
+            final ScanLogProvider scanLogProvider = mock(ScanLogProvider.class);
             final IndexManager indexManager = mock(IndexManager.class);
             final Indexer indexer = mock(Indexer.class);
             final ThreadPoolTaskExecutor executor = mock(ThreadPoolTaskExecutor.class);
@@ -805,11 +813,12 @@ class MediaScannerServiceImplTest {
                     indexer, genreMasterProviderAdapter, mediaFileService, mediaFileDao, artistDao,
                     albumDao, musicIndexProviderImpl, comparators, scanHelper);
             PostScanProcedure postScanProc = new PostScanProcedure(musicFolderService, indexManager,
-                    playlistService, templateWrapper, staticsDao, sortProcedureService,
-                    mediaFileCache, scanHelper, mock(ApplicationEventPublisher.class));
+                    playlistService, templateWrapper, scanLogDao, folderStatisticsResister,
+                    sortProcedureService, mediaFileCache, scanHelper,
+                    mock(ApplicationEventPublisher.class));
             mediaScannerService = new MediaScannerServiceImpl(settingsFacade, scannerStateService,
                     preScanProc, directoryScanProc, fileMetaProc, id3MetaProc, postScanProc,
-                    scanHelper, staticsDao, executor);
+                    scanHelper, scanLogProvider, executor);
         }
 
         @Test
@@ -999,7 +1008,7 @@ class MediaScannerServiceImplTest {
         private FileMetadataScanProcedure fileMetaProc;
         private Id3MetadataScanProcedure id3MetaProc;
         private PostScanProcedure postScanProc;
-        private StaticsDao staticsDao;
+        private ScanLogProvider scanLogProvider;
         private ThreadPoolTaskExecutor executor;
 
         @BeforeEach
@@ -1027,7 +1036,10 @@ class MediaScannerServiceImplTest {
                     mock(Indexer.class), mock(MusicIndexProviderImpl.class));
             final MusicFolderServiceImpl musicFolderService = mock(MusicFolderServiceImpl.class);
             final JpsonicComparators comparators = mock(JpsonicComparators.class);
-            staticsDao = mock(StaticsDao.class);
+            final ScanLogDao scanLogDao = mock(ScanLogDao.class);
+            final FolderStatisticsResister folderStatisticsResister = mock(
+                    FolderStatisticsResister.class);
+            scanLogProvider = mock(ScanLogProvider.class);
             final IndexManager indexManager = mock(IndexManager.class);
             final Indexer indexer = mock(Indexer.class);
             executor = mock(ThreadPoolTaskExecutor.class);
@@ -1053,8 +1065,8 @@ class MediaScannerServiceImplTest {
                     genreMasterProviderAdapter, mediaFileService, mediaFileDao, artistDao, albumDao,
                     musicIndexProviderImpl, comparators, scanHelper);
             postScanProc = new PostScanProcedure(musicFolderService, indexManager, playlistService,
-                    templateWrapper, staticsDao, sortProcedureService, mediaFileCache, scanHelper,
-                    mock(ApplicationEventPublisher.class));
+                    templateWrapper, scanLogDao, folderStatisticsResister, sortProcedureService,
+                    mediaFileCache, scanHelper, mock(ApplicationEventPublisher.class));
         }
 
         @Test
@@ -1062,18 +1074,18 @@ class MediaScannerServiceImplTest {
             ScannerStateServiceImpl scannerStateService = mock(ScannerStateServiceImpl.class);
             MediaScannerServiceImpl mediaScannerService = new MediaScannerServiceImpl(
                     settingsFacade, scannerStateService, preScanProc, directoryScanProc,
-                    fileMetaProc, id3MetaProc, postScanProc, scanHelper, staticsDao, executor);
+                    fileMetaProc, id3MetaProc, postScanProc, scanHelper, scanLogProvider, executor);
 
             Mockito.when(scannerStateService.isScanning()).thenReturn(false);
-            Mockito.when(scannerStateService.getLastEvent()).thenReturn(ScanEventType.UNKNOWN);
+            Mockito.when(scannerStateService.getLastEvent()).thenReturn(ScanEvent.Type.UNKNOWN);
             assertFalse(mediaScannerService.getScanPhaseInfo().isPresent());
 
             Mockito.when(scannerStateService.isScanning()).thenReturn(true);
             Mockito
                 .when(scannerStateService.getLastEvent())
-                .thenReturn(ScanEventType.MUSIC_FOLDER_CHECK);
+                .thenReturn(ScanEvent.Type.MUSIC_FOLDER_CHECK);
             Mockito
-                .when(staticsDao.getScanEvents(Mockito.nullable(Instant.class)))
+                .when(scanLogProvider.getScanEvents(Mockito.nullable(Instant.class)))
                 .thenReturn(Collections.emptyList());
             assertTrue(mediaScannerService.getScanPhaseInfo().isPresent());
             mediaScannerService.getScanPhaseInfo().ifPresent(scanPhaseInfo -> {
@@ -1086,9 +1098,9 @@ class MediaScannerServiceImplTest {
             Mockito.when(scannerStateService.isScanning()).thenReturn(true);
             Mockito
                 .when(scannerStateService.getLastEvent())
-                .thenReturn(ScanEventType.SCANNED_COUNT);
+                .thenReturn(ScanEvent.Type.SCANNED_COUNT);
             Mockito
-                .when(staticsDao.getScanEvents(Mockito.nullable(Instant.class)))
+                .when(scanLogProvider.getScanEvents(Mockito.nullable(Instant.class)))
                 .thenReturn(Collections.emptyList());
             assertTrue(mediaScannerService.getScanPhaseInfo().isPresent());
             mediaScannerService.getScanPhaseInfo().ifPresent(scanPhaseInfo -> {
@@ -1098,9 +1110,9 @@ class MediaScannerServiceImplTest {
                 assertEquals(0, scanPhaseInfo.thread());
             });
 
-            Mockito.when(scannerStateService.getLastEvent()).thenReturn(ScanEventType.CHECKPOINT);
+            Mockito.when(scannerStateService.getLastEvent()).thenReturn(ScanEvent.Type.CHECKPOINT);
             Mockito
-                .when(staticsDao.getScanEvents(Mockito.nullable(Instant.class)))
+                .when(scanLogProvider.getScanEvents(Mockito.nullable(Instant.class)))
                 .thenReturn(Collections.emptyList());
             assertTrue(mediaScannerService.getScanPhaseInfo().isPresent());
             mediaScannerService.getScanPhaseInfo().ifPresent(scanPhaseInfo -> {
@@ -1110,9 +1122,9 @@ class MediaScannerServiceImplTest {
                 assertEquals(0, scanPhaseInfo.thread());
             });
 
-            Mockito.when(scannerStateService.getLastEvent()).thenReturn(ScanEventType.AFTER_SCAN);
+            Mockito.when(scannerStateService.getLastEvent()).thenReturn(ScanEvent.Type.AFTER_SCAN);
             Mockito
-                .when(staticsDao.getScanEvents(Mockito.nullable(Instant.class)))
+                .when(scanLogProvider.getScanEvents(Mockito.nullable(Instant.class)))
                 .thenReturn(Collections.emptyList());
             assertTrue(mediaScannerService.getScanPhaseInfo().isPresent());
             mediaScannerService.getScanPhaseInfo().ifPresent(scanPhaseInfo -> {
@@ -1122,9 +1134,9 @@ class MediaScannerServiceImplTest {
                 assertEquals(0, scanPhaseInfo.thread());
             });
 
-            Mockito.when(scannerStateService.getLastEvent()).thenReturn(ScanEventType.AFTER_SCAN);
+            Mockito.when(scannerStateService.getLastEvent()).thenReturn(ScanEvent.Type.AFTER_SCAN);
             Mockito
-                .when(staticsDao.getScanEvents(Mockito.nullable(Instant.class)))
+                .when(scanLogProvider.getScanEvents(Mockito.nullable(Instant.class)))
                 .thenReturn(Collections.emptyList());
             assertTrue(mediaScannerService.getScanPhaseInfo().isPresent());
             mediaScannerService.getScanPhaseInfo().ifPresent(scanPhaseInfo -> {
@@ -1134,9 +1146,9 @@ class MediaScannerServiceImplTest {
                 assertEquals(0, scanPhaseInfo.thread());
             });
 
-            Mockito.when(scannerStateService.getLastEvent()).thenReturn(ScanEventType.CANCELED);
+            Mockito.when(scannerStateService.getLastEvent()).thenReturn(ScanEvent.Type.CANCELED);
             Mockito
-                .when(staticsDao.getScanEvents(Mockito.nullable(Instant.class)))
+                .when(scanLogProvider.getScanEvents(Mockito.nullable(Instant.class)))
                 .thenReturn(Collections.emptyList());
             assertTrue(mediaScannerService.getScanPhaseInfo().isPresent());
             mediaScannerService.getScanPhaseInfo().ifPresent(scanPhaseInfo -> {

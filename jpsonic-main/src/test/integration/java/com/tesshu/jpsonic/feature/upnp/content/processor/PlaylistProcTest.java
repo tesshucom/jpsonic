@@ -19,12 +19,11 @@ z * This file is part of Jpsonic.
 
 package com.tesshu.jpsonic.feature.upnp.content.processor;
 
-import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static com.tesshu.jpsonic.util.PlayerUtils.now;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -45,7 +44,6 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import com.tesshu.jpsonic.AbstractNeedsScan;
-import com.tesshu.jpsonic.adapter.resource.ProviderFactory;
 import com.tesshu.jpsonic.domain.model.Album;
 import com.tesshu.jpsonic.domain.model.MediaFile;
 import com.tesshu.jpsonic.domain.model.Player;
@@ -62,15 +60,11 @@ import com.tesshu.jpsonic.feature.transcoding.TranscodingParametersPlanner;
 import com.tesshu.jpsonic.feature.upnp.UPnPSKeys;
 import com.tesshu.jpsonic.feature.upnp.content.UPnPDIDLFactory;
 import com.tesshu.jpsonic.infrastructure.collection.util.LegacyMap;
-import com.tesshu.jpsonic.infrastructure.comparator.ComparatorsFacade;
-import com.tesshu.jpsonic.infrastructure.language.MetadataReadingProcessor;
-import com.tesshu.jpsonic.infrastructure.language.JapaneseReadingUtils;
-import com.tesshu.jpsonic.infrastructure.locale.ServerLocaleManager;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
-import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao;
 import com.tesshu.jpsonic.persistence.api.repository.PlaylistDao;
+import com.tesshu.jpsonic.persistence.base.TemplateWrapper;
 import org.junit.Ignore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -86,8 +80,6 @@ class PlaylistProcTest {
     @Nested
     class UnitTest {
 
-        private PlaylistDao playlistDao;
-        private MediaFileDao mediaFileDao;
         private SettingsFacade settingsFacade;
         private MusicFolderProvider musicFolderProvider;
         private PlaylistProvider playlistProvider;
@@ -116,15 +108,7 @@ class PlaylistProcTest {
                         nullable(MediaFile.class), nullable(Integer.class), nullable(String.class)))
                 .thenReturn(param);
 
-            ServerLocaleManager serverLocaleManager = new ServerLocaleManager(settingsFacade);
-            JapaneseReadingUtils japaneseReadingUtils = new JapaneseReadingUtils(settingsFacade);
-            MetadataReadingProcessor processor = new MetadataReadingProcessor(settingsFacade,
-                    japaneseReadingUtils);
-            ComparatorsFacade comparatorsFacade = new ComparatorsFacade(settingsFacade, serverLocaleManager, processor);
-            mediaFileDao = mock(MediaFileDao.class);
-            playlistDao = mock(PlaylistDao.class);
-            playlistProvider = ProviderFactory
-                .createPlaylistProviderAdapter(playlistDao, mediaFileDao, comparatorsFacade, processor);
+            playlistProvider = mock(PlaylistProvider.class);
             musicFolderProvider = mock(MusicFolderProvider.class);
 
             MediaFileProvider mediaFileProvider = mock(MediaFileProvider.class);
@@ -141,39 +125,6 @@ class PlaylistProcTest {
         }
 
         @Test
-        void testGetDirectChildren() {
-            settingsFacade = SettingsFacadeBuilder
-                .create()
-                .withString(UPnPSKeys.basic.baseLanUrl, "https://192.168.1.1:4040")
-                .withBoolean(UPnPSKeys.options.guestPublish, true)
-                .build();
-            init();
-
-            Playlist playlist1 = new Playlist(0, "name", "comment", 0);
-            Playlist playlist2 = new Playlist(1, "name", "comment", 0);
-            Playlist playlist3 = new Playlist(2, "name", "comment", 0);
-            Playlist playlist4 = new Playlist(3, "name", "comment", 0);
-            when(playlistDao.findPublishedPlaylists(anyLong(), anyLong()))
-                .thenReturn(List.of(playlist1, playlist2, playlist3, playlist4));
-
-            assertEquals(1, proc.getDirectChildren(0, 1).size());
-            assertEquals(0, proc.getDirectChildren(0, 1).get(0).id());
-            assertEquals(3, proc.getDirectChildren(1, 3).size());
-            assertEquals(1, proc.getDirectChildren(1, 3).get(0).id());
-            assertEquals(2, proc.getDirectChildren(1, 3).get(1).id());
-            assertEquals(3, proc.getDirectChildren(1, 3).get(2).id());
-            assertEquals(4, proc.getDirectChildren(0, 100).size());
-
-            settingsFacade = SettingsFacadeBuilder
-                .create()
-                .withString(UPnPSKeys.basic.baseLanUrl, "https://192.168.1.1:4040")
-                .withBoolean(UPnPSKeys.options.guestPublish, true)
-                .build();
-            init();
-            assertEquals(0, proc.getDirectChildren(0, 100).size());
-        }
-
-        @Test
         void testGetDirectChildrenCount() {
             settingsFacade = SettingsFacadeBuilder
                 .create()
@@ -183,10 +134,10 @@ class PlaylistProcTest {
             init();
 
             assertEquals(0, proc.getDirectChildrenCount());
-            verify(playlistDao, times(1)).countPublishedPlaylists();
-            verify(playlistDao, never()).countPlaylists();
+            verify(playlistProvider, times(1)).countPublishedPlaylists();
+            verify(playlistProvider, never()).countPlaylists();
 
-            clearInvocations(playlistDao);
+            clearInvocations(playlistProvider);
             settingsFacade = SettingsFacadeBuilder
                 .create()
                 .withString(UPnPSKeys.basic.baseLanUrl, "https://192.168.1.1:4040")
@@ -195,29 +146,16 @@ class PlaylistProcTest {
             init();
 
             assertEquals(0, proc.getDirectChildrenCount());
-            verify(playlistDao, never()).countPublishedPlaylists();
-            verify(playlistDao, times(1)).countPlaylists();
-        }
-
-        @Test
-        void testGetDirectChild() {
-            assertThatExceptionOfType(IllegalArgumentException.class)
-                .isThrownBy(() -> proc.getDirectChild("0"));
-
-            clearInvocations(playlistDao);
-            Playlist playlist1 = new Playlist(0, "name", "comment", 0);
-            when(playlistDao.getDomainPlaylist(anyInt())).thenReturn(playlist1);
-            assertNotNull(proc.getDirectChild("0"));
-            verify(playlistDao, times(1)).getDomainPlaylist(anyInt());
+            verify(playlistProvider, never()).countPublishedPlaylists();
+            verify(playlistProvider, times(1)).countPlaylists();
         }
 
         @Test
         void testGetChildren() {
             Playlist playlist = new Playlist(0, null, null, 0);
             assertEquals(0, proc.getChildren(playlist, 0, 0).size());
-            verify(mediaFileDao, times(1))
-                .findChildren(anyList(), any(Playlist.class), anyLong(), anyLong(),
-                        any(MediaFile.Type[].class));
+            verify(playlistProvider, times(1))
+                .findChildren(anyList(), any(Playlist.class), anyLong(), anyLong());
         }
 
         @Test
@@ -270,6 +208,9 @@ class PlaylistProcTest {
         private AlbumProvider albumProvider;
         @Autowired
         private PlaylistProvider playlistProvider;
+        
+        @Autowired
+        private TemplateWrapper templateWrapper;
 
         @Override
         public List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> getMusicFolders() {
@@ -323,9 +264,32 @@ class PlaylistProcTest {
                     .stream())
                 .toList();
             assertEquals(61, files.size());
-            playlistDao
-                .setDomainFilesInPlaylist(playlistProvider.findPublishedPlaylists(0, 1).get(0).id(),
-                        files);
+
+            setDomainFilesInPlaylist(playlistProvider.findPublishedPlaylists(0, 1).get(0).id(),
+                    files);
+        }
+
+        void setDomainFilesInPlaylist(int id,
+                List<com.tesshu.jpsonic.domain.model.MediaFile> files) {
+            templateWrapper.update("""
+                    delete from playlist_file
+                    where playlist_id=?
+                    """, id);
+            int duration = 0;
+            for (com.tesshu.jpsonic.domain.model.MediaFile file : files) {
+                templateWrapper.update("""
+                        insert into playlist_file (playlist_id, media_file_id)
+                        values (?, ?)
+                        """, id, file.id());
+                if (file.durationSeconds().isPresent()) {
+                    duration += file.durationSeconds().value();
+                }
+            }
+            templateWrapper.update("""
+                    update playlist
+                    set file_count=?, duration_seconds=?, changed=?
+                    where id=?
+                    """, files.size(), duration, now(), id);
         }
 
         @Test

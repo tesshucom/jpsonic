@@ -24,7 +24,6 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 
-import com.tesshu.jpsonic.domain.model.TranscodingDefinition.BitRateLimit;
 import com.tesshu.jpsonic.persistence.api.entity.Album;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import org.apache.commons.lang3.StringUtils;
@@ -49,37 +48,6 @@ public final class DaoUtils {
             path, name, artist, song_count, duration_seconds, cover_art_path, year, genre,
             play_count, last_played, comment, created, last_scanned, present, folder_id,
             mb_release_id, artist_sort, name_sort, artist_reading, name_reading, album_order\s
-            """;
-
-    public static final String DOMAIN_JOINED_COLUMNS_QUERY = """
-            mf.id, mf.path, pmf.id, mf.format, mf.type, mf.bit_rate, mf.duration_seconds,
-            mf.file_size, mf.artist, mf.album, mf.title, mf.album_artist, mf.track_number, mf.genre, mf.year,
-            mf.cover_art_path, mf.composer,\s
-            case mf.type
-                when 'DIRECTORY' then mf.artist_reading
-                when 'ALBUM' then mf.album_reading
-                else ''
-            end as reading,
-            mf.music_index, mf.comment\s
-            """;
-    public static final String DOMAIN_JOINED_TABLES_QUERY = """
-            from media_file mf
-            left join media_file pmf on mf.parent_path = pmf.path\s
-            """;
-
-    public static final String DOMAIN_ROOT_COLUMNS_QUERY = """
-            mf.id, mf.path, null, mf.format, mf.type, mf.bit_rate, mf.duration_seconds,
-            mf.file_size, mf.artist, mf.album, mf.title, mf.album_artist, mf.track_number, mf.genre, mf.year,
-            mf.cover_art_path, mf.composer,
-            case mf.type
-                when 'DIRECTORY' then mf.artist_reading
-                when 'ALBUM' then mf.album_reading
-                else ''
-            end as reading,
-            mf.music_index, mf.comment\s
-            """;
-    public static final String DOMAIN_ROOT_TABLES_QUERY = """
-            from media_file mf\s
             """;
 
     private DaoUtils() {
@@ -126,46 +94,8 @@ public final class DaoUtils {
             return (RowMapper<T>) createMediaFileRowMapper();
         } else if (domainClass == Album.class) {
             return (RowMapper<T>) createAlbumRowMapper();
-        } else if (domainClass == com.tesshu.jpsonic.domain.model.MediaFile.class) {
-            return (RowMapper<T>) createDomainMediaFileRowMapper();
-        } else if (domainClass == com.tesshu.jpsonic.domain.model.Player.class) {
-            return (RowMapper<T>) createDomainPlayerRowMapper();
         }
         throw new IllegalArgumentException(MSG_NO_DEF.formatted(domainClass.getSimpleName()));
-    }
-
-    private static RowMapper<com.tesshu.jpsonic.domain.model.Player> createDomainPlayerRowMapper() {
-        return (rs, num) -> new com.tesshu.jpsonic.domain.model.Player(rs.getInt(1), // id
-                rs.getString(2), // userName
-                BitRateLimit.of(rs.getString(3)), // bitRateLimit
-                rs.getString(4), // ipAddress
-                nullableInstantOf(rs.getTimestamp(5)) // lastSeen
-        );
-    }
-
-    private static RowMapper<com.tesshu.jpsonic.domain.model.MediaFile> createDomainMediaFileRowMapper() {
-        return (rs, num) -> new com.tesshu.jpsonic.domain.model.MediaFile(//
-                rs.getInt(1), // id
-                rs.getString(2), // pathString
-                rs.getObject(3, Integer.class), // parentId
-                rs.getString(4), // format
-                rs.getString(5), // type
-                rs.getInt(6), // bitRate
-                rs.getInt(7), // durationSeconds
-                rs.getLong(8), // fileSize
-                rs.getString(9), // artist
-                rs.getString(10), // album
-                rs.getString(11), // title
-                rs.getString(12), // albumArtist
-                rs.getInt(13), // trackNumber
-                rs.getString(14), // genre
-                rs.getInt(15), // year
-                rs.getString(16), // coverArtPathString
-                rs.getString(17), // composer
-                rs.getString(18), // reading
-                rs.getString(19), // musicIndex
-                rs.getString(20) // comment,
-        );
     }
 
     @SuppressWarnings({ "PMD.CognitiveComplexity" })

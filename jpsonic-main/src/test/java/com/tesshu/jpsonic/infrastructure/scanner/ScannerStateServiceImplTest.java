@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.lang.annotation.Documented;
 import java.util.concurrent.ExecutionException;
 
-import com.tesshu.jpsonic.persistence.core.repository.StaticsDao;
+import com.tesshu.jpsonic.domain.provider.resource.ScanLogProvider;
 import com.tesshu.jpsonic.util.PlayerUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -40,21 +40,21 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 @SuppressWarnings("PMD.TooManyStaticImports")
 class ScannerStateServiceImplTest {
 
-    private StaticsDao staticsDao;
+    private ScanLogProvider scanLogProvider;
     private ScannerStateServiceImpl scannerStateService;
 
     @BeforeEach
     void setup() {
-        staticsDao = mock(StaticsDao.class);
-        scannerStateService = new ScannerStateServiceImpl(staticsDao);
+        scanLogProvider = mock(ScanLogProvider.class);
+        scannerStateService = new ScannerStateServiceImpl(scanLogProvider);
     }
 
     @Test
     void testNeverScanned() {
-        Mockito.when(staticsDao.isNeverScanned()).thenReturn(true);
+        Mockito.when(scanLogProvider.isNeverScanned()).thenReturn(true);
         assertTrue(scannerStateService.neverScanned());
 
-        Mockito.when(staticsDao.isNeverScanned()).thenReturn(false);
+        Mockito.when(scanLogProvider.isNeverScanned()).thenReturn(false);
         assertFalse(scannerStateService.neverScanned());
     }
 

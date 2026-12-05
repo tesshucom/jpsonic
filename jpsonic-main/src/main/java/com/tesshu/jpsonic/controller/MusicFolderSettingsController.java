@@ -25,7 +25,9 @@ import static com.tesshu.jpsonic.util.PlayerUtils.now;
 
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import com.tesshu.jpsonic.SuppressFBWarnings;
 import com.tesshu.jpsonic.controller.form.MusicFolderSettingsCommand;
@@ -111,7 +113,7 @@ public class MusicFolderSettingsController {
                 .getAllMusicFolders(true, true)
                 .stream()
                 .map(MusicFolderSettingsCommand.MusicFolderInfo::new)
-                .toList());
+                .collect(Collectors.toCollection(ArrayList::new)));
         command.setNewMusicFolder(new MusicFolderSettingsCommand.MusicFolderInfo());
 
         // Run a scan

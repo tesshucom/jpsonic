@@ -23,12 +23,11 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.atomic.LongAdder;
 
+import com.tesshu.jpsonic.domain.model.ScanEvent;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile.MediaType;
 import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao;
-import com.tesshu.jpsonic.persistence.core.entity.ScanEvent;
-import com.tesshu.jpsonic.persistence.core.entity.ScanEvent.ScanEventType;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -117,7 +116,7 @@ public class DirectoryScanProcedure {
             return;
         }
 
-        scanHelper.createScanEvent(context, ScanEventType.PARSE_FILE_STRUCTURE, null);
+        scanHelper.createScanEvent(context, ScanEvent.Type.PARSE_FILE_STRUCTURE, null);
     }
 
     /**
@@ -147,7 +146,7 @@ public class DirectoryScanProcedure {
             LOG.trace("Scanning file {}", file.toPath());
         }
 
-        scanHelper.createScanEvent(context, ScanEventType.SCANNED_COUNT, msg);
+        scanHelper.createScanEvent(context, ScanEvent.Type.SCANNED_COUNT, msg);
     }
 
     /**
@@ -231,7 +230,7 @@ public class DirectoryScanProcedure {
         }
 
         scanHelper
-            .createScanEvent(context, ScanEventType.PARSE_VIDEO,
+            .createScanEvent(context, ScanEvent.Type.PARSE_VIDEO,
                     "Parsed(%d)".formatted(count.intValue()));
     }
 
@@ -264,7 +263,7 @@ public class DirectoryScanProcedure {
 
         scanHelper.getRootDirectory(context, path).ifPresent(root -> {
             scanPodcast(context, dummy, root);
-            scanHelper.createScanEvent(context, ScanEventType.PARSE_PODCAST, null);
+            scanHelper.createScanEvent(context, ScanEvent.Type.PARSE_PODCAST, null);
         });
     }
 
@@ -318,6 +317,6 @@ public class DirectoryScanProcedure {
         scanHelper.expungeFileStructure();
 
         String comment = "%d files checked or parsed.".formatted(scannerState.getScanCount());
-        scanHelper.createScanEvent(context, ScanEventType.CLEAN_UP_FILE_STRUCTURE, comment);
+        scanHelper.createScanEvent(context, ScanEvent.Type.CLEAN_UP_FILE_STRUCTURE, comment);
     }
 }

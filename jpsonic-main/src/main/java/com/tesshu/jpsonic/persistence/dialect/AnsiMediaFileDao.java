@@ -22,17 +22,13 @@ package com.tesshu.jpsonic.persistence.dialect;
 import static com.tesshu.jpsonic.persistence.base.DaoUtils.prefix;
 import static com.tesshu.jpsonic.util.PlayerUtils.FAR_FUTURE;
 
-import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
-import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiFunction;
-import java.util.stream.Collectors;
 
 import com.tesshu.jpsonic.infrastructure.collection.util.LegacyMap;
 import com.tesshu.jpsonic.infrastructure.db.DatabaseConfiguration.ProfileNameConstants;
@@ -628,102 +624,5 @@ public class AnsiMediaFileDao implements DialectMediaFileDao {
                         folder_order, s.media_file_order, s.track_number
                 limit :count offset :offset
                 """, rowMapper, args);
-    }
-
-    // ############################################################################
-    // Jpsonic domain
-
-    private static final String DOMAIN_JOINED_COLUMNS_QUERY = DaoUtils.DOMAIN_JOINED_COLUMNS_QUERY;
-    private final RowMapper<com.tesshu.jpsonic.domain.model.MediaFile> domainRowMapper = DaoUtils
-        .createRowMapper(com.tesshu.jpsonic.domain.model.MediaFile.class);
-    private final RowMapper<Entry<Integer, com.tesshu.jpsonic.domain.model.MediaFile>> domainIRowMapper = (
-            resultSet, rowNum) -> {
-        return new AbstractMap.SimpleEntry<>(resultSet.getInt("irownum"),
-                domainRowMapper.mapRow(resultSet, rowNum));
-    };
-
-    @Override
-    public List<com.tesshu.jpsonic.domain.model.MediaFile> getDomainRandomSongsForAlbumArtist(
-            int limit, String albumArtist,
-            List<com.tesshu.jpsonic.domain.model.MusicFolder> folders,
-            BiFunction<Integer, Integer, List<Integer>> randomCallback) {
-
-        /* Run the query twice. */
-
-        /*
-         * Get the number of records that match the conditions, to generate a set of
-         * random numbers according to the number. Therefore, if the number of cases at
-         * this time is too large, the subsequent performance is likely to be affected.
-         * If the number isn't too large, it doesn't matter much.
-         */
-        // spotless:off
-        Map<String, Object> args = Map.of(
-                "folders", com.tesshu.jpsonic.domain.model.MusicFolder.toPathList(folders),
-                "type", com.tesshu.jpsonic.domain.model.MediaFile.Type.MUSIC.name(),
-                "albumArtist", albumArtist);
-        // spotless:on
-
-        int countAll = template.namedQueryForInt("""
-                select count(*)
-                from media_file
-                where type = :type
-                    and album_artist = :albumArtist
-                    and folder in (:folders)
-                """, 0, args);
-        if (0 == countAll) {
-            return Collections.emptyList();
-        }
-
-        List<Integer> randomRownum = randomCallback.apply(countAll, limit);
-
-        // spotless:off
-        args = Map.of(
-                "folders", com.tesshu.jpsonic.domain.model.MusicFolder.toPathList(folders),
-                "type", com.tesshu.jpsonic.domain.model.MediaFile.Type.MUSIC.name(),
-                "albumArtist", albumArtist,
-                "randomRownum", randomRownum,
-                "limit", limit);
-        // spotless:on
-
-        /*
-         * Perform a conditional search and add a row number. Returns the result whose
-         * row number is included in the random number set.<p> There are some technical
-         * barriers to this query.<p> (1) It must be a row number acquisition method
-         * that can be executed in all DBs.<br> (2) It is simpler to join using UNNEST.
-         * However, hsqldb traditionally has a problem with UNNEST, and the operation
-         * specification differs depending on the version. In addition, compatibility of
-         * each DB may be affected.<p> Therefore, we use a very primitive query that
-         * combines COUNT and IN here.<p> IN allows you to get the smallest song subset
-         * corresponding to random numbers, but unlike JOIN&UNNEST, the order of random
-         * numbers is destroyed.
-         */
-        List<Entry<Integer, com.tesshu.jpsonic.domain.model.MediaFile>> tmpResult = template
-            .namedQuery("select " + DOMAIN_JOINED_COLUMNS_QUERY + """
-                                , mf.irownum
-                        from
-                            (select
-                                    (select count(id)
-                                    from media_file
-                                    where id < boo.id
-                                            and folder in (:folders)
-                                            and type = :type
-                                            and album_artist = :albumArtist) as irownum,
-                                    boo.*
-                            from
-                                    (select *
-                                    from media_file
-                                    where type = :type
-                                            and folder in (:folders)
-                                            and album_artist = :albumArtist) boo) as mf
-                            join media_file pmf on mf.parent_path = pmf.path
-                            where mf.irownum in ( :randomRownum )
-                    limit :limit
-                    """, domainIRowMapper, args);
-
-        /* Restore the order lost in IN. */
-        Map<Integer, com.tesshu.jpsonic.domain.model.MediaFile> map = tmpResult
-            .stream()
-            .collect(Collectors.toMap(Entry::getKey, Entry::getValue));
-        return randomRownum.stream().map(map::get).filter(Objects::nonNull).toList();
     }
 }

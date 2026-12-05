@@ -160,7 +160,7 @@ class RandomSongByFolderArtistProcTest {
             when(mediaFile.format()).thenReturn(new MediaFile.Format("mp3"));
 
             PlayerProvider playerProvider = mock(PlayerProvider.class);
-            Player player = new Player(0, "guest", BitRateLimit.OFF, "127.0.0.0", Instant.now());
+            Player player = new Player(0, "guest", BitRateLimit.OFF);
             when(playerProvider.getUPnPPlayer()).thenReturn(player);
 
             UserSettings settings = new UserSettings("guest", BitRateLimit.MAX_128);

@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 
+import com.tesshu.jpsonic.domain.provider.resource.ScanLogProvider;
 import com.tesshu.jpsonic.infrastructure.scanner.DirectoryScanProcedure;
 import com.tesshu.jpsonic.infrastructure.scanner.FileMetadataScanProcedure;
 import com.tesshu.jpsonic.infrastructure.scanner.Id3MetadataScanProcedure;
@@ -41,7 +42,6 @@ import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.persistence.NeedsDB;
 import com.tesshu.jpsonic.persistence.api.repository.MusicFolderDao;
 import com.tesshu.jpsonic.persistence.base.DaoHelper;
-import com.tesshu.jpsonic.persistence.core.repository.StaticsDao;
 import com.tesshu.jpsonic.service.MediaScannerService;
 import com.tesshu.jpsonic.service.ServiceMockUtils;
 import com.tesshu.jpsonic.service.UserService;
@@ -100,7 +100,7 @@ public abstract class AbstractNeedsScan implements NeedsScan {
     private ScanHelper scanHelper;
 
     @Autowired
-    private StaticsDao staticsDao;
+    private ScanLogProvider scanLogProvider;
 
     private final ThreadPoolTaskExecutor scanExecutor = ServiceMockUtils.mockNoAsyncTaskExecutor();
 
@@ -110,7 +110,7 @@ public abstract class AbstractNeedsScan implements NeedsScan {
     public void init() {
         mediaScannerService = new MediaScannerServiceImpl(settingsFacade, scannerStateService,
                 preScanProc, directoryScanProc, fileMetaProc, id3MetaProc, postScanProc, scanHelper,
-                staticsDao, scanExecutor);
+                scanLogProvider, scanExecutor);
     }
 
     @FunctionalInterface

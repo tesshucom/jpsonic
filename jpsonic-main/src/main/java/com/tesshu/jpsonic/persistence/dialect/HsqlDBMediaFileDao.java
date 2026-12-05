@@ -117,13 +117,4 @@ public class HsqlDBMediaFileDao implements DialectMediaFileDao {
             List<MusicFolder> musicFolders, List<MediaType> types) {
         return deligate.getSongsByGenre(genres, offset, count, musicFolders, types);
     }
-
-    @Override
-    public List<com.tesshu.jpsonic.domain.model.MediaFile> getDomainRandomSongsForAlbumArtist(
-            int limit, String albumArtist,
-            List<com.tesshu.jpsonic.domain.model.MusicFolder> musicFolders,
-            BiFunction<Integer, Integer, List<Integer>> randomCallback) {
-        return deligate
-            .getDomainRandomSongsForAlbumArtist(limit, albumArtist, musicFolders, randomCallback);
-    }
 }

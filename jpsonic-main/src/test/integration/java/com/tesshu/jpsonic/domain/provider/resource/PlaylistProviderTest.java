@@ -17,8 +17,9 @@
  * (C) 2026 tesshucom
  */
 
-package com.tesshu.jpsonic.adapter.resource;
+package com.tesshu.jpsonic.domain.provider.resource;
 
+import static com.tesshu.jpsonic.util.PlayerUtils.now;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -34,15 +35,12 @@ import com.tesshu.jpsonic.domain.model.Album;
 import com.tesshu.jpsonic.domain.model.MediaFile;
 import com.tesshu.jpsonic.domain.model.Playlist;
 import com.tesshu.jpsonic.domain.policy.RuntimeOrderPolicy;
-import com.tesshu.jpsonic.domain.provider.resource.AlbumProvider;
-import com.tesshu.jpsonic.domain.provider.resource.MediaFileProvider;
-import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
-import com.tesshu.jpsonic.domain.provider.resource.PlaylistProvider;
 import com.tesshu.jpsonic.feature.upnp.UPnPSKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.persistence.NeedsDB;
 import com.tesshu.jpsonic.persistence.api.repository.PlaylistDao;
+import com.tesshu.jpsonic.persistence.base.TemplateWrapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -52,7 +50,7 @@ import org.springframework.test.context.ActiveProfiles;
 @ActiveProfiles("test")
 @SpringBootTest
 @NeedsDB
-public class PlaylistProviderAdapterTest extends AbstractNeedsScan {
+public class PlaylistProviderTest extends AbstractNeedsScan {
 
     private static final List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> MUSIC_FOLDERS = Arrays
             .asList(new com.tesshu.jpsonic.persistence.api.entity.MusicFolder(1,
@@ -70,6 +68,8 @@ public class PlaylistProviderAdapterTest extends AbstractNeedsScan {
     private MusicFolderProvider musicFolderProvider;
     @Autowired
     private PlaylistProvider playlistProvider;
+    @Autowired
+    private TemplateWrapper templateWrapper;
 
     private List<String> playlestNames;
 
@@ -121,7 +121,30 @@ public class PlaylistProviderAdapterTest extends AbstractNeedsScan {
             .flatMap(album -> mediaFileProvider
                 .findChildren(musicFolderProvider.getGuestFolders(), album, 0L, Integer.MAX_VALUE).stream()).toList();
         assertEquals(61, files.size());
-        playlistDao.setDomainFilesInPlaylist(playlistProvider.findPublishedPlaylists(0, 1).get(0).id(), files);
+        setDomainFilesInPlaylist(playlistProvider.findPublishedPlaylists(0, 1).get(0).id(), files);
+    }
+
+    void setDomainFilesInPlaylist(int id,
+            List<com.tesshu.jpsonic.domain.model.MediaFile> files) {
+        templateWrapper.update("""
+                delete from playlist_file
+                where playlist_id=?
+                """, id);
+        int duration = 0;
+        for (com.tesshu.jpsonic.domain.model.MediaFile file : files) {
+            templateWrapper.update("""
+                    insert into playlist_file (playlist_id, media_file_id)
+                    values (?, ?)
+                    """, id, file.id());
+            if (file.durationSeconds().isPresent()) {
+                duration += file.durationSeconds().value();
+            }
+        }
+        templateWrapper.update("""
+                update playlist
+                set file_count=?, duration_seconds=?, changed=?
+                where id=?
+                """, files.size(), duration, now(), id);
     }
 
     @Test

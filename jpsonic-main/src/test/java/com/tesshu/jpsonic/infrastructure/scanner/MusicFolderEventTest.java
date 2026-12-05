@@ -25,7 +25,6 @@ import static org.mockito.Mockito.mock;
 
 import com.tesshu.jpsonic.domain.event.MusicFolderChangedEvent;
 import com.tesshu.jpsonic.persistence.api.repository.MusicFolderDao;
-import com.tesshu.jpsonic.persistence.core.repository.StaticsDao;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
@@ -45,7 +44,7 @@ class MusicFolderEventTest {
     @Test
     void testPublish() {
         MusicFolderServiceImpl folderService = new MusicFolderServiceImpl(
-                mock(MusicFolderDao.class), mock(StaticsDao.class),
+                mock(MusicFolderDao.class), mock(ScanLogDao.class),
                 mock(ScannerStateServiceImpl.class), publisher);
 
         assertFalse(testListener.isClearMusicFolderCacheCalled());

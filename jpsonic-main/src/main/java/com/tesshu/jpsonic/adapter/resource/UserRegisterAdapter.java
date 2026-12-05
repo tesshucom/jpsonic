@@ -19,7 +19,6 @@
 
 package com.tesshu.jpsonic.adapter.resource;
 
-import com.tesshu.jpsonic.domain.model.User;
 import com.tesshu.jpsonic.domain.registrar.UserRegister;
 import com.tesshu.jpsonic.persistence.core.repository.UserDao;
 import org.springframework.stereotype.Component;
@@ -40,10 +39,5 @@ class UserRegisterAdapter implements UserRegister {
         userDao
             .incrementUserByteCounts(bytesStreamedIncrement, bytesDownloadedIncrement,
                     bytesUploadedIncrement, userName);
-    }
-
-    @Override
-    public void updateLastSeen(User user) {
-        //
     }
 }
