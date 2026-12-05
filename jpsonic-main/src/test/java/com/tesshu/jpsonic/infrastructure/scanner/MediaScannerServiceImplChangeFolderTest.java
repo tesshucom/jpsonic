@@ -19,7 +19,7 @@
 
 package com.tesshu.jpsonic.infrastructure.scanner;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
+import static com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils.now;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -35,7 +35,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import com.tesshu.jpsonic.AbstractNeedsScan;
 import com.tesshu.jpsonic.TestCaseUtils;
 import com.tesshu.jpsonic.infrastructure.filesystem.FileOperations;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;

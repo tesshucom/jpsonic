@@ -24,11 +24,9 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 import com.tesshu.jpsonic.domain.event.ScanFinishedEvent;
+import com.tesshu.jpsonic.domain.model.ScanEvent;
 import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.base.TemplateWrapper;
-import com.tesshu.jpsonic.persistence.core.entity.MediaLibraryStatistics;
-import com.tesshu.jpsonic.persistence.core.entity.ScanEvent.ScanEventType;
-import com.tesshu.jpsonic.persistence.core.repository.StaticsDao;
 import com.tesshu.jpsonic.service.MediaFileCache;
 import com.tesshu.jpsonic.service.PlaylistService;
 import org.apache.commons.lang3.exception.UncheckedException;
@@ -84,22 +82,25 @@ public class PostScanProcedure {
     private final IndexManager indexManager;
     private final PlaylistService playlistService;
     private final TemplateWrapper template;
-    private final StaticsDao staticsDao;
+    private final ScanLogDao scanLogDao;
+    private final FolderStatisticsResister folderStatisticsResister;
     private final SortProcedureService sortProcedure;
     private final MediaFileCache mediaFileCache;
     private final ScanHelper scanHelper;
     private final ApplicationEventPublisher eventPublisher;
 
     public PostScanProcedure(MusicFolderServiceImpl musicFolderService, IndexManager indexManager,
-            PlaylistService playlistService, TemplateWrapper template, StaticsDao staticsDao,
-            SortProcedureService sortProcedure, MediaFileCache mediaFileCache,
-            ScanHelper scanHelper, ApplicationEventPublisher eventPublisher) {
+            PlaylistService playlistService, TemplateWrapper template, ScanLogDao scanLogDao,
+            FolderStatisticsResister folderStatisticsResister, SortProcedureService sortProcedure,
+            MediaFileCache mediaFileCache, ScanHelper scanHelper,
+            ApplicationEventPublisher eventPublisher) {
         super();
         this.musicFolderService = musicFolderService;
         this.indexManager = indexManager;
         this.playlistService = playlistService;
         this.template = template;
-        this.staticsDao = staticsDao;
+        this.scanLogDao = scanLogDao;
+        this.folderStatisticsResister = folderStatisticsResister;
         this.sortProcedure = sortProcedure;
         this.mediaFileCache = mediaFileCache;
         this.scanHelper = scanHelper;
@@ -130,22 +131,18 @@ public class PostScanProcedure {
                     return;
                 }
             }
-
-            // Gather and store statistics for each folder
-            MediaLibraryStatistics stats = staticsDao
-                .gatherMediaLibraryStatistics(context.scanDate(), folders.get(i));
-            staticsDao.createMediaLibraryStatistics(stats);
+            folderStatisticsResister.resister(context.scanDate(), folders.get(i).toPath());
         }
 
         // Record scan event after statistics run completes
-        scanHelper.createScanEvent(context, ScanEventType.RUN_STATS, null);
+        scanHelper.createScanEvent(context, ScanEvent.Type.RUN_STATS, null);
     }
 
     void afterScan(@NonNull ScanContext context) {
         mediaFileCache.setEnabled(true);
         indexManager.stopIndexing();
         sortProcedure.clearMemoryCache();
-        scanHelper.createScanEvent(context, ScanEventType.AFTER_SCAN, null);
+        scanHelper.createScanEvent(context, ScanEvent.Type.AFTER_SCAN, null);
         eventPublisher.publishEvent(new ScanFinishedEvent());
     }
 
@@ -158,21 +155,21 @@ public class PostScanProcedure {
         if (LOG.isInfoEnabled()) {
             LOG.info("Completed playlist import.");
         }
-        scanHelper.createScanEvent(context, ScanEventType.IMPORT_PLAYLISTS, null);
+        scanHelper.createScanEvent(context, ScanEvent.Type.IMPORT_PLAYLISTS, null);
     }
 
     void checkpoint(@NonNull ScanContext context) {
         template.checkpoint();
-        scanHelper.createScanEvent(context, ScanEventType.CHECKPOINT, null);
+        scanHelper.createScanEvent(context, ScanEvent.Type.CHECKPOINT, null);
     }
 
     void success(@NonNull ScanContext context) {
         try {
             Thread.sleep(1);
             LOG.info("Completed media library scan.");
-            scanHelper.createScanEvent(context, ScanEventType.SUCCESS, null);
+            scanHelper.createScanEvent(context, ScanEvent.Type.SUCCESS, null);
         } catch (InterruptedException e) {
-            scanHelper.createScanEvent(context, ScanEventType.FAILED, null);
+            scanHelper.createScanEvent(context, ScanEvent.Type.FAILED, null);
             throw new UncheckedException(e);
         }
     }
@@ -187,7 +184,7 @@ public class PostScanProcedure {
         int defaultRetention = context.defaultScanLogRetention();
 
         if (retention == defaultRetention) {
-            staticsDao.deleteOtherThanLatest();
+            scanLogDao.deleteOtherThanLatest();
             return;
         }
 
@@ -196,7 +193,7 @@ public class PostScanProcedure {
             .truncatedTo(ChronoUnit.DAYS)
             .minus(retention, ChronoUnit.DAYS);
 
-        staticsDao.deleteBefore(threshold);
+        scanLogDao.deleteBefore(threshold);
     }
 
 }

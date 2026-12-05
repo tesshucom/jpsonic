@@ -22,7 +22,6 @@
 package com.tesshu.jpsonic.controller;
 
 import static com.tesshu.jpsonic.feature.auth.rest.RESTRequestParameterProcessingFilter.decrypt;
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 
 import java.io.IOException;
 import java.time.Instant;
@@ -62,6 +61,7 @@ import com.tesshu.jpsonic.feature.filesystem.LibraryAccessPolicy;
 import com.tesshu.jpsonic.feature.i18n.AirsonicLocaleResolver;
 import com.tesshu.jpsonic.feature.stream.DownloadController;
 import com.tesshu.jpsonic.feature.stream.StreamController;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.infrastructure.filesystem.MediaTypeDetector;
 import com.tesshu.jpsonic.infrastructure.scanner.HttpSearchCriteriaDirector;
 import com.tesshu.jpsonic.infrastructure.scanner.IndexType;
@@ -236,6 +236,7 @@ public class SubsonicRESTController {
     private final HttpSearchCriteriaDirector director;
 
     private final JAXBWriter jaxbWriter;
+    private final DatabaseTime databaseTime;
 
     public SubsonicRESTController(SettingsFacade settingsFacade,
             ServerLocaleProvider serverLocaleProvider, MusicFolderService musicFolderService,
@@ -255,7 +256,7 @@ public class SubsonicRESTController {
             MediaFileDao mediaFileDao, ArtistDao artistDao, AlbumDao albumDao,
             BookmarkService bookmarkService, PlayQueueDao playQueueDao,
             MediaScannerService mediaScannerService, AirsonicLocaleResolver airsonicLocaleResolver,
-            HttpSearchCriteriaDirector director) {
+            HttpSearchCriteriaDirector director, DatabaseTime databaseTime) {
         super();
         this.settingsFacade = settingsFacade;
         this.serverLocaleProvider = serverLocaleProvider;
@@ -296,6 +297,7 @@ public class SubsonicRESTController {
         this.airsonicLocaleResolver = airsonicLocaleResolver;
         this.director = director;
         jaxbWriter = new JAXBWriter(settingsFacade);
+        this.databaseTime = databaseTime;
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)
@@ -1184,7 +1186,7 @@ public class SubsonicRESTController {
         if (playlistId == null) {
             playlist = new com.tesshu.jpsonic.persistence.api.entity.Playlist();
             playlist.setName(name);
-            Instant now = now();
+            Instant now = databaseTime.now();
             playlist.setCreated(now);
             playlist.setChanged(now);
             playlist.setShared(false);
@@ -1752,8 +1754,8 @@ public class SubsonicRESTController {
                 }
                 continue;
             }
-            Instant time = times.length == 0 ? now() : Instant.ofEpochMilli(times[i]);
-            statusService.addRemotePlay(new PlayStatus(file, player, time));
+            Instant time = times.length == 0 ? databaseTime.now() : Instant.ofEpochMilli(times[i]);
+            statusService.addRemotePlay(new PlayStatus(file, player, time, databaseTime::now));
             writableMediaFileService.incrementPlayCount(file);
             if (userService.getUserSettings(player.getUsername()).isLastFmEnabled()) {
                 audioScrobblerService.register(file, player.getUsername(), submission, time);
@@ -2130,7 +2132,7 @@ public class SubsonicRESTController {
             .getRequiredLongParameter(request, Attributes.Request.POSITION.value());
         String comment = request.getParameter(Attributes.Request.COMMENT.value());
 
-        Instant now = now();
+        Instant now = databaseTime.now();
         Bookmark bookmark = new Bookmark(0, mediaFileId, position, username, comment, now, now);
         bookmarkService.createOrUpdateBookmark(bookmark);
         writeEmptyResponse(request, response);
@@ -2199,7 +2201,7 @@ public class SubsonicRESTController {
         String username = userService.getCurrentUsername(request);
         Long position = ServletRequestUtils
             .getLongParameter(request, Attributes.Request.POSITION.value());
-        Instant changed = now();
+        Instant changed = databaseTime.now();
         String changedBy = ServletRequestUtils
             .getRequiredStringParameter(request, Attributes.Request.C.value());
 

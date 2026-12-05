@@ -19,8 +19,8 @@
 
 package com.tesshu.jpsonic.ajax;
 
+import static com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils.now;
 import static com.tesshu.jpsonic.service.ServiceMockUtils.mock;
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -30,6 +30,7 @@ import java.util.regex.Pattern;
 import com.tesshu.jpsonic.domain.provider.resource.ServerLocaleProvider;
 import com.tesshu.jpsonic.feature.filesystem.LibraryAccessPolicy;
 import com.tesshu.jpsonic.feature.i18n.AirsonicLocaleResolver;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.infrastructure.locale.ServerLocaleManager;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
@@ -68,7 +69,7 @@ class PlaylistServiceTest {
         playlistService = new PlaylistService(mock(MusicFolderService.class),
                 mock(LibraryAccessPolicy.class), userService, mock(MediaFileService.class),
                 deligate, mock(MediaFileDao.class), playerService, airsonicLocaleResolver,
-                AjaxMockUtils.mock(AjaxHelper.class));
+                AjaxMockUtils.mock(AjaxHelper.class), DatabaseTimeTestUtils.createDatabaseTime());
     }
 
     @WithMockUser(username = ServiceMockUtils.ADMIN_NAME)

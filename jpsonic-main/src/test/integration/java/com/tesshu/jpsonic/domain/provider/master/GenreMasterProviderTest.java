@@ -19,7 +19,7 @@
  * (C) 2018 tesshucom
  */
 
-package com.tesshu.jpsonic.adapter.resource;
+package com.tesshu.jpsonic.domain.provider.master;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -30,8 +30,6 @@ import java.util.List;
 import com.tesshu.jpsonic.AbstractNeedsScan;
 import com.tesshu.jpsonic.domain.model.Genre;
 import com.tesshu.jpsonic.domain.model.MusicFolder;
-import com.tesshu.jpsonic.domain.provider.master.GenreMasterCriteria;
-import com.tesshu.jpsonic.domain.provider.master.GenreMasterProvider;
 import com.tesshu.jpsonic.domain.type.GenreMasterScope;
 import com.tesshu.jpsonic.domain.type.GenreMasterSort;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,7 +37,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 @SuppressWarnings("PMD.AvoidDuplicateLiterals")
-class SearchServiceGenreMasterAdapterTest extends AbstractNeedsScan {
+class GenreMasterProviderTest extends AbstractNeedsScan {
 
     @Autowired
     private GenreMasterProvider genreMasterProvider;

@@ -21,9 +21,9 @@ package com.tesshu.jpsonic.service.scrobbler;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
-import java.time.Instant;
 import java.util.concurrent.ExecutionException;
 
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.service.scrobbler.ListenBrainzScrobbler.RegistrationData;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,7 +38,7 @@ class ListenBrainzScrobblerTest {
     @BeforeEach
     void setUp() {
         ObjectMapper mapper = JsonMapper.builder().build();
-        scrobbler = new ListenBrainzScrobbler(mapper);
+        scrobbler = new ListenBrainzScrobbler(mapper, DatabaseTimeTestUtils.createDatabaseTime());
     }
 
     @Test
@@ -51,7 +51,8 @@ class ListenBrainzScrobblerTest {
         mediaFile.setMusicBrainzRecordingId("musicBrainzRecordingId");
         mediaFile.setTrackNumber(1);
 
-        RegistrationData data = new RegistrationData(mediaFile, "token", true, Instant.now());
+        RegistrationData data = new RegistrationData(mediaFile, "token", true,
+                DatabaseTimeTestUtils.now(), DatabaseTimeTestUtils::now);
         boolean result;
         try {
             result = scrobbler.submit(data);

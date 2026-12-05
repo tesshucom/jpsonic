@@ -24,10 +24,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.util.concurrent.ExecutionException;
 
+import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
 import com.tesshu.jpsonic.feature.filesystem.LibraryAccessPolicy;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.infrastructure.filesystem.ScanningExclusionPolicy;
 import com.tesshu.jpsonic.infrastructure.language.MetadataReadingProcessor;
-import com.tesshu.jpsonic.infrastructure.scanner.ScannerStateServiceImpl;
 import com.tesshu.jpsonic.infrastructure.scanner.WritableMediaFileService;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
@@ -56,7 +57,7 @@ class SetMusicFileInfoControllerTest {
     private static final int ID = 0;
     private static final String PATH = "pathString";
     private MediaFileDao mediaFileDao;
-    private ScannerStateServiceImpl scannerStateService;
+    private ScannerStateProvider scannerStateService;
     private SetMusicFileInfoController controller;
     private MockMvc mockMvc;
 
@@ -71,13 +72,13 @@ class SetMusicFileInfoControllerTest {
         SettingsFacade settingsFacade = SettingsFacadeBuilder.create().build();
 
         mediaFileDao = mock(MediaFileDao.class);
-        scannerStateService = mock(ScannerStateServiceImpl.class);
+        scannerStateService = mock(ScannerStateProvider.class);
         WritableMediaFileService writableMediaFileService = new WritableMediaFileService(
                 mediaFileDao, scannerStateService, mock(MediaFileService.class),
                 mock(AlbumDao.class), mock(MediaFileCache.class), mock(MusicParser.class),
                 mock(VideoParser.class), settingsFacade, mock(LibraryAccessPolicy.class),
                 new ScanningExclusionPolicy(settingsFacade), mock(MetadataReadingProcessor.class),
-                null, null);
+                null, null, DatabaseTimeTestUtils.createDatabaseTime());
         controller = new SetMusicFileInfoController(mediaFileService, writableMediaFileService);
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }

@@ -19,8 +19,8 @@
 
 package com.tesshu.jpsonic.controller;
 
+import static com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils.now;
 import static com.tesshu.jpsonic.service.ServiceMockUtils.mock;
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -39,13 +39,15 @@ import com.tesshu.jpsonic.domain.provider.resource.MediaFileProvider;
 import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.domain.provider.resource.MusicIndexProvider;
 import com.tesshu.jpsonic.domain.provider.resource.ServerLocaleProvider;
+import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
 import com.tesshu.jpsonic.feature.i18n.AirsonicLocaleResolver;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.infrastructure.locale.ServerLocaleManager;
 import com.tesshu.jpsonic.infrastructure.metadata.BuildInfoProvider;
-import com.tesshu.jpsonic.infrastructure.scanner.ScannerStateServiceImpl;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
 import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
+import com.tesshu.jpsonic.persistence.core.entity.UserSettings;
 import com.tesshu.jpsonic.service.InternetRadioService;
 import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.ServiceMockUtils;
@@ -68,7 +70,7 @@ import org.springframework.web.servlet.ModelAndView;
 class TopControllerTest {
 
     private MusicFolderService musicFolderService;
-    private ScannerStateServiceImpl scannerState;
+    private ScannerStateProvider scannerState;
     private UserService userService;
     private TopController controller;
 
@@ -78,12 +80,19 @@ class TopControllerTest {
     @SuppressWarnings("unchecked")
     void setup() throws ExecutionException {
         musicFolderService = mock(MusicFolderService.class);
-        scannerState = mock(ScannerStateServiceImpl.class);
+        scannerState = mock(ScannerStateProvider.class);
         MusicIndexProvider musicIndexProvider = mock(MusicIndexProvider.class);
 
         SettingsFacade settingsFacade = SettingsFacadeBuilder.create().buildWithDefault();
         ServerLocaleProvider serverLocaleProvider = new ServerLocaleManager(settingsFacade);
         userService = mock(UserService.class);
+        UserSettings userSettings = new UserService(null, musicFolderService,
+                DatabaseTimeTestUtils::now)
+            .createDefaultSmartphoneUserSettings(ServiceMockUtils.ADMIN_NAME);
+        Mockito
+            .when(userService.getUserSettings(ServiceMockUtils.ADMIN_NAME))
+            .thenReturn(userSettings);
+
         AirsonicLocaleResolver airsonicLocaleResolver = new AirsonicLocaleResolver(userService,
                 serverLocaleProvider);
 
@@ -128,6 +137,7 @@ class TopControllerTest {
         // ... This method is not currently used, but is probably wrong.
 
         @Test
+
         void testWithScanning() throws ServletRequestBindingException {
             Mockito.when(scannerState.isScanning()).thenReturn(true);
             MockHttpServletRequest request = mock(MockHttpServletRequest.class);

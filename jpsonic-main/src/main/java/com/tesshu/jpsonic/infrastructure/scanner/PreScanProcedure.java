@@ -24,10 +24,10 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.atomic.LongAdder;
 
+import com.tesshu.jpsonic.domain.model.ScanEvent;
 import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.repository.ArtistDao;
 import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao;
-import com.tesshu.jpsonic.persistence.core.entity.ScanEvent.ScanEventType;
 import com.tesshu.jpsonic.service.MediaFileCache;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.slf4j.Logger;
@@ -124,7 +124,7 @@ public class PreScanProcedure {
         }
 
         // Log BEFORE_SCAN event
-        scanHelper.createScanEvent(context, ScanEventType.BEFORE_SCAN, null);
+        scanHelper.createScanEvent(context, ScanEvent.Type.BEFORE_SCAN, null);
     }
 
     /**
@@ -170,7 +170,7 @@ public class PreScanProcedure {
             }
         }
 
-        scanHelper.createScanEvent(context, ScanEventType.MUSIC_FOLDER_CHECK, comment);
+        scanHelper.createScanEvent(context, ScanEvent.Type.MUSIC_FOLDER_CHECK, comment);
     }
 
 }

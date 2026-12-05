@@ -19,9 +19,8 @@
 
 package com.tesshu.jpsonic.infrastructure.scanner;
 
+import static com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils.now;
 import static com.tesshu.jpsonic.service.ServiceMockUtils.mock;
-import static com.tesshu.jpsonic.util.PlayerUtils.FAR_PAST;
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
@@ -46,6 +45,7 @@ import java.util.concurrent.ExecutionException;
 import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
 import com.tesshu.jpsonic.feature.filesystem.LibraryAccessPolicy;
 import com.tesshu.jpsonic.infrastructure.comparator.JpsonicComparators;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.infrastructure.filesystem.ScanningExclusionPolicy;
 import com.tesshu.jpsonic.infrastructure.language.MetadataReadingProcessor;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
@@ -69,6 +69,12 @@ import org.mockito.Mockito;
 
 @SuppressWarnings({ "PMD.TooManyStaticImports", "PMD.AvoidDuplicateLiterals" })
 class WritableMediaFileServiceTest {
+
+    /**
+     * @deprecated Use {@link ScanConstants#FAR_PAST} instead.
+     */
+    @Deprecated(since = "115.3.0")
+    private static final Instant FAR_PAST = Instant.EPOCH;
 
     private MediaFileDao mediaFileDao;
     private SettingsFacade settingsFacade;
@@ -102,7 +108,8 @@ class WritableMediaFileServiceTest {
                 mock(ScannerStateProvider.class), mediaFileService, albumDao, mediaFileCache,
                 musicParser, mock(VideoParser.class), settingsFacade, libraryAccessPolicy,
                 new ScanningExclusionPolicy(settingsFacade), proc, mock(Indexer.class),
-                new MusicIndexProviderImpl(null, null, settingsFacade, proc));
+                new MusicIndexProviderImpl(null, null, settingsFacade, proc),
+                DatabaseTimeTestUtils.createDatabaseTime());
 
         Mockito.when(libraryAccessPolicy.isReadAllowed(Mockito.any(Path.class))).thenReturn(true);
     }

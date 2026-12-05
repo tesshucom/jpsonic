@@ -21,8 +21,6 @@
 
 package com.tesshu.jpsonic.controller;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
-
 import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -33,6 +31,7 @@ import java.util.stream.Collectors;
 import com.auth0.jwt.interfaces.DecodedJWT;
 import com.tesshu.jpsonic.feature.auth.jwt.JWTAuthenticationToken;
 import com.tesshu.jpsonic.infrastructure.collection.util.LegacyMap;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.entity.Player;
@@ -74,16 +73,19 @@ public class ExternalPlayerController {
     private final ShareService shareService;
     private final MediaFileService mediaFileService;
     private final JWTSecurityService jwtSecurityService;
+    private final DatabaseTime databaseTime;
 
     public ExternalPlayerController(MusicFolderService musicFolderService,
             PlayerService playerService, ShareService shareService,
-            MediaFileService mediaFileService, JWTSecurityService jwtSecurityService) {
+            MediaFileService mediaFileService, JWTSecurityService jwtSecurityService,
+            DatabaseTime databaseTime) {
         super();
         this.musicFolderService = musicFolderService;
         this.playerService = playerService;
         this.shareService = shareService;
         this.mediaFileService = mediaFileService;
         this.jwtSecurityService = jwtSecurityService;
+        this.databaseTime = databaseTime;
     }
 
     @SuppressWarnings("PMD.NullAssignment") // (share) Intentional allocation to register null
@@ -106,7 +108,8 @@ public class ExternalPlayerController {
 
         Share share = shareService.getShareByName(shareName);
 
-        if (share != null && share.getExpires() != null && share.getExpires().isBefore(now())) {
+        if (share != null && share.getExpires() != null
+                && share.getExpires().isBefore(databaseTime.now())) {
             if (LOG.isWarnEnabled()) {
                 LOG.warn("Share " + shareName + " is expired");
             }
@@ -114,7 +117,7 @@ public class ExternalPlayerController {
         }
 
         if (share != null) {
-            share.setLastVisited(now());
+            share.setLastVisited(databaseTime.now());
             share.setVisitCount(share.getVisitCount() + 1);
             shareService.updateShare(share);
         }

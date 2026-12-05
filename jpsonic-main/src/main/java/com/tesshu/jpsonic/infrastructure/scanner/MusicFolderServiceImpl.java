@@ -29,11 +29,10 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.stream.Collectors;
 
 import com.tesshu.jpsonic.domain.event.MusicFolderChangedEvent;
+import com.tesshu.jpsonic.domain.model.ScanEvent;
 import com.tesshu.jpsonic.infrastructure.concurrent.ReadWriteLockSupport;
 import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.repository.MusicFolderDao;
-import com.tesshu.jpsonic.persistence.core.entity.ScanEvent.ScanEventType;
-import com.tesshu.jpsonic.persistence.core.repository.StaticsDao;
 import com.tesshu.jpsonic.service.MusicFolderService;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
@@ -83,18 +82,17 @@ public class MusicFolderServiceImpl implements MusicFolderService, ReadWriteLock
 
     private final ConcurrentMap<String, List<MusicFolder>> cachedUserFolders;
     private List<MusicFolder> cachedMusicFolders;
-    private List<com.tesshu.jpsonic.domain.model.MusicFolder> cachedDomainGuestFolders;
 
     private final MusicFolderDao musicFolderDao;
-    private final StaticsDao staticsDao;
+    private final ScanLogDao scanLogDao;
     private final ScannerStateServiceImpl scannerStateService;
     private final ReentrantReadWriteLock cacheLock = new ReentrantReadWriteLock();
     private final ApplicationEventPublisher eventPublisher;
 
-    public MusicFolderServiceImpl(MusicFolderDao musicFolderDao, StaticsDao staticsDao,
+    public MusicFolderServiceImpl(MusicFolderDao musicFolderDao, ScanLogDao scanLogDao,
             ScannerStateServiceImpl scannerStateService, ApplicationEventPublisher eventPublisher) {
         this.musicFolderDao = musicFolderDao;
-        this.staticsDao = staticsDao;
+        this.scanLogDao = scanLogDao;
         this.scannerStateService = scannerStateService;
         this.eventPublisher = eventPublisher;
         cachedUserFolders = new ConcurrentHashMap<>();
@@ -118,22 +116,6 @@ public class MusicFolderServiceImpl implements MusicFolderService, ReadWriteLock
                 .filter(folder -> includeDisabled || folder.isEnabled())
                 .filter(folder -> includeNonExisting || Files.exists(folder.toPath()))
                 .collect(Collectors.toList());
-        } finally {
-            readUnlock(cacheLock);
-        }
-    }
-
-    public List<com.tesshu.jpsonic.domain.model.MusicFolder> getDomainGuestFolders() {
-        readLock(cacheLock);
-        try {
-            if (cachedDomainGuestFolders == null) {
-                cachedDomainGuestFolders = musicFolderDao
-                    .getDomainMusicFoldersForUser(USERNAME_GUEST)
-                    .stream()
-                    .filter(com.tesshu.jpsonic.domain.model.MusicFolder::enabled)
-                    .toList();
-            }
-            return cachedDomainGuestFolders;
         } finally {
             readUnlock(cacheLock);
         }
@@ -204,7 +186,7 @@ public class MusicFolderServiceImpl implements MusicFolderService, ReadWriteLock
                 folder.setFolderOrder(i);
                 musicFolderDao.updateMusicFolder(folder);
             }
-            staticsDao.createFolderLog(executed, ScanEventType.FOLDER_CREATE);
+            scanLogDao.createFolderLog(executed, ScanEvent.Type.FOLDER_CREATE);
             clearMusicFolderCache();
             scannerStateService.unlockScanning();
         }
@@ -213,7 +195,7 @@ public class MusicFolderServiceImpl implements MusicFolderService, ReadWriteLock
     public void deleteMusicFolder(@NonNull Instant executed, int id) {
         if (scannerStateService.tryScanningLock()) {
             musicFolderDao.deleteMusicFolder(id);
-            staticsDao.createFolderLog(executed, ScanEventType.FOLDER_DELETE);
+            scanLogDao.createFolderLog(executed, ScanEvent.Type.FOLDER_DELETE);
             clearMusicFolderCache();
             scannerStateService.unlockScanning();
         }
@@ -222,7 +204,7 @@ public class MusicFolderServiceImpl implements MusicFolderService, ReadWriteLock
     public void updateMusicFolder(@NonNull Instant executed, @NonNull MusicFolder musicFolder) {
         if (scannerStateService.tryScanningLock()) {
             musicFolderDao.updateMusicFolder(musicFolder);
-            staticsDao.createFolderLog(executed, ScanEventType.FOLDER_UPDATE);
+            scanLogDao.createFolderLog(executed, ScanEvent.Type.FOLDER_UPDATE);
             clearMusicFolderCache();
             scannerStateService.unlockScanning();
         }
@@ -245,7 +227,7 @@ public class MusicFolderServiceImpl implements MusicFolderService, ReadWriteLock
                     folder.setFolderOrder(i);
                     musicFolderDao.updateMusicFolder(folder);
                 }
-                staticsDao.createFolderLog(executed, ScanEventType.FOLDER_UPDATE);
+                scanLogDao.createFolderLog(executed, ScanEvent.Type.FOLDER_UPDATE);
                 clearMusicFolderCache();
             }
             scannerStateService.unlockScanning();
@@ -258,7 +240,6 @@ public class MusicFolderServiceImpl implements MusicFolderService, ReadWriteLock
         try {
             cachedUserFolders.clear();
             cachedMusicFolders = null;
-            cachedDomainGuestFolders = null;
         } finally {
             eventPublisher.publishEvent(new MusicFolderChangedEvent());
             writeUnlock(cacheLock);

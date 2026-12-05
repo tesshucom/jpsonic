@@ -24,6 +24,7 @@ import java.util.Optional;
 import java.util.concurrent.atomic.LongAdder;
 
 import com.tesshu.jpsonic.domain.model.Genre;
+import com.tesshu.jpsonic.domain.model.ScanEvent;
 import com.tesshu.jpsonic.infrastructure.comparator.JpsonicComparators;
 import com.tesshu.jpsonic.persistence.api.entity.Album;
 import com.tesshu.jpsonic.persistence.api.entity.Artist;
@@ -32,8 +33,6 @@ import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.repository.AlbumDao;
 import com.tesshu.jpsonic.persistence.api.repository.ArtistDao;
 import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao;
-import com.tesshu.jpsonic.persistence.core.entity.ScanEvent;
-import com.tesshu.jpsonic.persistence.core.entity.ScanEvent.ScanEventType;
 import com.tesshu.jpsonic.service.MediaFileService;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
@@ -151,7 +150,7 @@ public class Id3MetadataScanProcedure {
         int countNew = createAlbumId3s(context, withPodcast);
 
         String comment = "Update(%d)/New(%d)".formatted(countUpdate, countNew);
-        scanHelper.createScanEvent(context, ScanEventType.REFRESH_ALBUM_ID3, comment);
+        scanHelper.createScanEvent(context, ScanEvent.Type.REFRESH_ALBUM_ID3, comment);
 
         return countUpdate > 0 || countNew > 0;
     }
@@ -365,7 +364,7 @@ public class Id3MetadataScanProcedure {
         // Skip updating if no meaningful changes are expected
         if (skippable) {
             scanHelper
-                .createScanEvent(context, ScanEventType.UPDATE_ORDER_OF_ALBUM_ID3,
+                .createScanEvent(context, ScanEvent.Type.UPDATE_ORDER_OF_ALBUM_ID3,
                         ScanConstants.MSG_UNNECESSARY);
             return;
         }
@@ -382,7 +381,7 @@ public class Id3MetadataScanProcedure {
 
         // Create a scan event with the update result
         String comment = "Updated order of (%d) ID3 albums.".formatted(count);
-        scanHelper.createScanEvent(context, ScanEventType.UPDATE_ORDER_OF_ALBUM_ID3, comment);
+        scanHelper.createScanEvent(context, ScanEvent.Type.UPDATE_ORDER_OF_ALBUM_ID3, comment);
     }
 
     /**
@@ -413,7 +412,7 @@ public class Id3MetadataScanProcedure {
         int countNew = createArtistId3s(context, withPodcast);
 
         String comment = "Update(%d)/New(%d)".formatted(countUpdate, countNew);
-        scanHelper.createScanEvent(context, ScanEventType.REFRESH_ARTIST_ID3, comment);
+        scanHelper.createScanEvent(context, ScanEvent.Type.REFRESH_ARTIST_ID3, comment);
 
         return countUpdate > 0 || countNew > 0;
     }
@@ -585,7 +584,7 @@ public class Id3MetadataScanProcedure {
         // Skip update if marked as unnecessary
         if (skippable) {
             scanHelper
-                .createScanEvent(context, ScanEventType.UPDATE_ORDER_OF_ARTIST_ID3,
+                .createScanEvent(context, ScanEvent.Type.UPDATE_ORDER_OF_ARTIST_ID3,
                         ScanConstants.MSG_UNNECESSARY);
             return;
         }
@@ -601,7 +600,7 @@ public class Id3MetadataScanProcedure {
 
         // Log scan event with update summary
         String comment = "Updated order of (%d) ID3 artists.".formatted(count);
-        scanHelper.createScanEvent(context, ScanEventType.UPDATE_ORDER_OF_ARTIST_ID3, comment);
+        scanHelper.createScanEvent(context, ScanEvent.Type.UPDATE_ORDER_OF_ARTIST_ID3, comment);
     }
 
     /**
@@ -622,7 +621,7 @@ public class Id3MetadataScanProcedure {
 
         if (skippable) {
             scanHelper
-                .createScanEvent(context, ScanEventType.UPDATE_ALBUM_COUNTS,
+                .createScanEvent(context, ScanEvent.Type.UPDATE_ALBUM_COUNTS,
                         ScanConstants.MSG_UNNECESSARY);
             return;
         }
@@ -631,7 +630,7 @@ public class Id3MetadataScanProcedure {
             artistDao.updateAlbumCount(artist.getId(), artist.getAlbumCount());
         }
 
-        scanHelper.createScanEvent(context, ScanEventType.UPDATE_ALBUM_COUNTS, null);
+        scanHelper.createScanEvent(context, ScanEvent.Type.UPDATE_ALBUM_COUNTS, null);
     }
 
     /**
@@ -655,7 +654,7 @@ public class Id3MetadataScanProcedure {
         mediaFileDao.updateGenres(genres);
         genreMasterProvider.expungeGenreOtherThan(genres);
 
-        scanHelper.createScanEvent(context, ScanEventType.UPDATE_GENRE_MASTER, null);
+        scanHelper.createScanEvent(context, ScanEvent.Type.UPDATE_GENRE_MASTER, null);
     }
 
 }

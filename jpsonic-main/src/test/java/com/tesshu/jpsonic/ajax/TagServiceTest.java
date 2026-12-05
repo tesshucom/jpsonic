@@ -31,7 +31,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
 
-import com.tesshu.jpsonic.infrastructure.scanner.ScannerStateServiceImpl;
+import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
 import com.tesshu.jpsonic.infrastructure.scanner.WritableMediaFileService;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.service.MediaFileService;
@@ -48,7 +48,7 @@ class TagServiceTest {
     private MetaDataParserFactory metaDataParserFactory;
     private MediaFileService mediaFileService;
     private WritableMediaFileService writableMediaFileService;
-    private ScannerStateServiceImpl scannerStateService;
+    private ScannerStateProvider scannerStateService;
     private TagService tagService;
     private MusicParser parser;
 
@@ -57,7 +57,7 @@ class TagServiceTest {
         metaDataParserFactory = mock(MetaDataParserFactory.class);
         mediaFileService = mock(MediaFileService.class);
         writableMediaFileService = mock(WritableMediaFileService.class);
-        scannerStateService = mock(ScannerStateServiceImpl.class);
+        scannerStateService = mock(ScannerStateProvider.class);
         tagService = new TagService(metaDataParserFactory, mediaFileService,
                 writableMediaFileService, scannerStateService);
         parser = new MusicParser(mock(MusicFolderService.class));

@@ -17,15 +17,15 @@
 
 package com.tesshu.jpsonic.service;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
-
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
+import java.util.function.Supplier;
 
 import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import org.slf4j.Logger;
@@ -48,21 +48,24 @@ public class PodcastScheduleConfiguration implements SchedulingConfigurer {
     private final SettingsFacade settingsFacade;
     private final PodcastService podcastService;
     private final ScannerStateProvider scannerStateProvider;
+    private final DatabaseTime databaseTime;
 
     public PodcastScheduleConfiguration(TaskScheduler taskScheduler, SettingsFacade settingsFacade,
-            PodcastService podcastService, ScannerStateProvider scannerStateProvider) {
+            PodcastService podcastService, ScannerStateProvider scannerStateProvider,
+            DatabaseTime databaseTime) {
         super();
         this.taskScheduler = taskScheduler;
         this.settingsFacade = settingsFacade;
         this.podcastService = podcastService;
         this.scannerStateProvider = scannerStateProvider;
+        this.databaseTime = databaseTime;
     }
 
     /*
      * The first execution is 5 minutes after the server starts.
      */
-    static final Instant createFirstTime() {
-        return now().plus(5, ChronoUnit.MINUTES);
+    final Instant createFirstTime() {
+        return databaseTime.now().plus(5, ChronoUnit.MINUTES);
     }
 
     @Override
@@ -77,19 +80,21 @@ public class PodcastScheduleConfiguration implements SchedulingConfigurer {
                 LOG.info("Auto Podcast update will be performed.");
                 podcastService.refreshAllChannels(true);
             }
-        }, new PodcastUpdateTrigger(settingsFacade, scannerStateProvider));
+        }, new PodcastUpdateTrigger(settingsFacade, scannerStateProvider, this::createFirstTime));
     }
 
     static class PodcastUpdateTrigger implements Trigger {
 
         private final SettingsFacade settingsFacade;
         private final ScannerStateProvider scannerStateProvider;
+        private final Supplier<Instant> firstTimeSupplier;
 
         PodcastUpdateTrigger(SettingsFacade settingsFacade,
-                ScannerStateProvider scannerStateProvider) {
+                ScannerStateProvider scannerStateProvider, Supplier<Instant> firstTimeSupplier) {
             super();
             this.settingsFacade = settingsFacade;
             this.scannerStateProvider = scannerStateProvider;
+            this.firstTimeSupplier = firstTimeSupplier;
         }
 
         @Override
@@ -128,7 +133,8 @@ public class PodcastScheduleConfiguration implements SchedulingConfigurer {
             }
             Instant lastTime = triggerContext.lastCompletion();
             boolean isReschedule = lastTime == null || this.scannerStateProvider.isScanning();
-            return isReschedule ? createFirstTime() : lastTime.plus(hoursBetween, ChronoUnit.HOURS);
+            return isReschedule ? firstTimeSupplier.get()
+                    : lastTime.plus(hoursBetween, ChronoUnit.HOURS);
         }
     }
 }

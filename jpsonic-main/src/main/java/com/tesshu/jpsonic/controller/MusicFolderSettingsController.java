@@ -21,14 +21,15 @@
 
 package com.tesshu.jpsonic.controller;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
-
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import com.tesshu.jpsonic.SuppressFBWarnings;
 import com.tesshu.jpsonic.controller.form.MusicFolderSettingsCommand;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.infrastructure.filesystem.FileSystemSKeys;
 import com.tesshu.jpsonic.infrastructure.filesystem.RootPathEntryGuard;
 import com.tesshu.jpsonic.infrastructure.scanner.MusicFolderServiceImpl;
@@ -69,11 +70,12 @@ public class MusicFolderSettingsController {
     private final MediaScannerService mediaScannerService;
     private final ShareService shareService;
     private final OutlineHelpSelector outlineHelpSelector;
+    private final DatabaseTime databaseTime;
 
     public MusicFolderSettingsController(SettingsFacade settingsFacade,
             MusicFolderServiceImpl musicFolderService, UserService userService,
             MediaScannerService mediaScannerService, ShareService shareService,
-            OutlineHelpSelector outlineHelpSelector) {
+            OutlineHelpSelector outlineHelpSelector, DatabaseTime databaseTime) {
         super();
         this.settingsFacade = settingsFacade;
         this.musicFolderService = musicFolderService;
@@ -81,6 +83,7 @@ public class MusicFolderSettingsController {
         this.mediaScannerService = mediaScannerService;
         this.shareService = shareService;
         this.outlineHelpSelector = outlineHelpSelector;
+        this.databaseTime = databaseTime;
     }
 
     @ModelAttribute
@@ -100,7 +103,7 @@ public class MusicFolderSettingsController {
 
         }
         if (!ObjectUtils.isEmpty(id)) {
-            musicFolderService.updateMusicFolderOrder(now(), id);
+            musicFolderService.updateMusicFolderOrder(databaseTime.now(), id);
         }
 
         MusicFolderSettingsCommand command = new MusicFolderSettingsCommand();
@@ -111,7 +114,7 @@ public class MusicFolderSettingsController {
                 .getAllMusicFolders(true, true)
                 .stream()
                 .map(MusicFolderSettingsCommand.MusicFolderInfo::new)
-                .toList());
+                .collect(Collectors.toCollection(ArrayList::new)));
         command.setNewMusicFolder(new MusicFolderSettingsCommand.MusicFolderInfo());
 
         // Run a scan
@@ -163,7 +166,7 @@ public class MusicFolderSettingsController {
             return result;
         }
 
-        Instant executed = now();
+        Instant executed = databaseTime.now();
 
         // Specify folder
         for (MusicFolderSettingsCommand.MusicFolderInfo musicFolderInfo : command
@@ -229,7 +232,7 @@ public class MusicFolderSettingsController {
             name = newPath.getFileName().toString();
         }
         return Optional
-            .of(new MusicFolder(info.getId(), validated.get(), name, info.isEnabled(), now(),
-                    info.getFolderOrder(), false));
+            .of(new MusicFolder(info.getId(), validated.get(), name, info.isEnabled(),
+                    databaseTime.now(), info.getFolderOrder(), false));
     }
 }

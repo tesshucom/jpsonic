@@ -20,13 +20,13 @@
 package com.tesshu.jpsonic.ajax;
 
 import static com.tesshu.jpsonic.service.ServiceMockUtils.mock;
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.Arrays;
 import java.util.Optional;
 
 import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.infrastructure.scanner.MediaScannerServiceImpl;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.persistence.api.entity.Player;
@@ -51,7 +51,8 @@ class ScanInfoServiceTest {
         file.setId(0);
         Player player = new Player();
         player.setUsername(ServiceMockUtils.ADMIN_NAME);
-        PlayStatus playStatus = new PlayStatus(file, player, now());
+        PlayStatus playStatus = new PlayStatus(file, player, DatabaseTimeTestUtils.now(),
+                DatabaseTimeTestUtils::now);
         Mockito.when(statusService.getPlayStatuses()).thenReturn(Arrays.asList(playStatus));
         mediaScannerService = mock(MediaScannerServiceImpl.class);
         scanInfoService = new ScanInfoService(mock(ScannerStateProvider.class),

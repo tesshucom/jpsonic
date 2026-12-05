@@ -25,6 +25,7 @@ import java.lang.annotation.Documented;
 import java.util.Collections;
 import java.util.List;
 
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.base.TemplateWrapper;
 import com.tesshu.jpsonic.persistence.dialect.DialectAlbumDao;
@@ -44,7 +45,8 @@ class AlbumDaoTest {
     @BeforeEach
     void setup() {
         this.templateWrapper = Mockito.mock(TemplateWrapper.class);
-        albumDao = new AlbumDao(templateWrapper, Mockito.mock(DialectAlbumDao.class));
+        albumDao = new AlbumDao(templateWrapper, Mockito.mock(DialectAlbumDao.class),
+                DatabaseTimeTestUtils.createDatabaseTime());
     }
 
     @Documented

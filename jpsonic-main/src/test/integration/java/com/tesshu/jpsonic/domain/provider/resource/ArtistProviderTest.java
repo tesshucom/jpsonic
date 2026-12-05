@@ -17,7 +17,7 @@
  * (C) 2026 tesshucom
  */
 
-package com.tesshu.jpsonic.adapter.resource;
+package com.tesshu.jpsonic.domain.provider.resource;
 
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.junit.Assert.assertTrue;
@@ -28,8 +28,6 @@ import java.util.List;
 import com.tesshu.jpsonic.AbstractNeedsScan;
 import com.tesshu.jpsonic.domain.model.Artist;
 import com.tesshu.jpsonic.domain.model.IndexWithCount;
-import com.tesshu.jpsonic.domain.provider.resource.ArtistProvider;
-import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.persistence.NeedsDB;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,7 +38,7 @@ import org.springframework.test.context.ActiveProfiles;
 @ActiveProfiles("test")
 @SpringBootTest
 @NeedsDB
-class ArtistProviderAdapterTest extends AbstractNeedsScan {
+class ArtistProviderTest extends AbstractNeedsScan {
 
     @Autowired
     private MusicFolderProvider musicFolderProvider;

@@ -97,14 +97,12 @@ public class UserDao {
     private final String userTableQuote;
     private final UserRowMapper userRowMapper;
     private final UserSettingsRowMapper userSettingsRowMapper;
-    private final DomainUserSettingsRowMapper domainUserSettingsRowMapper;
 
     public UserDao(TemplateWrapper templateWrapper, String userTableQuote) {
         template = templateWrapper;
         this.userTableQuote = userTableQuote;
         userRowMapper = new UserRowMapper();
         userSettingsRowMapper = new UserSettingsRowMapper();
-        domainUserSettingsRowMapper = new DomainUserSettingsRowMapper();
     }
 
     /**
@@ -251,11 +249,6 @@ public class UserDao {
         return template.queryOne(sql, userSettingsRowMapper, username);
     }
 
-    public com.tesshu.jpsonic.domain.model.UserSettings getDomainUserSettings(String username) {
-        String sql = "select username, transcode_scheme from user_settings where username=?";
-        return template.queryOne(sql, domainUserSettingsRowMapper, username);
-    }
-
     /**
      * Updates settings for the given username, creating it if necessary.
      *
@@ -400,17 +393,6 @@ public class UserDao {
         public User mapRow(ResultSet rs, int rowNum) throws SQLException {
             return new User(rs.getString(1), decrypt(rs.getString(2)), rs.getString(3),
                     rs.getBoolean(4), rs.getLong(5), rs.getLong(6), rs.getLong(7));
-        }
-    }
-
-    @SuppressWarnings("PMD.AssignmentInOperand")
-    private static class DomainUserSettingsRowMapper
-            implements RowMapper<com.tesshu.jpsonic.domain.model.UserSettings> {
-        @Override
-        public com.tesshu.jpsonic.domain.model.UserSettings mapRow(ResultSet rs, int rowNum)
-                throws SQLException {
-            return new com.tesshu.jpsonic.domain.model.UserSettings(rs.getString(1),
-                    BitRateLimit.of(rs.getString(2)));
         }
     }
 

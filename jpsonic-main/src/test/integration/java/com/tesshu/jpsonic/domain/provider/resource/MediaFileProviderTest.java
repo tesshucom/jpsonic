@@ -17,7 +17,7 @@
  * (C) 2026 tesshucom
  */
 
-package com.tesshu.jpsonic.adapter.resource;
+package com.tesshu.jpsonic.domain.provider.resource;
 
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.junit.Assert.assertFalse;
@@ -37,9 +37,9 @@ import com.tesshu.jpsonic.domain.model.MediaFile.BitRate;
 import com.tesshu.jpsonic.domain.model.MediaFile.DurationSeconds;
 import com.tesshu.jpsonic.domain.model.MediaFile.Format;
 import com.tesshu.jpsonic.domain.model.MediaFile.Type;
-import com.tesshu.jpsonic.domain.model.summary.YearAlbumEntry;
 import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.model.MusicIndex;
+import com.tesshu.jpsonic.domain.model.summary.YearAlbumEntry;
 import com.tesshu.jpsonic.domain.policy.RuntimeOrderPolicy;
 import com.tesshu.jpsonic.domain.provider.master.YearGroup;
 import com.tesshu.jpsonic.domain.provider.master.YearInterval;
@@ -48,9 +48,6 @@ import com.tesshu.jpsonic.domain.provider.master.YearMasterCriteria.YearMasterSc
 import com.tesshu.jpsonic.domain.provider.master.YearMasterCriteria.YearMasterSort;
 import com.tesshu.jpsonic.domain.provider.master.YearMasterProvider;
 import com.tesshu.jpsonic.domain.provider.master.YearsEntry;
-import com.tesshu.jpsonic.domain.provider.resource.AlbumProvider;
-import com.tesshu.jpsonic.domain.provider.resource.MediaFileProvider;
-import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.persistence.NeedsDB;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -63,7 +60,7 @@ import org.springframework.test.context.ActiveProfiles;
 @ActiveProfiles("test")
 @SpringBootTest
 @NeedsDB
-class MediaFileProviderAdapterTest extends AbstractNeedsScan {
+class MediaFileProviderTest extends AbstractNeedsScan {
 
     @Autowired
     private MusicFolderProvider musicFolderProvider;

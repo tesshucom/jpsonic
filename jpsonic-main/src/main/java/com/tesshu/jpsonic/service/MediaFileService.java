@@ -141,15 +141,6 @@ public class MediaFileService {
         return mediaFile;
     }
 
-    @SuppressWarnings("unused")
-    public com.tesshu.jpsonic.domain.model.@NonNull MediaFile requireMediaFile(int id) {
-        com.tesshu.jpsonic.domain.model.MediaFile mediaFile = mediaFileDao.getDomainMediaFile(id);
-        if (mediaFile == null) {
-            throw new IllegalArgumentException("The specified MediaFile cannot be found.");
-        }
-        return mediaFile;
-    }
-
     public @Nullable MediaFile getParentOf(MediaFile mediaFile) {
         if (mediaFile.getParentPathString() == null) {
             return null;

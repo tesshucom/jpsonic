@@ -94,13 +94,15 @@ public class SearchServiceUtilities {
         this.mediaFileDao = mediaFileDao;
 
         // spotless:off
-        entityFetchers = Map.of(
-                IndexType.SONG, mediaFileDao::getDomainMediaFile,
-                IndexType.ALBUM, mediaFileDao::getDomainMediaFile,
-                IndexType.ARTIST, mediaFileDao::getDomainMediaFile,
-                IndexType.ARTIST_ID3, artistDao::getDomainArtist,
-                IndexType.ALBUM_ID3, albumDao::getDomainAlbum);
+//        entityFetchers = Map.of(
+//                IndexType.SONG, mediaFileDao::getDomainMediaFile,
+//                IndexType.ALBUM, mediaFileDao::getDomainMediaFile,
+//                IndexType.ARTIST, mediaFileDao::getDomainMediaFile,
+//                IndexType.ARTIST_ID3, artistDao::getDomainArtist,
+//                IndexType.ALBUM_ID3, albumDao::getDomainAlbum);
 
+        entityFetchers = Map.of();
+        
         indexTypeActions = Map.of(
                 IndexType.ARTIST, (dist, id) -> addMediaFileIfAnyMatch(dist.getMediaFiles(), id),
                 IndexType.ALBUM, (dist, id) -> addMediaFileIfAnyMatch(dist.getMediaFiles(), id),

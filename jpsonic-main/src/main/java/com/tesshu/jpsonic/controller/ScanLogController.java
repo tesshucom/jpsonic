@@ -30,16 +30,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import com.tesshu.jpsonic.domain.model.ScanEvent;
+import com.tesshu.jpsonic.domain.model.ScanLog;
+import com.tesshu.jpsonic.domain.provider.resource.ScanLogProvider;
 import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
 import com.tesshu.jpsonic.infrastructure.collection.util.LegacyMap;
 import com.tesshu.jpsonic.infrastructure.core.EnvironmentProvider;
-import com.tesshu.jpsonic.persistence.core.entity.ScanEvent;
-import com.tesshu.jpsonic.persistence.core.entity.ScanEvent.ScanEventType;
-import com.tesshu.jpsonic.persistence.core.entity.ScanLog;
-import com.tesshu.jpsonic.persistence.core.entity.ScanLog.ScanLogType;
 import com.tesshu.jpsonic.persistence.core.entity.User;
 import com.tesshu.jpsonic.persistence.core.entity.UserSettings;
-import com.tesshu.jpsonic.persistence.core.repository.StaticsDao;
 import com.tesshu.jpsonic.service.UserService;
 import com.tesshu.jpsonic.util.StringUtil;
 import jakarta.servlet.http.HttpServletRequest;
@@ -60,15 +58,15 @@ public class ScanLogController {
 
     private final UserService userService;
     private final ScannerStateProvider scannerStateProvider;
-    private final StaticsDao staticsDao;
+    private final ScanLogProvider scanLogProvider;
     private final OutlineHelpSelector outlineHelpSelector;
 
     public ScanLogController(UserService userService, ScannerStateProvider scannerStateProvider,
-            StaticsDao staticsDao, OutlineHelpSelector outlineHelpSelector) {
+            ScanLogProvider scanLogProvider, OutlineHelpSelector outlineHelpSelector) {
         super();
         this.userService = userService;
         this.scannerStateProvider = scannerStateProvider;
-        this.staticsDao = staticsDao;
+        this.scanLogProvider = scanLogProvider;
         this.outlineHelpSelector = outlineHelpSelector;
     }
 
@@ -86,8 +84,8 @@ public class ScanLogController {
 
         model.put("scanning", scannerStateProvider.isScanning());
 
-        List<ScanLogVO> scanLogs = staticsDao
-            .getScanLog(ScanLogType.SCAN_ALL)
+        List<ScanLogVO> scanLogs = scanLogProvider
+            .findScanLog(ScanLog.Type.SCAN_ALL)
             .stream()
             .map(ScanLogVO::new)
             .collect(Collectors.toList());
@@ -135,22 +133,20 @@ public class ScanLogController {
 
     private List<ScanEventVO> createScanEvents(@NonNull LocalDateTime selectedStartDate,
             boolean showScannedCount) {
-        @SuppressWarnings("deprecation")
-        List<ScanEventVO> scanEvents = staticsDao
+        List<ScanEventVO> scanEvents = scanLogProvider
             .getScanEvents(selectedStartDate.atZone(ZoneOffset.systemDefault()).toInstant())
             .stream()
             .filter(scanEvent -> showScannedCount
-                    || scanEvent.getType() != ScanEventType.SCANNED_COUNT
-                            && scanEvent.getType() != ScanEventType.PARSED_COUNT)
+                    || scanEvent.type() != ScanEvent.Type.SCANNED_COUNT
+                            && scanEvent.type() != ScanEvent.Type.PARSED_COUNT)
             .map(ScanEventVO::new)
             .collect(Collectors.toList());
         setDurations(selectedStartDate, scanEvents);
         return scanEvents;
     }
 
-    @SuppressWarnings("deprecation")
     private void setStatus(@NonNull LocalDateTime lastStartDate, ScanLogVO scanLog) {
-        final ScanEventType lastEventType = staticsDao
+        final ScanEvent.Type lastEventType = scanLogProvider
             .getLastScanEventType(
                     scanLog.getStartDate().atZone(ZoneOffset.systemDefault()).toInstant());
         switch (lastEventType) {
@@ -165,7 +161,7 @@ public class ScanLogController {
             if (lastStartDate.equals(scanLog.getStartDate()) && scannerStateProvider.isScanning()) {
                 scanLog.setStatus("SCANNING");
             } else {
-                scanLog.setStatus(ScanEventType.UNKNOWN.name());
+                scanLog.setStatus(ScanEvent.Type.UNKNOWN.name());
             }
             break;
         }
@@ -199,15 +195,14 @@ public class ScanLogController {
 
         private final LocalDateTime startDate;
         private final String startDateStr;
-        private final ScanLogType type;
+        private final ScanLog.Type type;
         private String status;
 
         ScanLogVO(@NonNull ScanLog scanLog) {
             super();
-            this.startDate = LocalDateTime
-                .ofInstant(scanLog.getStartDate(), ZoneId.systemDefault());
+            this.startDate = LocalDateTime.ofInstant(scanLog.startDate(), ZoneId.systemDefault());
             this.startDateStr = DATE_AND_OPTIONAL_MILLI_TIME.format(startDate);
-            this.type = scanLog.getType();
+            this.type = scanLog.type();
         }
 
         public LocalDateTime getStartDate() {
@@ -218,7 +213,7 @@ public class ScanLogController {
             return startDateStr;
         }
 
-        public ScanLogType getType() {
+        public ScanLog.Type getType() {
             return type;
         }
 
@@ -235,7 +230,7 @@ public class ScanLogController {
 
         private final LocalDateTime executed;
         private final String executedStr;
-        private final ScanEventType type;
+        private final ScanEvent.Type type;
         private final long maxMemory;
         private final long totalMemory;
         private final long usedMemory;
@@ -244,14 +239,13 @@ public class ScanLogController {
 
         public ScanEventVO(@NonNull ScanEvent scanEvent) {
             super();
-            this.executed = LocalDateTime
-                .ofInstant(scanEvent.getExecuted(), ZoneId.systemDefault());
+            this.executed = LocalDateTime.ofInstant(scanEvent.executed(), ZoneId.systemDefault());
             this.executedStr = DATE_AND_OPTIONAL_MILLI_TIME.format(executed);
-            this.type = scanEvent.getType();
-            this.maxMemory = scanEvent.getMaxMemory();
-            this.totalMemory = scanEvent.getTotalMemory();
-            this.usedMemory = scanEvent.getTotalMemory() - scanEvent.getFreeMemory();
-            this.comment = scanEvent.getComment();
+            this.type = scanEvent.type();
+            this.maxMemory = scanEvent.maxMemory();
+            this.totalMemory = scanEvent.totalMemory();
+            this.usedMemory = scanEvent.totalMemory() - scanEvent.freeMemory();
+            this.comment = scanEvent.comment();
         }
 
         public LocalDateTime getExecuted() {
@@ -262,7 +256,7 @@ public class ScanLogController {
             return executedStr;
         }
 
-        public ScanEventType getType() {
+        public ScanEvent.Type getType() {
             return type;
         }
 

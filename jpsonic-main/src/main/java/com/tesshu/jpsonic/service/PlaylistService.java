@@ -21,8 +21,6 @@
 
 package com.tesshu.jpsonic.service;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -43,6 +41,7 @@ import chameleon.playlist.SpecificPlaylistProvider;
 import com.tesshu.jpsonic.feature.upnp.UPnPSKeys;
 import com.tesshu.jpsonic.infrastructure.comparator.ComparatorsFacade;
 import com.tesshu.jpsonic.infrastructure.concurrent.ConcurrentUtils;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.infrastructure.filesystem.PathInspector;
 import com.tesshu.jpsonic.infrastructure.filesystem.ScanningExclusionPolicy;
 import com.tesshu.jpsonic.infrastructure.language.MetadataReadingProcessor;
@@ -87,12 +86,14 @@ public class PlaylistService {
     private final List<PlaylistImportHandler> importHandlers;
     private final MetadataReadingProcessor readingProcessor;
     private final ComparatorsFacade comparatorsFacade;
+    private final DatabaseTime databaseTime;
 
     public PlaylistService(MediaFileDao mediaFileDao, PlaylistDao playlistDao,
             UserService userService, SettingsFacade settingsFacade,
             ScanningExclusionPolicy scanningExclusionPolicy,
             List<PlaylistExportHandler> exportHandlers, List<PlaylistImportHandler> importHandlers,
-            MetadataReadingProcessor readingProcessor, ComparatorsFacade comparatorsFacade) {
+            MetadataReadingProcessor readingProcessor, ComparatorsFacade comparatorsFacade,
+            DatabaseTime databaseTime) {
         this.mediaFileDao = mediaFileDao;
         this.playlistDao = playlistDao;
         this.userService = userService;
@@ -102,6 +103,7 @@ public class PlaylistService {
         this.importHandlers = importHandlers;
         this.readingProcessor = readingProcessor;
         this.comparatorsFacade = comparatorsFacade;
+        this.databaseTime = databaseTime;
     }
 
     public int getCountAll() {
@@ -243,7 +245,7 @@ public class PlaylistService {
             throw new ExecutionException(new IOException("No songs in the playlist were found."));
         }
 
-        Instant now = now();
+        Instant now = databaseTime.now();
         Playlist playlist;
         if (existingPlaylist == null) {
             playlist = new Playlist();

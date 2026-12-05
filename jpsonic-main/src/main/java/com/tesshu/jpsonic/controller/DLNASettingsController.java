@@ -21,7 +21,6 @@
 
 package com.tesshu.jpsonic.controller;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 import static org.apache.commons.lang3.StringUtils.isEmpty;
 
 import java.time.LocalDateTime;
@@ -52,6 +51,7 @@ import com.tesshu.jpsonic.feature.crypt.upnp.UpnpKeyStagingApplier;
 import com.tesshu.jpsonic.feature.upnp.UPnPSKeys;
 import com.tesshu.jpsonic.feature.upnp.UPnPService;
 import com.tesshu.jpsonic.infrastructure.core.EnvironmentProvider;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.infrastructure.menu.MenuItemData;
 import com.tesshu.jpsonic.infrastructure.menu.MenuItemManager;
 import com.tesshu.jpsonic.infrastructure.menu.MenuItemManager.MenuItemWithDefaultName;
@@ -106,12 +106,14 @@ public class DLNASettingsController {
     private final MenuItemManager menuItemManager;
     private final UpnpKeyManager upnpKeyManager;
     private final OutlineHelpSelector outlineHelpSelector;
+    private final DatabaseTime databaseTime;
 
     public DLNASettingsController(SettingsFacade settingsFacade,
             MusicFolderService musicFolderService, UserService userService,
             PlayerService playerService, TranscodingService transcodingService,
             UPnPService upnpService, ShareService shareService, MenuItemManager menuItemManager,
-            UpnpKeyManager upnpKeyManager, OutlineHelpSelector outlineHelpSelector) {
+            UpnpKeyManager upnpKeyManager, OutlineHelpSelector outlineHelpSelector,
+            DatabaseTime databaseTime) {
         super();
         this.settingsFacade = settingsFacade;
         this.musicFolderService = musicFolderService;
@@ -123,6 +125,7 @@ public class DLNASettingsController {
         this.menuItemManager = menuItemManager;
         this.upnpKeyManager = upnpKeyManager;
         this.outlineHelpSelector = outlineHelpSelector;
+        this.databaseTime = databaseTime;
     }
 
     @ModelAttribute
@@ -353,7 +356,7 @@ public class DLNASettingsController {
         musicFolderService.setMusicFoldersForUser(guestUser.getUsername(), allowedIds);
         UserSettings userSettings = userService.getUserSettings(guestUser.getUsername());
         userSettings.setBitRateLimit(command.getBitRateLimit());
-        userSettings.setChanged(now());
+        userSettings.setChanged(databaseTime.now());
         Player guestPlayer = playerService.getUPnPPlayer();
         transcodingService.setTranscodingsForPlayer(guestPlayer, command.getActiveTranscodingIds());
         if (command.getActiveTranscodingIds().length == 0) {

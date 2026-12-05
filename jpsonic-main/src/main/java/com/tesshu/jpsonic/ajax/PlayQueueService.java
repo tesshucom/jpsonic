@@ -24,7 +24,6 @@ package com.tesshu.jpsonic.ajax;
 import static com.tesshu.jpsonic.infrastructure.comparator.JpsonicComparators.OrderBy.ALBUM;
 import static com.tesshu.jpsonic.infrastructure.comparator.JpsonicComparators.OrderBy.ARTIST;
 import static com.tesshu.jpsonic.infrastructure.comparator.JpsonicComparators.OrderBy.TRACK;
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -38,6 +37,7 @@ import java.util.stream.Collectors;
 import com.tesshu.jpsonic.controller.ViewName;
 import com.tesshu.jpsonic.domain.system.PodcastStatus;
 import com.tesshu.jpsonic.infrastructure.comparator.JpsonicComparators;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.infrastructure.filesystem.MediaTypeDetector;
 import com.tesshu.jpsonic.infrastructure.scanner.MediaSearchProvider;
 import com.tesshu.jpsonic.persistence.api.entity.InternetRadio;
@@ -95,6 +95,7 @@ public class PlayQueueService {
     private final JWTSecurityService jwtSecurityService;
     private final InternetRadioService internetRadioService;
     private final AjaxHelper ajaxHelper;
+    private final DatabaseTime databaseTime;
 
     public PlayQueueService(MusicFolderService musicFolderService, UserService userService,
             PlayerService playerService, JpsonicComparators comparators,
@@ -103,7 +104,7 @@ public class PlayQueueService {
             PodcastService podcastService, PlaylistService playlistService,
             MediaFileDao mediaFileDao, PlayQueueDao playQueueDao, InternetRadioDao internetRadioDao,
             JWTSecurityService jwtSecurityService, InternetRadioService internetRadioService,
-            AjaxHelper ajaxHelper) {
+            AjaxHelper ajaxHelper, DatabaseTime databaseTime) {
         super();
         this.musicFolderService = musicFolderService;
         this.userService = userService;
@@ -121,6 +122,7 @@ public class PlayQueueService {
         this.jwtSecurityService = jwtSecurityService;
         this.internetRadioService = internetRadioService;
         this.ajaxHelper = ajaxHelper;
+        this.databaseTime = databaseTime;
     }
 
     /**
@@ -184,7 +186,7 @@ public class PlayQueueService {
         Integer currentId = currentSongIndex == -1 ? null
                 : playQueue.getFile(currentSongIndex).getId();
         SavedPlayQueue savedPlayQueue = new SavedPlayQueue(null, resolveUsername(), ids, currentId,
-                positionMillis, now(), "Jpsonic");
+                positionMillis, databaseTime.now(), "Jpsonic");
         playQueueDao.savePlayQueue(savedPlayQueue);
     }
 

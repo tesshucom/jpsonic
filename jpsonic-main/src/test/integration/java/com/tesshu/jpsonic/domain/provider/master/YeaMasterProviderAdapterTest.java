@@ -1,4 +1,4 @@
-package com.tesshu.jpsonic.adapter.master;
+package com.tesshu.jpsonic.domain.provider.master;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -7,10 +7,6 @@ import java.util.List;
 import com.tesshu.jpsonic.AbstractNeedsScan;
 import com.tesshu.jpsonic.domain.model.MediaFile;
 import com.tesshu.jpsonic.domain.model.MusicFolder;
-import com.tesshu.jpsonic.domain.provider.master.YearInterval;
-import com.tesshu.jpsonic.domain.provider.master.YearMasterCriteria;
-import com.tesshu.jpsonic.domain.provider.master.YearMasterProvider;
-import com.tesshu.jpsonic.domain.provider.master.YearsEntry;
 import com.tesshu.jpsonic.domain.provider.master.YearMasterCriteria.YearMasterScope;
 import com.tesshu.jpsonic.domain.provider.master.YearMasterCriteria.YearMasterSort;
 import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;

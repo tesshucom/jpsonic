@@ -19,7 +19,7 @@
 
 package com.tesshu.jpsonic.infrastructure.scanner;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
+import static com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils.now;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.stream.Collectors;
 
-import com.tesshu.jpsonic.AbstractNeedsScan;
+import com.tesshu.jpsonic.domain.model.ScanLog;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.persistence.api.entity.Album;
 import com.tesshu.jpsonic.persistence.api.entity.Artist;
@@ -38,7 +38,6 @@ import com.tesshu.jpsonic.persistence.api.repository.AlbumDao;
 import com.tesshu.jpsonic.persistence.api.repository.ArtistDao;
 import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao;
 import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao.ChildOrder;
-import com.tesshu.jpsonic.persistence.core.entity.ScanLog.ScanLogType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.ClassOrderer;
 import org.junit.jupiter.api.Disabled;
@@ -189,7 +188,7 @@ class SortProcedureServiceTest {
                     settingsFacade.get(SKeys.advanced.scanLog.useScanEvents),
                     settingsFacade.get(SKeys.advanced.scanLog.measureMemory));
 
-            scanHelper.createScanLog(context, ScanLogType.SCAN_ALL);
+            scanHelper.createScanLog(context, ScanLog.Type.SCAN_ALL);
             preScanProc.beforeScan(context);
             fileMetaProc.updateSortOfArtist(context);
             id3MetaProc.refleshArtistId3(context);

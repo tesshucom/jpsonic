@@ -32,6 +32,7 @@ import java.util.concurrent.ExecutionException;
 
 import com.tesshu.jpsonic.controller.form.UserSettingsCommand;
 import com.tesshu.jpsonic.domain.model.TranscodingDefinition.BitRateLimit;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
 import com.tesshu.jpsonic.persistence.api.entity.Player;
@@ -72,7 +73,8 @@ class UserSettingsControllerTest {
         playerService = mock(PlayerService.class);
         SettingsFacade settingsFacade = SettingsFacadeBuilder.create().build();
         controller = new UserSettingsController(settingsFacade, musicFolderService, userService,
-                mock(TranscodingService.class), mock(ShareService.class), playerService);
+                mock(TranscodingService.class), mock(ShareService.class), playerService,
+                DatabaseTimeTestUtils.createDatabaseTime());
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 

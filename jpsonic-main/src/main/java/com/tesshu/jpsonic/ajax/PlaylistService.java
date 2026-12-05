@@ -21,8 +21,6 @@
 
 package com.tesshu.jpsonic.ajax;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
-
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -34,6 +32,7 @@ import java.util.ResourceBundle;
 
 import com.tesshu.jpsonic.feature.filesystem.LibraryAccessPolicy;
 import com.tesshu.jpsonic.feature.i18n.AirsonicLocaleResolver;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.entity.Player;
@@ -67,13 +66,15 @@ public class PlaylistService {
     private final PlayerService playerService;
     private final AirsonicLocaleResolver airsonicLocaleResolver;
     private final AjaxHelper ajaxHelper;
+    private final DatabaseTime databaseTime;
 
     public PlaylistService(MusicFolderService musicFolderService,
             LibraryAccessPolicy libraryAccessPolicy, UserService userService,
             MediaFileService mediaFileService,
             @Qualifier("playlistService") com.tesshu.jpsonic.service.PlaylistService deligate,
             MediaFileDao mediaFileDao, PlayerService playerService,
-            AirsonicLocaleResolver airsonicLocaleResolver, AjaxHelper ajaxHelper) {
+            AirsonicLocaleResolver airsonicLocaleResolver, AjaxHelper ajaxHelper,
+            DatabaseTime databaseTime) {
         super();
         this.musicFolderService = musicFolderService;
         this.libraryAccessPolicy = libraryAccessPolicy;
@@ -84,6 +85,7 @@ public class PlaylistService {
         this.playerService = playerService;
         this.airsonicLocaleResolver = airsonicLocaleResolver;
         this.ajaxHelper = ajaxHelper;
+        this.databaseTime = databaseTime;
     }
 
     public List<Playlist> getReadablePlaylists() {
@@ -135,7 +137,7 @@ public class PlaylistService {
             .ofPattern("yyyy-MM-dd HH:mm")
             .withZone(ZoneId.systemDefault());
 
-        Instant now = now();
+        Instant now = databaseTime.now();
         Playlist playlist = new Playlist();
         playlist.setUsername(userService.getCurrentUsername(request));
         playlist.setCreated(now);
@@ -153,7 +155,7 @@ public class PlaylistService {
             .ofPattern("yyyy-MM-dd HH:mm")
             .withZone(ZoneId.systemDefault());
 
-        Instant now = now();
+        Instant now = databaseTime.now();
         Playlist playlist = new Playlist();
         playlist.setUsername(userService.getCurrentUsername(request));
         playlist.setCreated(now);
@@ -173,7 +175,7 @@ public class PlaylistService {
         HttpServletRequest request = ajaxHelper.getHttpServletRequest();
         Locale locale = airsonicLocaleResolver.resolveLocale(request);
 
-        Instant now = now();
+        Instant now = databaseTime.now();
         Playlist playlist = new Playlist();
         String username = userService.getCurrentUsernameStrict(request);
         playlist.setUsername(username);

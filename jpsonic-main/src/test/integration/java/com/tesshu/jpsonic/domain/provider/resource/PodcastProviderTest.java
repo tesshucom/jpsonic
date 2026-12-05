@@ -17,7 +17,7 @@
  * (C) 2026 tesshucom
  */
 
-package com.tesshu.jpsonic.adapter.resource;
+package com.tesshu.jpsonic.domain.provider.resource;
 
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.junit.Assert.assertEquals;
@@ -28,7 +28,6 @@ import static org.junit.Assert.assertTrue;
 import com.tesshu.jpsonic.domain.model.PodcastChannel;
 import com.tesshu.jpsonic.domain.model.PodcastChannel.ChannelPhase;
 import com.tesshu.jpsonic.domain.model.PodcastEpisode;
-import com.tesshu.jpsonic.domain.provider.resource.PodcastProvider;
 import com.tesshu.jpsonic.domain.system.PodcastStatus;
 import com.tesshu.jpsonic.persistence.NeedsDB;
 import com.tesshu.jpsonic.persistence.api.repository.PodcastDao;
@@ -40,7 +39,7 @@ import org.springframework.test.context.ActiveProfiles;
 @ActiveProfiles("test")
 @SpringBootTest
 @NeedsDB
-public class PodcastProviderAdapterTest {
+public class PodcastProviderTest {
 
     @Autowired
     private PodcastDao podcastDao;
@@ -50,7 +49,7 @@ public class PodcastProviderAdapterTest {
 
     @Test
     public void testCountChannels() {
-        assertEquals(0, podcastDao.countChannels());
+        assertEquals(0, podcastProvider.countChannels());
 
         int channelId = podcastDao
             .createChannel(
@@ -90,14 +89,14 @@ public class PodcastProviderAdapterTest {
         podcastDao
             .getEpisodes(channelId)
             .forEach(episode -> podcastDao.deleteEpisode(episode.getId()));
-        assertEquals(0, podcastDao.countEpisodes(channel, PodcastEpisode.EpisodePhase.NEW));
+        assertEquals(0, podcastProvider.countEpisodes(channel, PodcastEpisode.EpisodePhase.NEW));
     }
 
     @Test
     public void testFindChannels() {
 
         assertTrue(podcastProvider.findChannels(0, Integer.MAX_VALUE).isEmpty());
-        assertEquals(0, podcastDao.countChannels());
+        assertEquals(0, podcastProvider.countChannels());
 
         int channelId = podcastDao
             .createChannel(
@@ -128,7 +127,7 @@ public class PodcastProviderAdapterTest {
             .createEpisode(new com.tesshu.jpsonic.persistence.api.entity.PodcastEpisode(null,
                     channelId, "http://bar", null, null, null, null, null, null, null,
                     PodcastStatus.NEW, null));
-        assertEquals(0, podcastDao.countChannels());
+        assertEquals(0, podcastProvider.countChannels());
         assertTrue(podcastProvider.findEpisodes(channel, 0, Integer.MAX_VALUE).isEmpty());
         assertTrue(podcastProvider.findEpisodes(channel, 0, Integer.MAX_VALUE, PodcastEpisode.EpisodePhase.COMPLETED).isEmpty());
         assertTrue(podcastProvider.findEpisodes(channel, 0, Integer.MAX_VALUE, PodcastEpisode.EpisodePhase.DELETED).isEmpty());

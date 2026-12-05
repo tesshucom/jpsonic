@@ -33,6 +33,7 @@ import java.util.concurrent.ExecutionException;
 
 import com.tesshu.jpsonic.domain.model.TranscodingDefinition.BitRateLimit;
 import com.tesshu.jpsonic.domain.system.AvatarScheme;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.persistence.NeedsDB;
 import com.tesshu.jpsonic.persistence.base.GenericDaoHelper;
 import com.tesshu.jpsonic.persistence.core.entity.User;
@@ -201,7 +202,8 @@ class UserDaoTest {
     @Test
     void testCreateDefaultUserSettingsWithNonExist() throws ExecutionException {
         assertNull(userDao.getUserSettings("sindre"), "Error in getUserSettings.");
-        UserService mockService = new UserService(Mockito.mock(UserDao.class), null);
+        UserService mockService = new UserService(Mockito.mock(UserDao.class), null,
+                DatabaseTimeTestUtils.createDatabaseTime());
         UserSettings userSettings = mockService.getUserSettings("sindre");
         Assertions
             .assertThrows(DataIntegrityViolationException.class,
@@ -213,7 +215,8 @@ class UserDaoTest {
         userDao.createUser(new User("sindre", "secret", null));
         assertNull(userDao.getUserSettings("sindre"), "Error in getUserSettings.");
 
-        UserService mockService = new UserService(Mockito.mock(UserDao.class), null);
+        UserService mockService = new UserService(Mockito.mock(UserDao.class), null,
+                DatabaseTimeTestUtils.createDatabaseTime());
         userDao.updateUserSettings(mockService.getUserSettings("sindre"));
 
         UserSettings userSettings = userDao.getUserSettings("sindre");

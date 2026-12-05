@@ -19,8 +19,8 @@
 
 package com.tesshu.jpsonic.service;
 
+import static com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils.now;
 import static com.tesshu.jpsonic.service.ServiceMockUtils.mock;
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 import static org.junit.Assert.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -44,6 +44,7 @@ import java.util.concurrent.ExecutionException;
 
 import com.tesshu.jpsonic.domain.model.TranscodingDefinition.BitRateLimit;
 import com.tesshu.jpsonic.feature.auth.jwt.JWTAuthenticationToken;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.persistence.api.entity.Player;
 import com.tesshu.jpsonic.persistence.api.entity.Transcoding;
 import com.tesshu.jpsonic.persistence.api.repository.PlayerDao;
@@ -84,7 +85,9 @@ class PlayerServiceTest {
         when(transcodingService.getAllTranscodings()).thenReturn(transcodings);
         MusicFolderService musicFolderService = mock(MusicFolderService.class);
         playerService = new PlayerService(playerDao, null,
-                new UserService(userDao, musicFolderService), transcodingService);
+                new UserService(userDao, musicFolderService,
+                        DatabaseTimeTestUtils.createDatabaseTime()),
+                transcodingService, DatabaseTimeTestUtils.createDatabaseTime());
     }
 
     @Test

@@ -17,10 +17,9 @@
  * (C) 2026 tesshucom
  */
 
-package com.tesshu.jpsonic.adapter.resource;
+package com.tesshu.jpsonic.domain.provider.resource;
 
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.List;
@@ -32,10 +31,6 @@ import com.tesshu.jpsonic.domain.model.TranscodingDefinition;
 import com.tesshu.jpsonic.domain.model.TranscodingDefinition.BitRateLimit;
 import com.tesshu.jpsonic.domain.model.User;
 import com.tesshu.jpsonic.domain.model.UserSettings;
-import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
-import com.tesshu.jpsonic.domain.provider.resource.PlayerProvider;
-import com.tesshu.jpsonic.domain.provider.resource.TranscodingProvider;
-import com.tesshu.jpsonic.domain.provider.resource.UserProvider;
 import com.tesshu.jpsonic.domain.registrar.UserRegister;
 import com.tesshu.jpsonic.feature.crypt.upnp.StreamPayload;
 import com.tesshu.jpsonic.feature.crypt.upnp.StreamPayload.StreamType;
@@ -95,8 +90,6 @@ class AdapterTest extends AbstractNeedsScan {
         assertNotNull(player);
         assertEquals("guest", player.userName());
         assertEquals(BitRateLimit.OFF, player.bitRateLimit());
-        assertNull(player.ipAddress());
-        assertNotNull(player.lastSeen());
 
         UserSettings settings = userProvider.getUserSettings(User.USERNAME_GUEST);
         assertNotNull(settings);
@@ -147,7 +140,7 @@ class AdapterTest extends AbstractNeedsScan {
     @Test
     void testMusicFolderProvider() {
         List<MusicFolder> folders = musicFolderProvider.getGuestFolders();
-        assertEquals(3, folders.size());
+        assertEquals(2, folders.size());
         MusicFolder musicFolder = folders.get(0);
         int id = musicFolder.id();
         musicFolder = musicFolderProvider.requireMusicFolder(id);

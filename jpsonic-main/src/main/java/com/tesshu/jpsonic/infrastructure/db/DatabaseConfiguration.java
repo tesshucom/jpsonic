@@ -22,6 +22,8 @@
 package com.tesshu.jpsonic.infrastructure.db;
 
 import java.nio.file.Path;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -222,5 +224,10 @@ public class DatabaseConfiguration {
         public void checkpoint() {
             delegate.checkpoint();
         }
+    }
+
+    @Bean
+    DatabaseTime databaseTime() {
+        return () -> Instant.now().truncatedTo(ChronoUnit.MILLIS);
     }
 }

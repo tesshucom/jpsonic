@@ -21,7 +21,7 @@
 
 package com.tesshu.jpsonic;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
+import static com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils.now;
 import static java.io.File.separator;
 
 import java.net.URISyntaxException;

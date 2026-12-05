@@ -19,8 +19,8 @@
 
 package com.tesshu.jpsonic.controller;
 
+import static com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils.now;
 import static com.tesshu.jpsonic.service.ServiceMockUtils.mock;
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 import static org.junit.Assert.assertNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -33,7 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
-import com.tesshu.jpsonic.infrastructure.scanner.ScannerStateServiceImpl;
+import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
 import com.tesshu.jpsonic.persistence.api.entity.PodcastEpisode;
 import com.tesshu.jpsonic.service.PodcastService;
 import com.tesshu.jpsonic.service.ServiceMockUtils;
@@ -65,7 +65,7 @@ class PodcastChannelsControllerTest {
 
         mockMvc = MockMvcBuilders
             .standaloneSetup(new PodcastChannelsController(mock(UserService.class), podcastService,
-                    mock(ScannerStateServiceImpl.class), mock(ViewAsListSelector.class)))
+                    mock(ScannerStateProvider.class), mock(ViewAsListSelector.class)))
             .build();
     }
 

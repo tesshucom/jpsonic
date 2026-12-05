@@ -19,8 +19,8 @@
 
 package com.tesshu.jpsonic.service;
 
+import static com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils.now;
 import static com.tesshu.jpsonic.service.ServiceMockUtils.mock;
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -39,6 +39,7 @@ import java.time.temporal.ChronoUnit;
 import ch.qos.logback.classic.Level;
 import com.tesshu.jpsonic.TestCaseUtils;
 import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import org.junit.jupiter.api.AfterEach;
@@ -65,7 +66,7 @@ class PodcastScheduleConfigurationTest {
         podcastService = mock(PodcastService.class);
         scannerStateProvider = mock(ScannerStateProvider.class);
         configuration = new PodcastScheduleConfiguration(mock(TaskScheduler.class), settingsFacade,
-                podcastService, scannerStateProvider);
+                podcastService, scannerStateProvider, DatabaseTimeTestUtils.createDatabaseTime());
         TestCaseUtils.setLogLevel(PodcastScheduleConfiguration.class, Level.TRACE);
     }
 
@@ -76,11 +77,15 @@ class PodcastScheduleConfigurationTest {
 
     @Test
     void testCreateFirstTime() {
+        PodcastScheduleConfiguration configuration = new PodcastScheduleConfiguration(null,
+                settingsFacade, podcastService, scannerStateProvider,
+                DatabaseTimeTestUtils.createDatabaseTime());
+
         LocalDateTime firstTimeExpected = now()
             .plus(5, ChronoUnit.MINUTES)
             .atZone(ZoneId.systemDefault())
             .toLocalDateTime();
-        LocalDateTime firstTime = PodcastScheduleConfiguration
+        LocalDateTime firstTime = configuration
             .createFirstTime()
             .atZone(ZoneId.systemDefault())
             .toLocalDateTime();

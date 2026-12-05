@@ -25,12 +25,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.locks.ReentrantLock;
 
+import com.tesshu.jpsonic.domain.model.ScanEvent;
+import com.tesshu.jpsonic.domain.model.ScanLog;
+import com.tesshu.jpsonic.domain.provider.resource.ScanLogProvider;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
-import com.tesshu.jpsonic.persistence.core.entity.ScanEvent;
-import com.tesshu.jpsonic.persistence.core.entity.ScanEvent.ScanEventType;
-import com.tesshu.jpsonic.persistence.core.entity.ScanLog.ScanLogType;
-import com.tesshu.jpsonic.persistence.core.repository.StaticsDao;
 import com.tesshu.jpsonic.service.MediaScannerService;
 import org.apache.commons.lang3.mutable.MutableBoolean;
 import org.slf4j.Logger;
@@ -84,7 +83,7 @@ public class MediaScannerServiceImpl implements MediaScannerService {
     private final PostScanProcedure postScanProc;
     private final ScanHelper scanHelper;
 
-    private final StaticsDao staticsDao;
+    private final ScanLogProvider scanLogProvider;
     private final ThreadPoolTaskExecutor scanExecutor;
 
     private final ReentrantLock cancelLock = new ReentrantLock();
@@ -93,7 +92,7 @@ public class MediaScannerServiceImpl implements MediaScannerService {
             ScannerStateServiceImpl scannerState, PreScanProcedure preScanProc,
             DirectoryScanProcedure directoryScanProc, FileMetadataScanProcedure fileMetaProc,
             Id3MetadataScanProcedure id3MetaProc, PostScanProcedure postScanProc,
-            ScanHelper scanHelper, StaticsDao staticsDao,
+            ScanHelper scanHelper, ScanLogProvider scanLogProvider,
             @Qualifier("scanExecutor") ThreadPoolTaskExecutor scanExecutor) {
         super();
         this.settingsFacade = settingsFacade;
@@ -106,7 +105,7 @@ public class MediaScannerServiceImpl implements MediaScannerService {
         this.postScanProc = postScanProc;
 
         this.scanHelper = scanHelper;
-        this.staticsDao = staticsDao;
+        this.scanLogProvider = scanLogProvider;
         this.scanExecutor = scanExecutor;
     }
 
@@ -143,19 +142,19 @@ public class MediaScannerServiceImpl implements MediaScannerService {
     }
 
     @Override
-    public Optional<ScanEventType> getLastScanEventType() {
+    public Optional<ScanEvent.Type> getLastScanEventType() {
         return getLastScanEventType(true);
     }
 
-    private Optional<ScanEventType> getLastScanEventType(boolean scanningCheck) {
+    private Optional<ScanEvent.Type> getLastScanEventType(boolean scanningCheck) {
         if (scanningCheck && isScanning() || neverScanned()) {
             return Optional.empty();
         }
-        List<ScanEvent> scanEvents = staticsDao.getLastScanAllStatuses();
+        List<ScanEvent> scanEvents = scanLogProvider.findLastScanAllStatuses();
         if (scanEvents.isEmpty()) {
-            return Optional.of(ScanEventType.FAILED);
+            return Optional.of(ScanEvent.Type.FAILED);
         }
-        return Optional.of(scanEvents.get(0).getType());
+        return Optional.of(scanEvents.get(0).type());
     }
 
     boolean isOptionalProcessSkippable() {
@@ -164,11 +163,11 @@ public class MediaScannerServiceImpl implements MediaScannerService {
         if (skippable.isTrue()) {
             getLastScanEventType(false)
                 .ifPresentOrElse(
-                        type -> skippable.setValue(ScanEventType.SUCCESS.compareTo(type) == 0),
+                        type -> skippable.setValue(ScanEvent.Type.SUCCESS.compareTo(type) == 0),
                         () -> skippable.setValue(false));
         }
         if (skippable.isTrue()) {
-            skippable.setValue(!staticsDao.isfolderChangedSinceLastScan());
+            skippable.setValue(!scanLogProvider.isFolderChangedSinceLastScan());
         }
         return skippable.booleanValue();
     }
@@ -199,8 +198,7 @@ public class MediaScannerServiceImpl implements MediaScannerService {
                 SKeys.advanced.scanLog.scanLogRetention.defaultValue(),
                 settingsFacade.get(SKeys.advanced.scanLog.useScanEvents),
                 settingsFacade.get(SKeys.advanced.scanLog.measureMemory));
-
-        scanHelper.createScanLog(context, ScanLogType.SCAN_ALL);
+        scanHelper.createScanLog(context, ScanLog.Type.SCAN_ALL);
 
         preScanProc.beforeScan(context);
         preScanProc.checkMusicFolders(context);
@@ -235,11 +233,11 @@ public class MediaScannerServiceImpl implements MediaScannerService {
 
         if (scannerState.isDestroy()) {
             LOG.warn("The scan was stopped due to the shutdown.");
-            scanHelper.createScanEvent(context, ScanEventType.DESTROYED, null);
+            scanHelper.createScanEvent(context, ScanEvent.Type.DESTROYED, null);
             return;
         } else if (isCancel()) {
             LOG.warn("The scan was stopped due to cancellation.");
-            scanHelper.createScanEvent(context, ScanEventType.CANCELED, null);
+            scanHelper.createScanEvent(context, ScanEvent.Type.CANCELED, null);
         } else {
             postScanProc.importPlaylists(context);
             postScanProc.checkpoint(context);
@@ -265,11 +263,11 @@ public class MediaScannerServiceImpl implements MediaScannerService {
         }
 
         // Get the last recorded scan event
-        ScanEventType lastEvent = scannerState.getLastEvent();
+        ScanEvent.Type lastEvent = scannerState.getLastEvent();
 
         // Normalize SCANNED_COUNT to MUSIC_FOLDER_CHECK (non-phase event)
-        if (lastEvent == ScanEventType.SCANNED_COUNT) {
-            lastEvent = ScanEventType.MUSIC_FOLDER_CHECK;
+        if (lastEvent == ScanEvent.Type.SCANNED_COUNT) {
+            lastEvent = ScanEvent.Type.MUSIC_FOLDER_CHECK;
         }
 
         // Find the last phase index

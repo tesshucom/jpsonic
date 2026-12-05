@@ -21,8 +21,6 @@
 
 package com.tesshu.jpsonic.controller;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
-
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -32,6 +30,7 @@ import java.util.Map;
 
 import com.tesshu.jpsonic.domain.language.StringUtil;
 import com.tesshu.jpsonic.infrastructure.collection.util.LegacyMap;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.entity.PlayQueue;
 import com.tesshu.jpsonic.persistence.api.entity.Player;
@@ -69,14 +68,17 @@ public class RandomPlayQueueController {
     private final UserService userService;
     private final PlayerService playerService;
     private final MediaFileService mediaFileService;
+    private final DatabaseTime databaseTime;
 
     public RandomPlayQueueController(MusicFolderService musicFolderService, UserService userService,
-            PlayerService playerService, MediaFileService mediaFileService) {
+            PlayerService playerService, MediaFileService mediaFileService,
+            DatabaseTime databaseTime) {
         super();
         this.musicFolderService = musicFolderService;
         this.userService = userService;
         this.playerService = playerService;
         this.mediaFileService = mediaFileService;
+        this.databaseTime = databaseTime;
     }
 
     @PostMapping
@@ -181,7 +183,7 @@ public class RandomPlayQueueController {
         Instant minLastPlayedDate = null;
         Instant maxLastPlayedDate = null;
         // Handle the last played date filter
-        Instant lastPlayed = now();
+        Instant lastPlayed = databaseTime.now();
         switch (lastPlayedValue) {
         case REQUEST_VALUE_ANY:
             lastPlayed = null;
