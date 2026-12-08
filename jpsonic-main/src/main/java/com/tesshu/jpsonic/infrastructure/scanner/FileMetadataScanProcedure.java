@@ -19,7 +19,7 @@
 
 package com.tesshu.jpsonic.infrastructure.scanner;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.FAR_FUTURE;
+import static com.tesshu.jpsonic.infrastructure.scanner.ScanConstants.FAR_FUTURE;
 
 import java.util.List;
 import java.util.concurrent.atomic.LongAdder;

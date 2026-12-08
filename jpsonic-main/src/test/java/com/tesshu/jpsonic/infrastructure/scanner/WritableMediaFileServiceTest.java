@@ -20,7 +20,6 @@
 package com.tesshu.jpsonic.infrastructure.scanner;
 
 import static com.tesshu.jpsonic.service.ServiceMockUtils.mock;
-import static com.tesshu.jpsonic.util.PlayerUtils.FAR_PAST;
 import static com.tesshu.jpsonic.util.PlayerUtils.now;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.greaterThan;
@@ -70,6 +69,12 @@ import org.mockito.Mockito;
 @SuppressWarnings({ "PMD.TooManyStaticImports", "PMD.AvoidDuplicateLiterals" })
 class WritableMediaFileServiceTest {
 
+    /**
+     * @deprecated Use {@link ScanConstants#FAR_PAST} instead.
+     */
+    @Deprecated(since = "115.3.0")
+    private static final Instant FAR_PAST = Instant.EPOCH;
+    
     private MediaFileDao mediaFileDao;
     private SettingsFacade settingsFacade;
     private LibraryAccessPolicy libraryAccessPolicy;

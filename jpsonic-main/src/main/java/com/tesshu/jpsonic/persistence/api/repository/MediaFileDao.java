@@ -23,12 +23,13 @@ package com.tesshu.jpsonic.persistence.api.repository;
 
 import static com.tesshu.jpsonic.persistence.base.DaoUtils.prefix;
 import static com.tesshu.jpsonic.persistence.base.DaoUtils.questionMarks;
-import static com.tesshu.jpsonic.util.PlayerUtils.FAR_FUTURE;
-import static com.tesshu.jpsonic.util.PlayerUtils.FAR_PAST;
 import static com.tesshu.jpsonic.util.PlayerUtils.now;
 
 import java.nio.file.Path;
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -68,6 +69,21 @@ import org.springframework.transaction.annotation.Transactional;
         "PMD.TooManyStaticImports", "PMD.FieldDeclarationsShouldBeAtStartOfClass" })
 @Repository
 public class MediaFileDao {
+
+    /**
+     * @deprecated Use {@link ScanConstants#FAR_PAST} instead.
+     */
+    @Deprecated(since = "115.3.0")
+    private static final Instant FAR_PAST = Instant.EPOCH;
+
+    /**
+     * @deprecated Use {@link ScanConstants#FAR_FUTURE} instead.
+     */
+    @Deprecated(since = "115.3.0")
+    private static final Instant FAR_FUTURE = ZonedDateTime
+            .of(9999, 12, 31, 0, 0, 0, 0, ZoneOffset.UTC)
+            .toInstant()
+            .truncatedTo(ChronoUnit.MILLIS);
 
     public static final int VERSION = 15;
 

@@ -20,8 +20,11 @@
 package com.tesshu.jpsonic.persistence.dialect;
 
 import static com.tesshu.jpsonic.persistence.base.DaoUtils.prefix;
-import static com.tesshu.jpsonic.util.PlayerUtils.FAR_FUTURE;
 
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -50,6 +53,15 @@ import org.springframework.util.ObjectUtils;
 @Component
 @Profile({ ProfileNameConstants.URL, ProfileNameConstants.JNDI })
 public class AnsiMediaFileDao implements DialectMediaFileDao {
+
+    /**
+     * @deprecated Use {@link ScanConstants#FAR_FUTURE} instead.
+     */
+    @Deprecated(since = "115.3.0")
+    private static final Instant FAR_FUTURE = ZonedDateTime
+            .of(9999, 12, 31, 0, 0, 0, 0, ZoneOffset.UTC)
+            .toInstant()
+            .truncatedTo(ChronoUnit.MILLIS);
 
     private static final String QUERY_COLUMNS = DaoUtils.getQueryColumns(MediaFile.class);
 

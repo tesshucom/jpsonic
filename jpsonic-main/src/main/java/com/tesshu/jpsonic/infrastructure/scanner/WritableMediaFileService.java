@@ -19,8 +19,8 @@
 
 package com.tesshu.jpsonic.infrastructure.scanner;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.FAR_FUTURE;
-import static com.tesshu.jpsonic.util.PlayerUtils.FAR_PAST;
+import static com.tesshu.jpsonic.infrastructure.scanner.ScanConstants.FAR_FUTURE;
+import static com.tesshu.jpsonic.infrastructure.scanner.ScanConstants.FAR_PAST;
 import static com.tesshu.jpsonic.util.PlayerUtils.now;
 
 import java.io.IOException;

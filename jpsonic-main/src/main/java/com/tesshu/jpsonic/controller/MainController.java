@@ -21,8 +21,6 @@
 
 package com.tesshu.jpsonic.controller;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.FAR_PAST;
-
 import java.io.IOException;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -125,7 +123,6 @@ public class MainController {
             map.put("parent", parent);
             map.put("navigateUpAllowed", !mediaFileService.isRoot(parent));
         }
-        map.put("scanForcable", !FAR_PAST.equals(dir.getLastScanned()));
 
         // children
         List<MediaFile> children = mediaFiles.size() == 1 // children

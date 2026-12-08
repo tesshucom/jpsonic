@@ -2,16 +2,16 @@
  * This file is part of Jpsonic.
  *
  * Jpsonic is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
+ * it under the terms of the GNU General License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
  * Jpsonic is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
+ * GNU General License for more details.
  *
- * You should have received a copy of the GNU General Public License
+ * You should have received a copy of the GNU General License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  *
  * (C) 2025 tesshucom
@@ -19,6 +19,10 @@
 
 package com.tesshu.jpsonic.infrastructure.scanner;
 
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.List;
 
@@ -53,7 +57,7 @@ import com.tesshu.jpsonic.domain.model.ScanEvent;
  * <p>
  * This class is static-only and not intended for instantiation.
  */
-public final class ScanConstants {
+final class ScanConstants {
 
     // ------------------------------------------------------------------------------------
     // Logging and Scan Event Emission
@@ -66,7 +70,7 @@ public final class ScanConstants {
      * progress and emits a {@link ScanEvent.Type#SCANNED_COUNT} event.
      * </p>
      */
-    public static final int SCAN_LOG_INTERVAL = 250;
+    static final int SCAN_LOG_INTERVAL = 250;
 
     // ------------------------------------------------------------------------------------
     // Expunge Behavior
@@ -76,12 +80,12 @@ public final class ScanConstants {
      * Wait interval (in milliseconds) after every expunge batch to reduce CPU
      * strain.
      */
-    public static final int EXPUNGE_WAIT_INTERVAL = 20_000;
+    static final int EXPUNGE_WAIT_INTERVAL = 20_000;
 
     /**
      * Maximum number of items to delete in a single expunge batch.
      */
-    public static final int EXPUNGE_BATCH_SIZE = 1_000;
+    static final int EXPUNGE_BATCH_SIZE = 1_000;
 
     // ------------------------------------------------------------------------------------
     // Skip Message Constants
@@ -90,13 +94,13 @@ public final class ScanConstants {
     /**
      * Message used when a scan step is skipped due to user or system settings.
      */
-    public static final String MSG_SKIP = "Skipped by the settings.";
+    static final String MSG_SKIP = "Skipped by the settings.";
 
     /**
      * Message used when a scan step is skipped because the operation was deemed
      * unnecessary.
      */
-    public static final String MSG_UNNECESSARY = "Skipped as it is not needed.";
+    static final String MSG_UNNECESSARY = "Skipped as it is not needed.";
 
     // ------------------------------------------------------------------------------------
     // Full Scan Phase Definitions
@@ -109,7 +113,7 @@ public final class ScanConstants {
      * branching.
      * </p>
      */
-    public static final List<ScanEvent.Type> SCAN_PHASE_ALL = Arrays
+    static final List<ScanEvent.Type> SCAN_PHASE_ALL = Arrays
         .asList(ScanEvent.Type.BEFORE_SCAN, ScanEvent.Type.MUSIC_FOLDER_CHECK,
                 ScanEvent.Type.PARSE_FILE_STRUCTURE, ScanEvent.Type.PARSE_VIDEO,
                 ScanEvent.Type.PARSE_PODCAST, ScanEvent.Type.CLEAN_UP_FILE_STRUCTURE,
@@ -129,15 +133,36 @@ public final class ScanConstants {
     /**
      * Maximum number of records to acquire in a single batch (e.g., from database).
      */
-    public static final int ACQUISITION_MAX = 10_000;
+    static final int ACQUISITION_MAX = 10_000;
 
     /**
      * Time in milliseconds to pause during long-running operations (e.g., after
      * each batch).
      */
-    public static final int REPEAT_WAIT_MILLISECONDS = 50;
+    static final int REPEAT_WAIT_MILLISECONDS = 50;
 
     private ScanConstants() {
         throw new AssertionError("ScanConstants should not be instantiated.");
     }
+
+    // ------------------------------------------------------------------------------------
+    // Time Boundary and Precision
+    // ------------------------------------------------------------------------------------
+
+    /*
+     * Represents a "far past timestamp". A flag value that may be used as an
+     * initial value or when forcibly scanning. To avoid ArithmeticException,
+     * Instant.MIN is not used. https://bugs.openjdk.org/browse/JDK-8169532
+     */
+    static final Instant FAR_PAST = Instant.EPOCH;
+
+    /*
+     * Represents a "time stamp in the far future". May be used as a flag value if
+     * parsing is not complete. Many databases use a maximum value of 9999–12–31
+     * 23:59:59 (instead of Long.MAX). However HSQLDB doesn't seem to accept it.
+     */
+    static final Instant FAR_FUTURE = ZonedDateTime
+        .of(9999, 12, 31, 0, 0, 0, 0, ZoneOffset.UTC)
+        .toInstant()
+        .truncatedTo(ChronoUnit.MILLIS);
 }

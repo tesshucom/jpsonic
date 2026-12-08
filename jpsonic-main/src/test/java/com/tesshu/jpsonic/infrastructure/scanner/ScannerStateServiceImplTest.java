@@ -30,7 +30,6 @@ import java.lang.annotation.Documented;
 import java.util.concurrent.ExecutionException;
 
 import com.tesshu.jpsonic.domain.provider.resource.ScanLogProvider;
-import com.tesshu.jpsonic.util.PlayerUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -175,7 +174,7 @@ class ScannerStateServiceImplTest {
         @GetScanDateDecisions.Result.EqFarPast
         void c01() {
             assertFalse(scannerStateService.isScanning());
-            assertEquals(PlayerUtils.FAR_PAST, scannerStateService.getScanDate());
+            assertEquals(ScanConstants.FAR_PAST, scannerStateService.getScanDate());
         }
 
         @Test
@@ -185,10 +184,10 @@ class ScannerStateServiceImplTest {
             scannerStateService.setReady();
             assertTrue(scannerStateService.tryScanningLock());
             assertTrue(scannerStateService.isScanning());
-            assertNotEquals(PlayerUtils.FAR_PAST, scannerStateService.getScanDate());
+            assertNotEquals(ScanConstants.FAR_PAST, scannerStateService.getScanDate());
             scannerStateService.unlockScanning();
             assertFalse(scannerStateService.isScanning());
-            assertEquals(PlayerUtils.FAR_PAST, scannerStateService.getScanDate());
+            assertEquals(ScanConstants.FAR_PAST, scannerStateService.getScanDate());
         }
     }
 
@@ -264,12 +263,12 @@ class ScannerStateServiceImplTest {
             assertTrue(scannerStateService.tryScanningLock());
             assertTrue(scannerStateService.isScanning());
 
-            assertNotEquals(PlayerUtils.FAR_PAST, scannerStateService.getScanDate());
+            assertNotEquals(ScanConstants.FAR_PAST, scannerStateService.getScanDate());
             scannerStateService.incrementScanCount();
             assertEquals(1, scannerStateService.getScanCount());
 
             scannerStateService.unlockScanning();
-            assertEquals(PlayerUtils.FAR_PAST, scannerStateService.getScanDate());
+            assertEquals(ScanConstants.FAR_PAST, scannerStateService.getScanDate());
             assertEquals(0, scannerStateService.getScanCount());
         }
     }
