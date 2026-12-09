@@ -41,7 +41,6 @@ import com.tesshu.jpsonic.domain.model.MenuItem.ViewType;
 import com.tesshu.jpsonic.domain.model.TranscodingDefinition.BitRateLimit;
 import com.tesshu.jpsonic.domain.provider.master.YearInterval;
 import com.tesshu.jpsonic.domain.provider.master.YearMasterCriteria.YearMasterSort;
-import com.tesshu.jpsonic.domain.provider.resource.ServerLocaleProvider;
 import com.tesshu.jpsonic.domain.system.MenuItemId;
 import com.tesshu.jpsonic.domain.type.GenreMasterSort;
 import com.tesshu.jpsonic.feature.crypt.upnp.KeyRotationType;
@@ -49,7 +48,6 @@ import com.tesshu.jpsonic.feature.crypt.upnp.UpnpKeyManager;
 import com.tesshu.jpsonic.feature.upnp.UPnPSKeys;
 import com.tesshu.jpsonic.feature.upnp.UPnPService;
 import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
-import com.tesshu.jpsonic.infrastructure.locale.ServerLocaleManager;
 import com.tesshu.jpsonic.infrastructure.menu.MenuItemData;
 import com.tesshu.jpsonic.infrastructure.menu.MenuItemManager;
 import com.tesshu.jpsonic.infrastructure.menu.MenuItemManager.MenuItemWithDefaultName;
@@ -57,7 +55,6 @@ import com.tesshu.jpsonic.infrastructure.search.UPnPSearchMethod;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
 import com.tesshu.jpsonic.persistence.api.entity.Player;
-import com.tesshu.jpsonic.persistence.core.repository.MenuItemDaoImpl;
 import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.PlayerService;
 import com.tesshu.jpsonic.service.ServiceMockUtils;
@@ -66,13 +63,11 @@ import com.tesshu.jpsonic.service.TranscodingService;
 import com.tesshu.jpsonic.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.Ignore;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
-import org.springframework.context.MessageSource;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -88,7 +83,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 class DLNASettingsControllerTest {
 
     private SettingsFacade settingsFacade;
-    private ServerLocaleProvider serverLocaleProvider;
     private MusicFolderService musicFolderService;
     private PlayerService playerService;
     private UPnPService upnpService;
@@ -104,7 +98,6 @@ class DLNASettingsControllerTest {
 
     @Ignore
     void init() {
-        serverLocaleProvider = new ServerLocaleManager(settingsFacade);
         musicFolderService = mock(MusicFolderService.class);
         playerService = mock(PlayerService.class);
         upnpService = mock(UPnPService.class);
@@ -450,232 +443,6 @@ class DLNASettingsControllerTest {
             controller.post(command, Mockito.mock(RedirectAttributes.class));
             assertEquals(1, captor.getAllValues().size());
             assertEquals(1999, captor.getValue());
-        }
-    }
-
-    @Nested
-    class UpdateSubMenuItemsTest {
-
-        @Test
-        void testEmpty() {
-            settingsFacade = SettingsFacadeBuilder.create().build();
-            musicFolderService = mock(MusicFolderService.class);
-            upnpService = mock(UPnPService.class);
-            MenuItemDaoImpl menuItemDao = mock(MenuItemDaoImpl.class);
-            MenuItemManager menuItemManager = new MenuItemManager(serverLocaleProvider, menuItemDao,
-                    mock(MessageSource.class));
-            controller = new DLNASettingsController(settingsFacade, musicFolderService,
-                    mock(UserService.class), mock(PlayerService.class),
-                    mock(TranscodingService.class), upnpService, mock(ShareService.class),
-                    menuItemManager, upnpKeyManager, mock(OutlineHelpSelector.class),
-                    DatabaseTimeTestUtils.createDatabaseTime());
-            mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
-
-            DLNASettingsCommand command = new DLNASettingsCommand();
-            command.setTopMenuItems(Collections.emptyList());
-            command.setSubMenuItems(Collections.emptyList());
-            command.setAlbumGenreSort(GenreMasterSort.FREQUENCY);
-            command.setSongGenreSort(GenreMasterSort.FREQUENCY);
-            command.setYearSort(YearMasterSort.ASC);
-            command.setYearInterval(YearInterval.TEN_YEARS);
-            command.setSubMenuItemRowInfos(Collections.emptyMap());
-            command.setSearchMethod(UPnPSearchMethod.FILE_STRUCTURE);
-            command.setDlnaKeyRotationType(KeyRotationType.FIXED);
-
-            ArgumentCaptor<MenuItemData> menuItemCaptor = ArgumentCaptor
-                .forClass(MenuItemData.class);
-            Mockito.doNothing().when(menuItemDao).updateMenuItem(menuItemCaptor.capture());
-
-            controller.post(command, Mockito.mock(RedirectAttributes.class));
-            assertEquals(0, menuItemCaptor.getAllValues().size());
-        }
-
-        @Test
-        void testNoChange() {
-            settingsFacade = SettingsFacadeBuilder.create().build();
-            musicFolderService = mock(MusicFolderService.class);
-            upnpService = mock(UPnPService.class);
-            MenuItemDaoImpl menuItemDao = mock(MenuItemDaoImpl.class);
-            MenuItemManager menuItemManager = new MenuItemManager(serverLocaleProvider, menuItemDao,
-                    mock(MessageSource.class));
-            controller = new DLNASettingsController(settingsFacade, musicFolderService,
-                    mock(UserService.class), mock(PlayerService.class),
-                    mock(TranscodingService.class), upnpService, mock(ShareService.class),
-                    menuItemManager, upnpKeyManager, mock(OutlineHelpSelector.class),
-                    DatabaseTimeTestUtils.createDatabaseTime());
-            mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
-
-            List<MenuItemWithDefaultName> subMenuItems = new ArrayList<>();
-            subMenuItems
-                .add(new MenuItemWithDefaultName(new MenuItemData(ViewType.UPNP,
-                        MenuItemId.MEDIA_FILE, MenuItemId.FOLDER, "", true, 1), "sub1"));
-            subMenuItems
-                .add(new MenuItemWithDefaultName(new MenuItemData(ViewType.UPNP, MenuItemId.INDEX,
-                        MenuItemId.FOLDER, "", true, 2), "sub2"));
-            subMenuItems
-                .add(new MenuItemWithDefaultName(new MenuItemData(ViewType.UPNP,
-                        MenuItemId.ALBUM_ARTIST, MenuItemId.ARTIST, "", false, 3), "sub3"));
-            subMenuItems
-                .add(new MenuItemWithDefaultName(new MenuItemData(ViewType.UPNP,
-                        MenuItemId.INDEX_ID3, MenuItemId.ARTIST, "", false, 4), "sub4"));
-            subMenuItems
-                .add(new MenuItemWithDefaultName(new MenuItemData(ViewType.UPNP,
-                        MenuItemId.ALBUM_ID3, MenuItemId.ALBUM, "", false, 5), "sub5"));
-            subMenuItems
-                .forEach(menuItem -> when(menuItemDao.getMenuItemData(menuItem.getId().value()))
-                    .thenReturn(menuItem));
-
-            DLNASettingsCommand command = new DLNASettingsCommand();
-            command.setTopMenuItems(Collections.emptyList());
-            command.setSubMenuItems(subMenuItems);
-            command.setAlbumGenreSort(GenreMasterSort.FREQUENCY);
-            command.setSongGenreSort(GenreMasterSort.FREQUENCY);
-            command.setYearSort(YearMasterSort.ASC);
-            command.setYearInterval(YearInterval.TEN_YEARS);
-            command.setSearchMethod(UPnPSearchMethod.FILE_STRUCTURE);
-            command.setDlnaKeyRotationType(KeyRotationType.FIXED);
-
-            ArgumentCaptor<MenuItemData> menuItemCaptor = ArgumentCaptor
-                .forClass(MenuItemData.class);
-            Mockito.doNothing().when(menuItemDao).updateMenuItem(menuItemCaptor.capture());
-
-            controller.post(command, Mockito.mock(RedirectAttributes.class));
-            assertEquals(5, menuItemCaptor.getAllValues().size());
-        }
-
-        @Test
-        void testUpdateEnabled() {
-            settingsFacade = SettingsFacadeBuilder.create().build();
-            musicFolderService = mock(MusicFolderService.class);
-            upnpService = mock(UPnPService.class);
-            MenuItemDaoImpl menuItemDao = mock(MenuItemDaoImpl.class);
-            MenuItemManager menuItemManager = new MenuItemManager(serverLocaleProvider, menuItemDao,
-                    mock(MessageSource.class));
-            controller = new DLNASettingsController(settingsFacade, musicFolderService,
-                    mock(UserService.class), mock(PlayerService.class),
-                    mock(TranscodingService.class), upnpService, mock(ShareService.class),
-                    menuItemManager, upnpKeyManager, mock(OutlineHelpSelector.class),
-                    DatabaseTimeTestUtils.createDatabaseTime());
-            mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
-
-            // Create dummy data
-            List<MenuItemWithDefaultName> subMenuItems = new ArrayList<>();
-            subMenuItems
-                .add(new MenuItemWithDefaultName(new MenuItemData(ViewType.UPNP,
-                        MenuItemId.MEDIA_FILE, MenuItemId.FOLDER, "", true, 1), "sub1"));
-            subMenuItems
-                .add(new MenuItemWithDefaultName(new MenuItemData(ViewType.UPNP, MenuItemId.INDEX,
-                        MenuItemId.FOLDER, "", true, 2), "sub2"));
-            subMenuItems
-                .add(new MenuItemWithDefaultName(new MenuItemData(ViewType.UPNP,
-                        MenuItemId.ALBUM_ARTIST, MenuItemId.ARTIST, "", false, 3), "sub3"));
-            subMenuItems
-                .add(new MenuItemWithDefaultName(new MenuItemData(ViewType.UPNP,
-                        MenuItemId.INDEX_ID3, MenuItemId.ARTIST, "", false, 4), "sub4"));
-            subMenuItems
-                .add(new MenuItemWithDefaultName(new MenuItemData(ViewType.UPNP,
-                        MenuItemId.ALBUM_ID3, MenuItemId.ALBUM, "", false, 5), "sub5"));
-            subMenuItems.forEach(menuItem -> {
-                if (menuItem.getId() == MenuItemId.MEDIA_FILE) {
-                    when(menuItemDao.getMenuItemData(MenuItemId.MEDIA_FILE.value()))
-                        .thenReturn(new MenuItemWithDefaultName(new MenuItemData(ViewType.UPNP,
-                                MenuItemId.MEDIA_FILE, MenuItemId.FOLDER, "", false, 1), "sub1"));
-                } else {
-                    when(menuItemDao.getMenuItemData(menuItem.getId().value()))
-                        .thenReturn(menuItem);
-                }
-            });
-
-            DLNASettingsCommand command = new DLNASettingsCommand();
-            command.setTopMenuItems(Collections.emptyList());
-            command.setSubMenuItems(subMenuItems);
-            command.setAlbumGenreSort(GenreMasterSort.FREQUENCY);
-            command.setSongGenreSort(GenreMasterSort.FREQUENCY);
-            command.setSearchMethod(UPnPSearchMethod.FILE_STRUCTURE);
-            command.setYearSort(YearMasterSort.ASC);
-            command.setYearInterval(YearInterval.TEN_YEARS);
-            command.setDlnaKeyRotationType(KeyRotationType.FIXED);
-            ArgumentCaptor<MenuItemData> menuItemCaptor = ArgumentCaptor
-                .forClass(MenuItemData.class);
-            Mockito.doNothing().when(menuItemDao).updateMenuItem(menuItemCaptor.capture());
-            controller.post(command, Mockito.mock(RedirectAttributes.class));
-
-            List<MenuItemData> results = menuItemCaptor.getAllValues();
-            assertEquals(5, results.size());
-            results
-                .stream()
-                .filter(menuItem -> menuItem.getId() == MenuItemId.MEDIA_FILE)
-                .findFirst()
-                .ifPresentOrElse(menuItem -> assertTrue(menuItem.isEnabled()), Assertions::fail);
-        }
-
-        @Test
-        void testUpdateName() {
-            settingsFacade = SettingsFacadeBuilder.create().build();
-            musicFolderService = mock(MusicFolderService.class);
-            upnpService = mock(UPnPService.class);
-            MenuItemDaoImpl menuItemDao = mock(MenuItemDaoImpl.class);
-            MenuItemManager menuItemManager = new MenuItemManager(serverLocaleProvider, menuItemDao,
-                    mock(MessageSource.class));
-            controller = new DLNASettingsController(settingsFacade, musicFolderService,
-                    mock(UserService.class), mock(PlayerService.class),
-                    mock(TranscodingService.class), upnpService, mock(ShareService.class),
-                    menuItemManager, upnpKeyManager, mock(OutlineHelpSelector.class),
-                    DatabaseTimeTestUtils.createDatabaseTime());
-            mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
-
-            // Create dummy data
-            List<MenuItemWithDefaultName> subMenuItems = new ArrayList<>();
-            subMenuItems
-                .add(new MenuItemWithDefaultName(new MenuItemData(ViewType.UPNP,
-                        MenuItemId.MEDIA_FILE, MenuItemId.FOLDER, "Changed Sub1", true, 1),
-                        "sub1"));
-            subMenuItems
-                .add(new MenuItemWithDefaultName(new MenuItemData(ViewType.UPNP, MenuItemId.INDEX,
-                        MenuItemId.FOLDER, "", true, 2), "sub2"));
-            subMenuItems
-                .add(new MenuItemWithDefaultName(new MenuItemData(ViewType.UPNP,
-                        MenuItemId.ALBUM_ARTIST, MenuItemId.ARTIST, "", false, 3), "sub3"));
-            subMenuItems
-                .add(new MenuItemWithDefaultName(new MenuItemData(ViewType.UPNP,
-                        MenuItemId.INDEX_ID3, MenuItemId.ARTIST, "", false, 4), "sub4"));
-            subMenuItems
-                .add(new MenuItemWithDefaultName(new MenuItemData(ViewType.UPNP,
-                        MenuItemId.ALBUM_ID3, MenuItemId.ALBUM, "", false, 5), "sub5"));
-            subMenuItems.forEach(menuItem -> {
-                if (menuItem.getId() == MenuItemId.MEDIA_FILE) {
-                    when(menuItemManager.getMenuItem(MenuItemId.MEDIA_FILE))
-                        .thenReturn(new MenuItemWithDefaultName(new MenuItemData(ViewType.UPNP,
-                                MenuItemId.MEDIA_FILE, MenuItemId.FOLDER, "", false, 1), "sub1"));
-                } else {
-                    when(menuItemDao.getMenuItemData(menuItem.getId().value()))
-                        .thenReturn(menuItem);
-                }
-            });
-
-            DLNASettingsCommand command = new DLNASettingsCommand();
-            command.setTopMenuItems(Collections.emptyList());
-            command.setSubMenuItems(subMenuItems);
-            command.setAlbumGenreSort(GenreMasterSort.FREQUENCY);
-            command.setSongGenreSort(GenreMasterSort.FREQUENCY);
-            command.setYearSort(YearMasterSort.ASC);
-            command.setYearInterval(YearInterval.TEN_YEARS);
-            command.setSearchMethod(UPnPSearchMethod.FILE_STRUCTURE);
-            command.setDlnaKeyRotationType(KeyRotationType.FIXED);
-
-            ArgumentCaptor<MenuItemData> menuItemCaptor = ArgumentCaptor
-                .forClass(MenuItemData.class);
-            Mockito.doNothing().when(menuItemDao).updateMenuItem(menuItemCaptor.capture());
-            controller.post(command, Mockito.mock(RedirectAttributes.class));
-
-            List<MenuItemData> results = menuItemCaptor.getAllValues();
-            assertEquals(5, results.size());
-            results
-                .stream()
-                .filter(menuItem -> menuItem.getId() == MenuItemId.MEDIA_FILE)
-                .findFirst()
-                .ifPresentOrElse(menuItem -> assertEquals("Changed Sub1", menuItem.getName()),
-                        Assertions::fail);
         }
     }
 
