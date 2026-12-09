@@ -34,7 +34,6 @@ import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
 import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
-import com.tesshu.jpsonic.infrastructure.scanner.ScannerStateServiceImpl;
 import com.tesshu.jpsonic.persistence.api.entity.PodcastChannel;
 import com.tesshu.jpsonic.persistence.api.entity.PodcastEpisode;
 import com.tesshu.jpsonic.service.PodcastService;
@@ -67,7 +66,7 @@ class PodcastChannelControllerTest {
         Mockito.when(podcastService.getEpisodes(channelId)).thenReturn(Arrays.asList(episode));
         mockMvc = MockMvcBuilders
             .standaloneSetup(new PodcastChannelController(mock(UserService.class),
-                    mock(ScannerStateServiceImpl.class), podcastService))
+                    mock(ScannerStateProvider.class), podcastService))
             .build();
     }
 

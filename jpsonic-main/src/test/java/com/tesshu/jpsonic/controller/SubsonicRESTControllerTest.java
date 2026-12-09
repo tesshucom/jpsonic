@@ -36,7 +36,6 @@ import java.util.Objects;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
-import com.tesshu.jpsonic.AbstractNeedsScan;
 import com.tesshu.jpsonic.TestCaseUtils;
 import com.tesshu.jpsonic.ajax.LyricsService;
 import com.tesshu.jpsonic.domain.model.TranscodingDefinition.BitRateLimit;
@@ -54,6 +53,7 @@ import com.tesshu.jpsonic.feature.upnp.UPnPSKeys;
 import com.tesshu.jpsonic.infrastructure.core.NeedsTranscode;
 import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.infrastructure.locale.ServerLocaleManager;
+import com.tesshu.jpsonic.infrastructure.scanner.AbstractNeedsScan;
 import com.tesshu.jpsonic.infrastructure.scanner.HttpSearchCriteriaDirector;
 import com.tesshu.jpsonic.infrastructure.scanner.MediaSearchProvider;
 import com.tesshu.jpsonic.infrastructure.scanner.WritableMediaFileService;

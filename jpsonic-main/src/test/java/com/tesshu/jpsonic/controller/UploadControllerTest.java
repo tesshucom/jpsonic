@@ -34,10 +34,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
+import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
 import com.tesshu.jpsonic.feature.filesystem.LibraryAccessPolicy;
 import com.tesshu.jpsonic.infrastructure.core.NeedsHome;
 import com.tesshu.jpsonic.infrastructure.scanner.MusicFolderServiceImpl;
-import com.tesshu.jpsonic.infrastructure.scanner.ScannerStateServiceImpl;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
 import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
@@ -183,11 +183,11 @@ class UploadControllerTest {
     @Nested
     class ExceptionTest {
 
-        private ScannerStateServiceImpl scannerStateService;
+        private ScannerStateProvider scannerStateService;
 
         @BeforeEach
         void setup() throws ExecutionException {
-            scannerStateService = mock(ScannerStateServiceImpl.class);
+            scannerStateService = mock(ScannerStateProvider.class);
             SettingsFacade settingsFacade = SettingsFacadeBuilder.create().build();
             uploadController = new UploadController(mock(LibraryAccessPolicy.class),
                     mock(UserService.class), mock(PlayerService.class), mock(StatusService.class),

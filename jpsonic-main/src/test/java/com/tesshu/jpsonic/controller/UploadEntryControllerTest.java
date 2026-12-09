@@ -31,7 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
-import com.tesshu.jpsonic.infrastructure.scanner.ScannerStateServiceImpl;
+import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
 import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.ServiceMockUtils;
@@ -65,7 +65,7 @@ class UploadEntryControllerTest {
             .thenReturn(musicFolders);
         mockMvc = MockMvcBuilders
             .standaloneSetup(new UploadEntryController(musicFolderService, mock(UserService.class),
-                    mock(ScannerStateServiceImpl.class)))
+                    mock(ScannerStateProvider.class)))
             .build();
     }
 

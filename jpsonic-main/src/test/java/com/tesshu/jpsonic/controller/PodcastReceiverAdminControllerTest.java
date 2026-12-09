@@ -24,8 +24,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.util.concurrent.ExecutionException;
 
+import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
 import com.tesshu.jpsonic.domain.system.PodcastStatus;
-import com.tesshu.jpsonic.infrastructure.scanner.ScannerStateServiceImpl;
 import com.tesshu.jpsonic.persistence.api.entity.PodcastEpisode;
 import com.tesshu.jpsonic.service.PodcastService;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,7 +44,7 @@ import org.springframework.web.bind.ServletRequestBindingException;
 class PodcastReceiverAdminControllerTest {
 
     private PodcastService podcastService;
-    private ScannerStateServiceImpl scannerStateService;
+    private ScannerStateProvider scannerStateService;
     private PodcastReceiverAdminController controller;
 
     private MockMvc mockMvc;
@@ -52,7 +52,7 @@ class PodcastReceiverAdminControllerTest {
     @BeforeEach
     void setup() throws ExecutionException {
         podcastService = mock(PodcastService.class);
-        scannerStateService = mock(ScannerStateServiceImpl.class);
+        scannerStateService = mock(ScannerStateProvider.class);
         controller = new PodcastReceiverAdminController(podcastService, scannerStateService);
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }

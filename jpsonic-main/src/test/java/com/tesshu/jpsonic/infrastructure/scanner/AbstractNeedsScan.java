@@ -19,7 +19,7 @@
  * (C) 2018 tesshucom
  */
 
-package com.tesshu.jpsonic;
+package com.tesshu.jpsonic.infrastructure.scanner;
 
 import static org.springframework.util.ObjectUtils.isEmpty;
 
@@ -28,16 +28,10 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 
+import com.tesshu.jpsonic.MusicFolderTestDataUtils;
+import com.tesshu.jpsonic.NeedsScan;
+import com.tesshu.jpsonic.TestCaseUtils;
 import com.tesshu.jpsonic.domain.provider.resource.ScanLogProvider;
-import com.tesshu.jpsonic.infrastructure.scanner.DirectoryScanProcedure;
-import com.tesshu.jpsonic.infrastructure.scanner.FileMetadataScanProcedure;
-import com.tesshu.jpsonic.infrastructure.scanner.Id3MetadataScanProcedure;
-import com.tesshu.jpsonic.infrastructure.scanner.MediaScannerServiceImpl;
-import com.tesshu.jpsonic.infrastructure.scanner.MusicFolderServiceImpl;
-import com.tesshu.jpsonic.infrastructure.scanner.PostScanProcedure;
-import com.tesshu.jpsonic.infrastructure.scanner.PreScanProcedure;
-import com.tesshu.jpsonic.infrastructure.scanner.ScanHelper;
-import com.tesshu.jpsonic.infrastructure.scanner.ScannerStateServiceImpl;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.persistence.NeedsDB;
 import com.tesshu.jpsonic.persistence.api.repository.MusicFolderDao;

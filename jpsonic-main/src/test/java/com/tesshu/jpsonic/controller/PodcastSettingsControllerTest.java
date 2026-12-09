@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import com.tesshu.jpsonic.controller.form.PodcastSettingsCommand;
-import com.tesshu.jpsonic.infrastructure.scanner.ScannerStateServiceImpl;
+import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
@@ -46,7 +46,7 @@ class PodcastSettingsControllerTest {
 
     private MockMvc mockMvc;
     private SettingsFacade settingsFacade;
-    private ScannerStateServiceImpl scannerStateService;
+    private ScannerStateProvider scannerStateService;
 
     @BeforeEach
     void setup() {
@@ -56,7 +56,7 @@ class PodcastSettingsControllerTest {
 
     @Ignore
     void init() {
-        scannerStateService = mock(ScannerStateServiceImpl.class);
+        scannerStateService = mock(ScannerStateProvider.class);
         mockMvc = MockMvcBuilders
             .standaloneSetup(new PodcastSettingsController(settingsFacade, scannerStateService))
             .build();

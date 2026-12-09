@@ -45,7 +45,6 @@ import com.tesshu.jpsonic.domain.provider.resource.MusicIndexProvider;
 import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
 import com.tesshu.jpsonic.domain.system.AlbumListType;
 import com.tesshu.jpsonic.infrastructure.scanner.MediaSearchProvider;
-import com.tesshu.jpsonic.infrastructure.scanner.ScannerStateServiceImpl;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
@@ -80,7 +79,7 @@ class HomeControllerTest {
         SettingsFacade settingsFacade = SettingsFacadeBuilder.create().build();
         mockMvc = MockMvcBuilders
             .standaloneSetup(new HomeController(settingsFacade, mock(UserService.class),
-                    mock(MusicFolderService.class), mock(ScannerStateServiceImpl.class),
+                    mock(MusicFolderService.class), mock(ScannerStateProvider.class),
                     mock(RatingService.class), mock(MediaFileService.class),
                     mock(MediaSearchProvider.class), mock(GenreMasterProvider.class),
                     mock(MusicFolderProvider.class), mock(MusicIndexProvider.class)))
