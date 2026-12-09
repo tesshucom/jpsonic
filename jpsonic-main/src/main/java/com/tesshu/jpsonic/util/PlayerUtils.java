@@ -21,8 +21,6 @@
 
 package com.tesshu.jpsonic.util;
 
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -45,12 +43,6 @@ public final class PlayerUtils {
      * Disallow external instantiation.
      */
     private PlayerUtils() {
-    }
-
-    public static Instant now() {
-        // Date precision uses milliseconds.
-        // (hsqldb timestamp precision is milliseconds)
-        return Instant.now().truncatedTo(ChronoUnit.MILLIS);
     }
 
     /**

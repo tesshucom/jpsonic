@@ -19,8 +19,8 @@
 
 package com.tesshu.jpsonic.persistence.api.repository;
 
+import static com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils.now;
 import static com.tesshu.jpsonic.service.ServiceMockUtils.mock;
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -36,6 +36,7 @@ import java.util.function.Function;
 import com.tesshu.jpsonic.AbstractNeedsScan;
 import com.tesshu.jpsonic.infrastructure.core.DisabledOnWindowsJdk21OrEarlier;
 import com.tesshu.jpsonic.infrastructure.core.NeedsTranscode;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile.MediaType;
 import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
@@ -73,7 +74,8 @@ class MediaFileDaoTest {
             DaoHelper daoHelper = mock(DaoHelper.class);
             Mockito.when(daoHelper.getJdbcTemplate()).thenReturn(jdbcTemplate);
             TemplateWrapper templateWrapper = new TemplateWrapper(daoHelper);
-            mediaFileDao = new MediaFileDao(templateWrapper, mock(DialectMediaFileDao.class));
+            mediaFileDao = new MediaFileDao(templateWrapper, mock(DialectMediaFileDao.class),
+                    DatabaseTimeTestUtils.createDatabaseTime());
         }
 
         @Test
@@ -157,7 +159,8 @@ class MediaFileDaoTest {
             @BeforeEach
             void setup() {
                 this.templateWrapper = Mockito.mock(TemplateWrapper.class);
-                mediaFileDao = new MediaFileDao(templateWrapper, mock(DialectMediaFileDao.class));
+                mediaFileDao = new MediaFileDao(templateWrapper, mock(DialectMediaFileDao.class),
+                        DatabaseTimeTestUtils.createDatabaseTime());
             }
 
             private String getOrderBy(ArgumentCaptor<String> queryCaptor) {

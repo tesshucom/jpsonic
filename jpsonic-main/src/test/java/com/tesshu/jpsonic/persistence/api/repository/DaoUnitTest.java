@@ -25,6 +25,7 @@ import java.util.List;
 
 import com.tesshu.jpsonic.domain.model.ScanLog;
 import com.tesshu.jpsonic.domain.provider.resource.ScanLogProvider;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.persistence.NeedsDB;
 import com.tesshu.jpsonic.persistence.api.entity.Album;
 import com.tesshu.jpsonic.persistence.api.entity.Artist;
@@ -86,7 +87,7 @@ class DaoUnitTest {
         albumDao.getAlbumsByYear(0, 0, 1990, 2020, folders);
         albumDao.getAlbumsByYear(0, 0, 2020, 1990, folders);
 
-        Instant now = PlayerUtils.now();
+        Instant now = DatabaseTimeTestUtils.now();
         MediaFile file = new MediaFile();
         file.setPathString("/1/song.mp3");
         file.setMediaType(MediaType.MUSIC);
@@ -116,7 +117,7 @@ class DaoUnitTest {
     void testArtistDao() {
         artistDao.updateArtist(new Artist());
 
-        Instant now = PlayerUtils.now();
+        Instant now = DatabaseTimeTestUtils.now();
         Artist artist = new Artist();
         artist.setName("artistName");
         artist.setLastScanned(now);
@@ -132,7 +133,7 @@ class DaoUnitTest {
     void testAvatarDao() {
         avatarDao.setCustomAvatar(null, USER_NAME);
 
-        Instant now = PlayerUtils.now();
+        Instant now = DatabaseTimeTestUtils.now();
         Avatar avatar = new Avatar(0, null, now, "image/jpeg", 0, 0, new byte[0]);
         avatarDao.setCustomAvatar(avatar, USER_NAME);
     }
@@ -163,7 +164,7 @@ class DaoUnitTest {
         mediaFileDao.getPlayedAlbumCount(folders);
         mediaFileDao.getStarredAlbumCount(USER_NAME, folders);
 
-        Instant now = PlayerUtils.now();
+        Instant now = DatabaseTimeTestUtils.now();
         MediaFile file = new MediaFile();
         file.setPathString("/2/song.mp3");
         file.setMediaType(MediaType.MUSIC);
@@ -185,7 +186,7 @@ class DaoUnitTest {
 
     @Test
     void testPlaylistDao() {
-        Instant now = PlayerUtils.now();
+        Instant now = DatabaseTimeTestUtils.now();
         Playlist playlist = new Playlist(0, USER_NAME, false, "playlistName", null, 0, 0, now, now,
                 null);
         playlistDao.createPlaylist(playlist);
@@ -213,7 +214,7 @@ class DaoUnitTest {
     @Test
     void testScanLogDao() {
         scanLogProvider.findScanLog(ScanLog.Type.SCAN_ALL);
-        Instant now = PlayerUtils.now();
+        Instant now = DatabaseTimeTestUtils.now();
         scanLogProvider.getScanEvents(now);
         scanLogProvider.getLastScanEventType(now);
     }

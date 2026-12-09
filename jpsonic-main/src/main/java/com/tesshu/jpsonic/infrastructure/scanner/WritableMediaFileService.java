@@ -21,7 +21,6 @@ package com.tesshu.jpsonic.infrastructure.scanner;
 
 import static com.tesshu.jpsonic.infrastructure.scanner.ScanConstants.FAR_FUTURE;
 import static com.tesshu.jpsonic.infrastructure.scanner.ScanConstants.FAR_PAST;
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -44,6 +43,7 @@ import java.util.stream.Stream;
 import com.tesshu.jpsonic.SuppressLint;
 import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
 import com.tesshu.jpsonic.feature.filesystem.LibraryAccessPolicy;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.infrastructure.filesystem.PathInspector;
 import com.tesshu.jpsonic.infrastructure.filesystem.ScanningExclusionPolicy;
 import com.tesshu.jpsonic.infrastructure.language.MetadataReadingProcessor;
@@ -129,6 +129,7 @@ public class WritableMediaFileService {
     private final StrictReadingMediaFileAnalysis mediaFileAnalysis;
     private final Indexer indexer;
     private final MusicIndexProviderImpl musicIndexProvider;
+    private final DatabaseTime databaseTime;
 
     public WritableMediaFileService(MediaFileDao mediaFileDao, ScannerStateProvider scannerState,
             MediaFileService mediaFileService, AlbumDao albumDao, MediaFileCache mediaFileCache,
@@ -136,7 +137,7 @@ public class WritableMediaFileService {
             LibraryAccessPolicy libraryAccessPolicy,
             ScanningExclusionPolicy scanningExclusionPolicy,
             MetadataReadingProcessor readingProcessor, Indexer indexer,
-            MusicIndexProviderImpl musicIndexProvider) {
+            MusicIndexProviderImpl musicIndexProvider, DatabaseTime databaseTime) {
         super();
         this.mediaFileDao = mediaFileDao;
         this.scannerState = scannerState;
@@ -151,6 +152,7 @@ public class WritableMediaFileService {
         this.mediaFileAnalysis = readingProcessor::analyzeStrictReadingMeta;
         this.indexer = indexer;
         this.musicIndexProvider = musicIndexProvider;
+        this.databaseTime = databaseTime;
     }
 
     /**
@@ -161,7 +163,7 @@ public class WritableMediaFileService {
      */
     @Deprecated
     Instant newScanDate() {
-        return now();
+        return databaseTime.now();
     }
 
     /**
@@ -632,7 +634,7 @@ public class WritableMediaFileService {
 
     // Updateable even during scanning
     public void incrementPlayCount(@NonNull MediaFile file) {
-        Instant now = now();
+        Instant now = databaseTime.now();
         mediaFileDao.updatePlayCount(file.getPathString(), now, file.getPlayCount() + 1);
         MediaFile parent = mediaFileService.getParentOf(file);
         if (parent != null && !mediaFileService.isRoot(parent)) {

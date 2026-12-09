@@ -24,7 +24,6 @@ package com.tesshu.jpsonic.persistence.api.repository;
 import static com.tesshu.jpsonic.persistence.base.DaoUtils.nullableInstantOf;
 import static com.tesshu.jpsonic.persistence.base.DaoUtils.prefix;
 import static com.tesshu.jpsonic.persistence.base.DaoUtils.questionMarks;
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -34,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.tesshu.jpsonic.infrastructure.collection.util.LegacyMap;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.persistence.api.entity.Artist;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile.MediaType;
 import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
@@ -60,10 +60,12 @@ public class ArtistDao {
 
     private final TemplateWrapper template;
     private final RowMapper<Artist> rowMapper;
+    private final DatabaseTime databaseTime;
 
-    public ArtistDao(TemplateWrapper templateWrapper) {
+    public ArtistDao(TemplateWrapper templateWrapper, DatabaseTime databaseTime) {
         template = templateWrapper;
         rowMapper = new ArtistMapper();
+        this.databaseTime = databaseTime;
     }
 
     public @Nullable Artist getArtist(String artistName) {
@@ -223,7 +225,7 @@ public class ArtistDao {
         template.update("""
                 insert into starred_artist(artist_id, username, created)
                 values (?,?,?)
-                """, artistId, username, now());
+                """, artistId, username, databaseTime.now());
     }
 
     public void unstarArtist(int artistId, String username) {

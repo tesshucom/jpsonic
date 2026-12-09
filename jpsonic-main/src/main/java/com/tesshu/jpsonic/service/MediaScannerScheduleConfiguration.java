@@ -17,8 +17,6 @@
 
 package com.tesshu.jpsonic.service;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
-
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -26,6 +24,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 
 import com.tesshu.jpsonic.infrastructure.core.EnvironmentProvider;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import org.slf4j.Logger;
@@ -47,18 +46,21 @@ public class MediaScannerScheduleConfiguration implements SchedulingConfigurer {
     private final TaskScheduler taskScheduler;
     private final SettingsFacade settingsFacade;
     private final MediaScannerService mediaScannerService;
+    private final DatabaseTime databaseTime;
 
     public MediaScannerScheduleConfiguration(TaskScheduler taskScheduler,
-            SettingsFacade settingsFacade, MediaScannerService mediaScannerService) {
+            SettingsFacade settingsFacade, MediaScannerService mediaScannerService,
+            DatabaseTime databaseTime) {
         super();
         this.taskScheduler = taskScheduler;
         this.settingsFacade = settingsFacade;
         this.mediaScannerService = mediaScannerService;
+        this.databaseTime = databaseTime;
     }
 
     final Instant createFirstTime() {
         int hour = getSettingsFacade().get(SKeys.musicFolder.scan.indexCreationHour);
-        LocalDateTime now = now().atZone(ZoneId.systemDefault()).toLocalDateTime();
+        LocalDateTime now = databaseTime.now().atZone(ZoneId.systemDefault()).toLocalDateTime();
         LocalDateTime nextRun = now.withHour(hour).withMinute(0).withSecond(0);
         if (now.compareTo(nextRun) > 0) {
             nextRun = nextRun.plusDays(1);

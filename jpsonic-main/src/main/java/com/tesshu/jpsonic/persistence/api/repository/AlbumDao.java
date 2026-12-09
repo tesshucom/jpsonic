@@ -22,7 +22,6 @@
 package com.tesshu.jpsonic.persistence.api.repository;
 
 import static com.tesshu.jpsonic.persistence.base.DaoUtils.prefix;
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 
 import java.time.Instant;
 import java.util.Collections;
@@ -30,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.tesshu.jpsonic.infrastructure.collection.util.LegacyMap;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.persistence.api.entity.Album;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile.MediaType;
 import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
@@ -58,10 +58,13 @@ public class AlbumDao {
     private final TemplateWrapper template;
 
     private final DialectAlbumDao dialect;
+    private final DatabaseTime databaseTime;
 
-    public AlbumDao(TemplateWrapper templateWrapper, DialectAlbumDao dialect) {
+    public AlbumDao(TemplateWrapper templateWrapper, DialectAlbumDao dialect,
+            DatabaseTime databaseTime) {
         template = templateWrapper;
         this.dialect = dialect;
+        this.databaseTime = databaseTime;
     }
 
     public @Nullable Album getAlbum(int id) {
@@ -344,7 +347,7 @@ public class AlbumDao {
         template.update("""
                 insert into starred_album(album_id, username, created)
                 values (?,?,?)
-                """, albumId, username, now());
+                """, albumId, username, databaseTime.now());
     }
 
     public void unstarAlbum(int albumId, String username) {

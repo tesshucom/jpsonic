@@ -21,8 +21,6 @@
 
 package com.tesshu.jpsonic.controller;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
-
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -31,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.tesshu.jpsonic.infrastructure.collection.util.LegacyMap;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
@@ -67,16 +66,19 @@ public class ShareSettingsController {
     private final UserService userService;
     private final ShareService shareService;
     private final MediaFileService mediaFileService;
+    private final DatabaseTime databaseTime;
 
     public ShareSettingsController(SettingsFacade settingsFacade,
             MusicFolderService musicFolderService, UserService userService,
-            ShareService shareService, MediaFileService mediaFileService) {
+            ShareService shareService, MediaFileService mediaFileService,
+            DatabaseTime databaseTime) {
         super();
         this.settingsFacade = settingsFacade;
         this.musicFolderService = musicFolderService;
         this.userService = userService;
         this.shareService = shareService;
         this.mediaFileService = mediaFileService;
+        this.databaseTime = databaseTime;
     }
 
     @GetMapping
@@ -122,7 +124,7 @@ public class ShareSettingsController {
         boolean deleteExpired = ServletRequestUtils
             .getBooleanParameter(request, Attributes.Request.DELETE_EXPIRED.value(), false);
         if (deleteExpired) {
-            Instant now = now();
+            Instant now = databaseTime.now();
             for (Share share : shareService.getSharesForUser(user)) {
                 Instant expires = share.getExpires();
                 if (expires != null && expires.isBefore(now)) {
@@ -159,7 +161,7 @@ public class ShareSettingsController {
         if (days == 0) {
             return null;
         }
-        return now().plus(days, ChronoUnit.DAYS);
+        return databaseTime.now().plus(days, ChronoUnit.DAYS);
     }
 
     public static class ShareInfo {

@@ -21,8 +21,6 @@
 
 package com.tesshu.jpsonic.service;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -31,6 +29,7 @@ import com.tesshu.jpsonic.controller.WebFontUtils;
 import com.tesshu.jpsonic.domain.system.AlbumListType;
 import com.tesshu.jpsonic.domain.system.FontScheme;
 import com.tesshu.jpsonic.domain.system.SpeechToTextLangScheme;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.core.entity.User;
 import com.tesshu.jpsonic.persistence.core.entity.UserSettings;
@@ -67,11 +66,14 @@ public class UserService implements UserDetailsService {
 
     private final UserDao userDao;
     private final MusicFolderService musicFolderService;
+    private final DatabaseTime databaseTime;
 
-    public UserService(UserDao userDao, MusicFolderService musicFolderService) {
+    public UserService(UserDao userDao, MusicFolderService musicFolderService,
+            DatabaseTime databaseTime) {
         super();
         this.userDao = userDao;
         this.musicFolderService = musicFolderService;
+        this.databaseTime = databaseTime;
     }
 
     /**
@@ -89,7 +91,7 @@ public class UserService implements UserDetailsService {
     private @NonNull UserSettings createDefaultUserSettings(String username) {
 
         UserSettings settings = new UserSettings(username);
-        settings.setChanged(now());
+        settings.setChanged(databaseTime.now());
 
         // settings for desktop PC
         settings.setKeyboardShortcutsEnabled(true);

@@ -19,7 +19,7 @@
 
 package com.tesshu.jpsonic.ajax;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
+import static com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils.now;
 import static org.junit.Assert.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -30,6 +30,7 @@ import java.util.List;
 
 import com.tesshu.jpsonic.AbstractNeedsScan;
 import com.tesshu.jpsonic.feature.i18n.AirsonicLocaleResolver;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao;
@@ -76,7 +77,8 @@ class MultiServiceTest extends AbstractNeedsScan {
     void setup() {
         populateDatabaseOnlyOnce();
         multiService = new MultiService(musicFolderService, userService, mediaFileService,
-                lastFmService, airsonicLocaleResolver, AjaxMockUtils.mock(AjaxHelper.class));
+                lastFmService, airsonicLocaleResolver, AjaxMockUtils.mock(AjaxHelper.class),
+                DatabaseTimeTestUtils.createDatabaseTime());
     }
 
     @WithMockUser(username = ADMIN_NAME)

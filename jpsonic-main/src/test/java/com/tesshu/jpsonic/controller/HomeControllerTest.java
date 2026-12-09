@@ -19,8 +19,8 @@
 
 package com.tesshu.jpsonic.controller;
 
+import static com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils.now;
 import static com.tesshu.jpsonic.service.ServiceMockUtils.mock;
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.anyBoolean;

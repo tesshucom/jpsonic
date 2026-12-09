@@ -19,7 +19,7 @@ z * This file is part of Jpsonic.
 
 package com.tesshu.jpsonic.feature.upnp.content.processor;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
+import static com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils.now;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;

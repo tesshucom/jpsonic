@@ -19,7 +19,7 @@
 
 package com.tesshu.jpsonic.ajax;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
+import static com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils.now;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;

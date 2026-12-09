@@ -21,8 +21,6 @@
 
 package com.tesshu.jpsonic.service.scrobbler;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
-
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -35,10 +33,12 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Supplier;
 
 import com.tesshu.jpsonic.SuppressFBWarnings;
 import com.tesshu.jpsonic.infrastructure.collection.util.LegacyMap;
 import com.tesshu.jpsonic.infrastructure.concurrent.ConcurrentUtils;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.util.PlayerUtils;
 import org.apache.commons.codec.digest.DigestUtils;
@@ -63,6 +63,8 @@ import org.slf4j.LoggerFactory;
  */
 public class LastFMScrobbler {
 
+    private final DatabaseTime databaseTime;
+
     private static final Logger LOG = LoggerFactory.getLogger(LastFMScrobbler.class);
     private static final int MAX_PENDING_REGISTRATION = 2000;
     private static final RequestConfig REQUEST_CONFIG = RequestConfig
@@ -77,7 +79,8 @@ public class LastFMScrobbler {
 
     private RegistrationTask task;
 
-    public LastFMScrobbler() {
+    public LastFMScrobbler(DatabaseTime databaseTime) {
+        this.databaseTime = databaseTime;
         queue = new LinkedBlockingQueue<>();
     }
 
@@ -108,7 +111,7 @@ public class LastFMScrobbler {
             }
 
             RegistrationData registrationData = new RegistrationData(mediaFile, username, password,
-                    submission, time);
+                    submission, time, databaseTime::now);
             try {
                 queue.put(registrationData);
             } catch (InterruptedException e) {
@@ -376,14 +379,14 @@ public class LastFMScrobbler {
         final boolean submission;
 
         RegistrationData(MediaFile mediaFile, String username, String password, boolean submission,
-                Instant time) {
+                Instant time, Supplier<Instant> nowSupplier) {
             this.username = username;
             this.password = password;
             this.artist = mediaFile.getArtist();
             this.album = mediaFile.getAlbumName();
             this.title = mediaFile.getTitle();
             this.duration = PlayerUtils.defaultIfNull(mediaFile.getDurationSeconds(), 0);
-            this.time = time == null ? now() : time;
+            this.time = time == null ? nowSupplier.get() : time;
             this.submission = submission;
         }
 

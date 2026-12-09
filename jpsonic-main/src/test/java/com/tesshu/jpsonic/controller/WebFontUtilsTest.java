@@ -26,6 +26,7 @@ import java.util.concurrent.ExecutionException;
 
 import com.tesshu.jpsonic.controller.form.PersonalSettingsCommand;
 import com.tesshu.jpsonic.domain.system.FontScheme;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.persistence.core.entity.UserSettings;
 import com.tesshu.jpsonic.persistence.core.repository.UserDao;
 import com.tesshu.jpsonic.service.MusicFolderService;
@@ -51,7 +52,8 @@ class WebFontUtilsTest {
 
     @BeforeEach
     void setup() {
-        userService = new UserService(mock(UserDao.class), mock(MusicFolderService.class));
+        userService = new UserService(mock(UserDao.class), mock(MusicFolderService.class),
+                DatabaseTimeTestUtils.createDatabaseTime());
     }
 
     @Order(1)

@@ -19,11 +19,10 @@
 
 package com.tesshu.jpsonic.service;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
-
 import java.util.Date;
 import java.util.Properties;
 
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.persistence.core.entity.User;
@@ -48,11 +47,14 @@ public class RecoverService {
 
     private final SettingsFacade settingsFacade;
     private final UserService userService;
+    private final DatabaseTime databaseTime;
 
-    public RecoverService(SettingsFacade settingsFacade, UserService userService) {
+    public RecoverService(SettingsFacade settingsFacade, UserService userService,
+            DatabaseTime databaseTime) {
         super();
         this.settingsFacade = settingsFacade;
         this.userService = userService;
+        this.databaseTime = databaseTime;
     }
 
     public boolean validateCaptcha(String captchaResponseToken) {
@@ -119,7 +121,7 @@ public class RecoverService {
 
                                 """
                             .formatted(username));
-            message.setSentDate(Date.from(now()));
+            message.setSentDate(Date.from(databaseTime.now()));
 
             try (Transport trans = session.getTransport(prot)) {
                 if (props.get(SESSION_KEY_MAIL_PREF + prot + ".auth") != null && SESSION_VALUE_TRUE

@@ -21,8 +21,6 @@
 
 package com.tesshu.jpsonic.controller;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -32,6 +30,7 @@ import com.tesshu.jpsonic.controller.form.UserSettingsCommand;
 import com.tesshu.jpsonic.controller.validator.UserSettingsValidator;
 import com.tesshu.jpsonic.domain.language.StringUtil;
 import com.tesshu.jpsonic.domain.model.TranscodingDefinition.BitRateLimit;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
@@ -78,11 +77,12 @@ public class UserSettingsController {
     private final TranscodingService transcodingService;
     private final ShareService shareService;
     private final PlayerService playerService;
+    private final DatabaseTime databaseTime;
 
     public UserSettingsController(SettingsFacade settingsFacade,
             MusicFolderService musicFolderService, UserService userService,
             TranscodingService transcodingService, ShareService shareService,
-            PlayerService playerService) {
+            PlayerService playerService, DatabaseTime databaseTime) {
         super();
         this.settingsFacade = settingsFacade;
         this.musicFolderService = musicFolderService;
@@ -90,6 +90,7 @@ public class UserSettingsController {
         this.transcodingService = transcodingService;
         this.shareService = shareService;
         this.playerService = playerService;
+        this.databaseTime = databaseTime;
     }
 
     @InitBinder
@@ -271,7 +272,7 @@ public class UserSettingsController {
             }
         }
         userSettings.setNowPlayingAllowed(command.isNowPlayingAllowed());
-        userSettings.setChanged(now());
+        userSettings.setChanged(databaseTime.now());
         userService.updateUserSettings(userSettings);
 
         List<Integer> allowedMusicFolderIds = PlayerUtils

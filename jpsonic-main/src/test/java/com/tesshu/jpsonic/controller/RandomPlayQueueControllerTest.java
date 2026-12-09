@@ -29,6 +29,7 @@ import static org.mockito.Mockito.when;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.persistence.api.entity.PlayQueue;
 import com.tesshu.jpsonic.persistence.api.entity.Player;
 import com.tesshu.jpsonic.service.MediaFileService;
@@ -60,7 +61,8 @@ class RandomPlayQueueControllerTest {
         player.setPlayQueue(new PlayQueue());
         when(playerService.getPlayer(any(), any())).thenReturn(player);
         controller = new RandomPlayQueueController(mock(MusicFolderService.class),
-                mock(UserService.class), playerService, mock(MediaFileService.class));
+                mock(UserService.class), playerService, mock(MediaFileService.class),
+                DatabaseTimeTestUtils.createDatabaseTime());
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 

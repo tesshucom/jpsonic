@@ -21,8 +21,6 @@
 
 package com.tesshu.jpsonic.service;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
-
 import java.math.BigInteger;
 import java.security.SecureRandom;
 import java.time.Instant;
@@ -35,6 +33,7 @@ import com.auth0.jwt.exceptions.JWTVerificationException;
 import com.auth0.jwt.exceptions.SignatureVerificationException;
 import com.auth0.jwt.exceptions.TokenExpiredException;
 import com.auth0.jwt.interfaces.DecodedJWT;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SystemSKeys;
 import org.apache.commons.io.FilenameUtils;
@@ -57,9 +56,11 @@ public class JWTSecurityService {
     public static final int WITH_FILE_EXTENSION = 4;
 
     private final SettingsFacade settingsFacade;
+    private final DatabaseTime databaseTime;
 
-    public JWTSecurityService(SettingsFacade settingsFacade) {
+    public JWTSecurityService(SettingsFacade settingsFacade, DatabaseTime databaseTime) {
         this.settingsFacade = settingsFacade;
+        this.databaseTime = databaseTime;
     }
 
     public static String generateKey() {
@@ -91,7 +92,8 @@ public class JWTSecurityService {
     }
 
     public UriComponentsBuilder addJWTToken(UriComponentsBuilder builder) {
-        return addJWTToken(builder, now().plus(DEFAULT_DAYS_VALID_FOR, ChronoUnit.DAYS));
+        return addJWTToken(builder,
+                databaseTime.now().plus(DEFAULT_DAYS_VALID_FOR, ChronoUnit.DAYS));
     }
 
     public UriComponentsBuilder addJWTToken(UriComponentsBuilder builder, Instant expires) {

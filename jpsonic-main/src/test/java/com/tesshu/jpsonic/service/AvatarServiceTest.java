@@ -29,6 +29,7 @@ import java.io.InputStream;
 import java.util.concurrent.ExecutionException;
 
 import com.tesshu.jpsonic.domain.system.AvatarScheme;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.persistence.api.entity.Avatar;
 import com.tesshu.jpsonic.persistence.api.repository.AvatarDao;
 import com.tesshu.jpsonic.persistence.core.entity.UserSettings;
@@ -46,7 +47,7 @@ class AvatarServiceTest {
         Mockito
             .when(avatarDao.getCustomAvatar(Mockito.anyString()))
             .thenReturn(new Avatar(0, null, null, null, 0, 0, null));
-        avatarService = new AvatarService(avatarDao);
+        avatarService = new AvatarService(avatarDao, DatabaseTimeTestUtils.createDatabaseTime());
     }
 
     @Test

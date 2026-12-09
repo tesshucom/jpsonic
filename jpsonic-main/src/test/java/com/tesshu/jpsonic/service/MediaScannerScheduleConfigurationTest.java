@@ -37,6 +37,7 @@ import java.time.temporal.ChronoUnit;
 
 import ch.qos.logback.classic.Level;
 import com.tesshu.jpsonic.TestCaseUtils;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import org.junit.jupiter.api.AfterEach;
@@ -64,7 +65,7 @@ class MediaScannerScheduleConfigurationTest {
         when(settingsFacade.get(SKeys.musicFolder.scan.indexCreationHour)).thenReturn(0);
         mediaScannerService = mock(MediaScannerService.class);
         configuration = new MediaScannerScheduleConfiguration(mock(TaskScheduler.class),
-                settingsFacade, mediaScannerService);
+                settingsFacade, mediaScannerService, DatabaseTimeTestUtils.createDatabaseTime());
         now = LocalDateTime.now();
         TestCaseUtils.setLogLevel(MediaScannerScheduleConfiguration.class, Level.TRACE);
     }

@@ -21,8 +21,8 @@
 
 package com.tesshu.jpsonic.infrastructure.scanner;
 
+import static com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils.now;
 import static com.tesshu.jpsonic.service.ServiceMockUtils.mock;
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -52,6 +52,7 @@ import com.tesshu.jpsonic.domain.provider.resource.ScanLogProvider;
 import com.tesshu.jpsonic.feature.filesystem.LibraryAccessPolicy;
 import com.tesshu.jpsonic.infrastructure.comparator.JpsonicComparators;
 import com.tesshu.jpsonic.infrastructure.comparator.JpsonicComparators.OrderBy;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.infrastructure.filesystem.FileOperations;
 import com.tesshu.jpsonic.infrastructure.filesystem.ScanningExclusionPolicy;
 import com.tesshu.jpsonic.infrastructure.language.JapaneseReadingUtils;
@@ -220,7 +221,8 @@ class MediaScannerServiceImplTest {
             scanLogDao = mock(ScanLogDao.class);
             folderStatisticsResister = mock(FolderStatisticsResister.class);
 
-            scannerStateService = new ScannerStateServiceImpl(scanLogProvider);
+            scannerStateService = new ScannerStateServiceImpl(scanLogProvider,
+                    DatabaseTimeTestUtils.createDatabaseTime());
 
             JapaneseReadingUtils readingUtils = new JapaneseReadingUtils(settingsFacade);
             MetadataReadingProcessor readingProcessor = new MetadataReadingProcessor(settingsFacade,
@@ -229,7 +231,8 @@ class MediaScannerServiceImplTest {
                     scannerStateService, mediaFileService, albumDao, mock(MediaFileCache.class),
                     mock(MusicParser.class), mock(VideoParser.class), settingsFacade,
                     mock(LibraryAccessPolicy.class), new ScanningExclusionPolicy(settingsFacade),
-                    readingProcessor, mock(Indexer.class), mock(MusicIndexProviderImpl.class));
+                    readingProcessor, mock(Indexer.class), mock(MusicIndexProviderImpl.class),
+                    DatabaseTimeTestUtils.createDatabaseTime());
 
             final MusicFolderServiceImpl musicFolderService = mock(MusicFolderServiceImpl.class);
             final PlaylistService playlistService = mock(PlaylistService.class);
@@ -778,7 +781,8 @@ class MediaScannerServiceImplTest {
                     mock(MediaFileCache.class), mock(MusicParser.class), mock(VideoParser.class),
                     settingsFacade, mock(LibraryAccessPolicy.class),
                     new ScanningExclusionPolicy(settingsFacade), readingProcessor,
-                    mock(Indexer.class), mock(MusicIndexProviderImpl.class));
+                    mock(Indexer.class), mock(MusicIndexProviderImpl.class),
+                    DatabaseTimeTestUtils.createDatabaseTime());
             musicFolderService = mock(MusicFolderServiceImpl.class);
             comparators = mock(JpsonicComparators.class);
             final ScanLogDao scanLogDao = mock(ScanLogDao.class);
@@ -1033,7 +1037,8 @@ class MediaScannerServiceImplTest {
                     mock(MediaFileCache.class), mock(MusicParser.class), mock(VideoParser.class),
                     settingsFacade, mock(LibraryAccessPolicy.class),
                     new ScanningExclusionPolicy(settingsFacade), readingProcessor,
-                    mock(Indexer.class), mock(MusicIndexProviderImpl.class));
+                    mock(Indexer.class), mock(MusicIndexProviderImpl.class),
+                    DatabaseTimeTestUtils.createDatabaseTime());
             final MusicFolderServiceImpl musicFolderService = mock(MusicFolderServiceImpl.class);
             final JpsonicComparators comparators = mock(JpsonicComparators.class);
             final ScanLogDao scanLogDao = mock(ScanLogDao.class);

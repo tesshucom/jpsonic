@@ -19,8 +19,8 @@
 
 package com.tesshu.jpsonic.controller;
 
+import static com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils.now;
 import static com.tesshu.jpsonic.service.ServiceMockUtils.mock;
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -36,6 +36,7 @@ import java.util.stream.Collectors;
 import com.tesshu.jpsonic.MusicFolderTestDataUtils;
 import com.tesshu.jpsonic.controller.form.MusicFolderSettingsCommand;
 import com.tesshu.jpsonic.controller.form.MusicFolderSettingsCommand.MusicFolderInfo;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.infrastructure.scanner.MusicFolderServiceImpl;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
@@ -89,7 +90,7 @@ class MusicFolderSettingsControllerTest {
         mediaScannerService = mock(MediaScannerService.class);
         controller = new MusicFolderSettingsController(settingsFacade, musicFolderService,
                 mock(UserService.class), mediaScannerService, mock(ShareService.class),
-                mock(OutlineHelpSelector.class));
+                mock(OutlineHelpSelector.class), DatabaseTimeTestUtils.createDatabaseTime());
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 

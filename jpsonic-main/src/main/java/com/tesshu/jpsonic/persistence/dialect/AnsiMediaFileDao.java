@@ -59,9 +59,9 @@ public class AnsiMediaFileDao implements DialectMediaFileDao {
      */
     @Deprecated(since = "115.3.0")
     private static final Instant FAR_FUTURE = ZonedDateTime
-            .of(9999, 12, 31, 0, 0, 0, 0, ZoneOffset.UTC)
-            .toInstant()
-            .truncatedTo(ChronoUnit.MILLIS);
+        .of(9999, 12, 31, 0, 0, 0, 0, ZoneOffset.UTC)
+        .toInstant()
+        .truncatedTo(ChronoUnit.MILLIS);
 
     private static final String QUERY_COLUMNS = DaoUtils.getQueryColumns(MediaFile.class);
 

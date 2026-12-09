@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.stream.Collectors;
 
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.repository.MusicFolderDao;
 import org.junit.jupiter.api.BeforeEach;
@@ -324,7 +325,7 @@ class MusicFolderServiceTest {
 
     @Test
     void testCreateMusicFolder() {
-        musicFolderService.createMusicFolder(PlayerUtils.now(), null);
+        musicFolderService.createMusicFolder(DatabaseTimeTestUtils.now(), null);
         Mockito
             .verify(musicFolderDao, Mockito.times(1))
             .createMusicFolder(Mockito.nullable(MusicFolder.class));
@@ -332,7 +333,7 @@ class MusicFolderServiceTest {
 
     @Test
     void testDeleteMusicFolder() {
-        musicFolderService.deleteMusicFolder(PlayerUtils.now(), -1);
+        musicFolderService.deleteMusicFolder(DatabaseTimeTestUtils.now(), -1);
         Mockito
             .verify(musicFolderDao, Mockito.times(1))
             .deleteMusicFolder(Mockito.nullable(Integer.class));
@@ -340,7 +341,7 @@ class MusicFolderServiceTest {
 
     @Test
     void testUpdateMusicFolder() {
-        musicFolderService.updateMusicFolder(PlayerUtils.now(), null);
+        musicFolderService.updateMusicFolder(DatabaseTimeTestUtils.now(), null);
         Mockito
             .verify(musicFolderDao, Mockito.times(1))
             .updateMusicFolder(Mockito.nullable(MusicFolder.class));

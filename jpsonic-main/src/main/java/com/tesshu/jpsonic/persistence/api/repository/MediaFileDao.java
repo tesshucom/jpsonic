@@ -23,7 +23,6 @@ package com.tesshu.jpsonic.persistence.api.repository;
 
 import static com.tesshu.jpsonic.persistence.base.DaoUtils.prefix;
 import static com.tesshu.jpsonic.persistence.base.DaoUtils.questionMarks;
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 
 import java.nio.file.Path;
 import java.time.Instant;
@@ -41,6 +40,7 @@ import java.util.stream.Stream;
 
 import com.tesshu.jpsonic.domain.model.Genre;
 import com.tesshu.jpsonic.infrastructure.collection.util.LegacyMap;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.persistence.api.entity.Album;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile.MediaType;
@@ -81,9 +81,9 @@ public class MediaFileDao {
      */
     @Deprecated(since = "115.3.0")
     private static final Instant FAR_FUTURE = ZonedDateTime
-            .of(9999, 12, 31, 0, 0, 0, 0, ZoneOffset.UTC)
-            .toInstant()
-            .truncatedTo(ChronoUnit.MILLIS);
+        .of(9999, 12, 31, 0, 0, 0, 0, ZoneOffset.UTC)
+        .toInstant()
+        .truncatedTo(ChronoUnit.MILLIS);
 
     public static final int VERSION = 15;
 
@@ -96,14 +96,17 @@ public class MediaFileDao {
             rs.getInt(2), rs.getInt(3));
 
     private final DialectMediaFileDao dialect;
+    private final DatabaseTime databaseTime;
 
     public enum ChildOrder {
         BY_ALPHA, BY_YEAR, BY_TRACK
     }
 
-    public MediaFileDao(TemplateWrapper templateWrapper, DialectMediaFileDao dialect) {
+    public MediaFileDao(TemplateWrapper templateWrapper, DialectMediaFileDao dialect,
+            DatabaseTime databaseTime) {
         template = templateWrapper;
         this.dialect = dialect;
+        this.databaseTime = databaseTime;
     }
 
     public @Nullable MediaFile getMediaFile(String path) {
@@ -783,7 +786,7 @@ public class MediaFileDao {
         template.update("""
                 insert into starred_media_file(media_file_id, username, created)
                 values (?,?,?)
-                """, id, username, now());
+                """, id, username, databaseTime.now());
     }
 
     public void unstarMediaFile(int id, String username) {

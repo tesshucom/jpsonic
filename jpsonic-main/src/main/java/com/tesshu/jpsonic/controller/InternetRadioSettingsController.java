@@ -21,14 +21,13 @@
 
 package com.tesshu.jpsonic.controller;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
-
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 import com.tesshu.jpsonic.infrastructure.collection.util.LegacyMap;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.persistence.api.entity.InternetRadio;
@@ -57,12 +56,14 @@ public class InternetRadioSettingsController {
 
     private final SettingsFacade settingsFacade;
     private final InternetRadioService internetRadioService;
+    private final DatabaseTime databaseTime;
 
     public InternetRadioSettingsController(SettingsFacade settingsFacade,
-            InternetRadioService internetRadioService) {
+            InternetRadioService internetRadioService, DatabaseTime databaseTime) {
         super();
         this.settingsFacade = settingsFacade;
         this.internetRadioService = internetRadioService;
+        this.databaseTime = databaseTime;
     }
 
     @GetMapping
@@ -90,7 +91,7 @@ public class InternetRadioSettingsController {
 
     private String handleParameters(HttpServletRequest request) {
         List<InternetRadio> radios = internetRadioService.getAllInternetRadios(true);
-        Instant current = now();
+        Instant current = databaseTime.now();
         for (InternetRadio radio : radios) {
             String msg = updateOrDeleteInternetRadio(request, radio, current);
             if (msg != null) {
@@ -114,8 +115,8 @@ public class InternetRadioSettingsController {
                 return "internetradiosettings.nourl";
             }
             internetRadioService
-                .createInternetRadio(
-                        new InternetRadio(name, streamUrl, homepageUrl, enabled, now()));
+                .createInternetRadio(new InternetRadio(name, streamUrl, homepageUrl, enabled,
+                        databaseTime.now()));
         }
 
         return null;

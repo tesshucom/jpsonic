@@ -21,7 +21,6 @@
 
 package com.tesshu.jpsonic.service;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 import static org.springframework.web.bind.ServletRequestUtils.getIntParameter;
 
 import java.time.Instant;
@@ -34,6 +33,7 @@ import java.util.stream.Collectors;
 import com.tesshu.jpsonic.controller.Attributes;
 import com.tesshu.jpsonic.feature.auth.jwt.JWTAuthenticationToken;
 import com.tesshu.jpsonic.infrastructure.concurrent.ReadWriteLockSupport;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.persistence.api.entity.Player;
 import com.tesshu.jpsonic.persistence.api.entity.Transcoding;
 import com.tesshu.jpsonic.persistence.api.repository.PlayerDao;
@@ -76,16 +76,18 @@ public class PlayerService implements ReadWriteLockSupport {
     private final StatusService statusService;
     private final UserService userService;
     private final TranscodingService transcodingService;
+    private final DatabaseTime databaseTime;
 
     private final ReentrantReadWriteLock playerLock = new ReentrantReadWriteLock();
 
     public PlayerService(PlayerDao playerDao, StatusService statusService, UserService userService,
-            TranscodingService transcodingService) {
+            TranscodingService transcodingService, DatabaseTime databaseTime) {
         super();
         this.playerDao = playerDao;
         this.statusService = statusService;
         this.userService = userService;
         this.transcodingService = transcodingService;
+        this.databaseTime = databaseTime;
     }
 
     @PostConstruct
@@ -239,7 +241,7 @@ public class PlayerService implements ReadWriteLockSupport {
         String userAgent = request.getHeader("user-agent");
         if (isStreamRequest) {
             player.setType(userAgent);
-            player.setLastSeen(now());
+            player.setLastSeen(databaseTime.now());
             isToBeUpdate = true;
         }
         return isToBeUpdate;
@@ -469,7 +471,7 @@ public class PlayerService implements ReadWriteLockSupport {
     public Player getGuestPlayer(HttpServletRequest request) {
 
         User user = userService.getGuestUser();
-        Instant now = now();
+        Instant now = databaseTime.now();
 
         // Look for existing player.
         List<Player> players = getPlayersForUserAndClientId(user.getUsername(), null);
@@ -498,7 +500,7 @@ public class PlayerService implements ReadWriteLockSupport {
             player.setIpAddress(request.getRemoteAddr());
         }
         player.setUsername(user.getUsername());
-        player.setLastSeen(now());
+        player.setLastSeen(databaseTime.now());
         createPlayer(player, false);
         return player;
     }
@@ -512,11 +514,11 @@ public class PlayerService implements ReadWriteLockSupport {
                 Player p = new Player();
                 p.setUsername(User.USERNAME_GUEST);
                 p.setClientId(UPNP_PLAYER_ID);
-                p.setLastSeen(now());
+                p.setLastSeen(databaseTime.now());
                 createPlayer(p, false);
                 return p;
             });
-        Instant now = now();
+        Instant now = databaseTime.now();
         if (player.getLastSeen().plus(1, ChronoUnit.DAYS).isBefore(now)) {
             player.setLastSeen(now);
             updatePlayer(player);

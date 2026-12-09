@@ -19,8 +19,7 @@
 
 package com.tesshu.jpsonic.controller;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
-
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.persistence.core.entity.UserSettings;
 import com.tesshu.jpsonic.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -31,10 +30,12 @@ import org.springframework.web.bind.ServletRequestUtils;
 public class OutlineHelpSelector {
 
     private final UserService userService;
+    private final DatabaseTime databaseTime;
 
-    public OutlineHelpSelector(UserService userService) {
+    public OutlineHelpSelector(UserService userService, DatabaseTime databaseTime) {
         super();
         this.userService = userService;
+        this.databaseTime = databaseTime;
     }
 
     public boolean isShowOutlineHelp(HttpServletRequest request, String username) {
@@ -44,7 +45,7 @@ public class OutlineHelpSelector {
                     userSettings.isShowOutlineHelp());
         if (showOutlineHelp != userSettings.isShowOutlineHelp()) {
             userSettings.setShowOutlineHelp(showOutlineHelp);
-            userSettings.setChanged(now());
+            userSettings.setChanged(databaseTime.now());
             userService.updateUserSettings(userSettings);
         }
         return showOutlineHelp;

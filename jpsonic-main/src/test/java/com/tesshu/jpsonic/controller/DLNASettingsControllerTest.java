@@ -48,6 +48,7 @@ import com.tesshu.jpsonic.feature.crypt.upnp.KeyRotationType;
 import com.tesshu.jpsonic.feature.crypt.upnp.UpnpKeyManager;
 import com.tesshu.jpsonic.feature.upnp.UPnPSKeys;
 import com.tesshu.jpsonic.feature.upnp.UPnPService;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.infrastructure.locale.ServerLocaleManager;
 import com.tesshu.jpsonic.infrastructure.menu.MenuItemData;
 import com.tesshu.jpsonic.infrastructure.menu.MenuItemManager;
@@ -115,7 +116,7 @@ class DLNASettingsControllerTest {
         controller = new DLNASettingsController(settingsFacade, musicFolderService,
                 mock(UserService.class), playerService, mock(TranscodingService.class), upnpService,
                 mock(ShareService.class), mock(MenuItemManager.class), upnpKeyManager,
-                mock(OutlineHelpSelector.class));
+                mock(OutlineHelpSelector.class), DatabaseTimeTestUtils.createDatabaseTime());
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
@@ -201,7 +202,8 @@ class DLNASettingsControllerTest {
             controller = new DLNASettingsController(settingsFacade, musicFolderService,
                     mock(UserService.class), mock(PlayerService.class),
                     mock(TranscodingService.class), upnpService, mock(ShareService.class),
-                    mock(MenuItemManager.class), upnpKeyManager, mock(OutlineHelpSelector.class));
+                    mock(MenuItemManager.class), upnpKeyManager, mock(OutlineHelpSelector.class),
+                    DatabaseTimeTestUtils.createDatabaseTime());
             mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
             Model model = new ExtendedModelMap();
             controller
@@ -228,7 +230,8 @@ class DLNASettingsControllerTest {
             controller = new DLNASettingsController(settingsFacade, musicFolderService,
                     mock(UserService.class), mock(PlayerService.class),
                     mock(TranscodingService.class), upnpService, mock(ShareService.class),
-                    menuItemManager, upnpKeyManager, mock(OutlineHelpSelector.class));
+                    menuItemManager, upnpKeyManager, mock(OutlineHelpSelector.class),
+                    DatabaseTimeTestUtils.createDatabaseTime());
             mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
 
             // Create dummy data
@@ -303,7 +306,7 @@ class DLNASettingsControllerTest {
                     mock(UserService.class), mock(PlayerService.class),
                     mock(TranscodingService.class), mock(UPnPService.class),
                     mock(ShareService.class), mock(MenuItemManager.class), upnpKeyManager,
-                    mock(OutlineHelpSelector.class));
+                    mock(OutlineHelpSelector.class), DatabaseTimeTestUtils.createDatabaseTime());
             command = new DLNASettingsCommand();
             command.setTopMenuItems(Collections.emptyList());
             command.setSubMenuItems(Collections.emptyList());
@@ -464,7 +467,8 @@ class DLNASettingsControllerTest {
             controller = new DLNASettingsController(settingsFacade, musicFolderService,
                     mock(UserService.class), mock(PlayerService.class),
                     mock(TranscodingService.class), upnpService, mock(ShareService.class),
-                    menuItemManager, upnpKeyManager, mock(OutlineHelpSelector.class));
+                    menuItemManager, upnpKeyManager, mock(OutlineHelpSelector.class),
+                    DatabaseTimeTestUtils.createDatabaseTime());
             mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
 
             DLNASettingsCommand command = new DLNASettingsCommand();
@@ -497,7 +501,8 @@ class DLNASettingsControllerTest {
             controller = new DLNASettingsController(settingsFacade, musicFolderService,
                     mock(UserService.class), mock(PlayerService.class),
                     mock(TranscodingService.class), upnpService, mock(ShareService.class),
-                    menuItemManager, upnpKeyManager, mock(OutlineHelpSelector.class));
+                    menuItemManager, upnpKeyManager, mock(OutlineHelpSelector.class),
+                    DatabaseTimeTestUtils.createDatabaseTime());
             mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
 
             List<MenuItemWithDefaultName> subMenuItems = new ArrayList<>();
@@ -549,7 +554,8 @@ class DLNASettingsControllerTest {
             controller = new DLNASettingsController(settingsFacade, musicFolderService,
                     mock(UserService.class), mock(PlayerService.class),
                     mock(TranscodingService.class), upnpService, mock(ShareService.class),
-                    menuItemManager, upnpKeyManager, mock(OutlineHelpSelector.class));
+                    menuItemManager, upnpKeyManager, mock(OutlineHelpSelector.class),
+                    DatabaseTimeTestUtils.createDatabaseTime());
             mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
 
             // Create dummy data
@@ -614,7 +620,8 @@ class DLNASettingsControllerTest {
             controller = new DLNASettingsController(settingsFacade, musicFolderService,
                     mock(UserService.class), mock(PlayerService.class),
                     mock(TranscodingService.class), upnpService, mock(ShareService.class),
-                    menuItemManager, upnpKeyManager, mock(OutlineHelpSelector.class));
+                    menuItemManager, upnpKeyManager, mock(OutlineHelpSelector.class),
+                    DatabaseTimeTestUtils.createDatabaseTime());
             mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
 
             // Create dummy data

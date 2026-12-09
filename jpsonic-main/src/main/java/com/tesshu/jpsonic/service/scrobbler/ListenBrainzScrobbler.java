@@ -21,8 +21,6 @@
 
 package com.tesshu.jpsonic.service.scrobbler;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
-
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -33,9 +31,11 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Supplier;
 
 import com.tesshu.jpsonic.infrastructure.collection.util.LegacyMap;
 import com.tesshu.jpsonic.infrastructure.concurrent.ConcurrentUtils;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import org.apache.hc.client5.http.ClientProtocolException;
 import org.apache.hc.client5.http.HttpResponseException;
@@ -62,12 +62,14 @@ public class ListenBrainzScrobbler {
     private final LinkedBlockingQueue<RegistrationData> queue;
     private final ReentrantLock registrationLock = new ReentrantLock();
     private final ObjectMapper objectMapper;
+    private final DatabaseTime databaseTime;
 
     private RegistrationTask task;
 
-    public ListenBrainzScrobbler(ObjectMapper objectMapper) {
+    public ListenBrainzScrobbler(ObjectMapper objectMapper, DatabaseTime databaseTime) {
         queue = new LinkedBlockingQueue<>();
         this.objectMapper = objectMapper;
+        this.databaseTime = databaseTime;
     }
 
     /**
@@ -97,7 +99,7 @@ public class ListenBrainzScrobbler {
             }
 
             RegistrationData registrationData = new RegistrationData(mediaFile, token, submission,
-                    time);
+                    time, databaseTime::now);
             try {
                 queue.put(registrationData);
             } catch (InterruptedException e) {
@@ -308,7 +310,8 @@ public class ListenBrainzScrobbler {
         private final Instant time;
         boolean submission;
 
-        RegistrationData(MediaFile mediaFile, String token, boolean submission, Instant time) {
+        RegistrationData(MediaFile mediaFile, String token, boolean submission, Instant time,
+                Supplier<Instant> nowSupplier) {
             super();
             this.token = token;
             this.artist = mediaFile.getArtist();
@@ -319,7 +322,7 @@ public class ListenBrainzScrobbler {
             this.trackNumber = mediaFile.getTrackNumber();
             // reg.duration = mediaFile.getDurationSeconds() == null ? 0 :
             // mediaFile.getDurationSeconds();
-            this.time = time == null ? now() : time;
+            this.time = time == null ? nowSupplier.get() : time;
             this.submission = submission;
         }
 

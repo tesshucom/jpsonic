@@ -141,10 +141,6 @@ final class ScanConstants {
      */
     static final int REPEAT_WAIT_MILLISECONDS = 50;
 
-    private ScanConstants() {
-        throw new AssertionError("ScanConstants should not be instantiated.");
-    }
-
     // ------------------------------------------------------------------------------------
     // Time Boundary and Precision
     // ------------------------------------------------------------------------------------
@@ -165,4 +161,8 @@ final class ScanConstants {
         .of(9999, 12, 31, 0, 0, 0, 0, ZoneOffset.UTC)
         .toInstant()
         .truncatedTo(ChronoUnit.MILLIS);
+
+    private ScanConstants() {
+        throw new AssertionError("ScanConstants should not be instantiated.");
+    }
 }

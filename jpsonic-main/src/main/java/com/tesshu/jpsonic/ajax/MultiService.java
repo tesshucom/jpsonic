@@ -21,14 +21,13 @@
 
 package com.tesshu.jpsonic.ajax;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
 import com.tesshu.jpsonic.feature.i18n.AirsonicLocaleResolver;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.persistence.api.entity.ArtistBio;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
@@ -57,10 +56,12 @@ public class MultiService {
     private final LastFmService lastFmService;
     private final AirsonicLocaleResolver airsonicLocaleResolver;
     private final AjaxHelper ajaxHelper;
+    private final DatabaseTime databaseTime;
 
     public MultiService(MusicFolderService musicFolderService, UserService userService,
             MediaFileService mediaFileService, LastFmService lastFmService,
-            AirsonicLocaleResolver airsonicLocaleResolver, AjaxHelper ajaxHelper) {
+            AirsonicLocaleResolver airsonicLocaleResolver, AjaxHelper ajaxHelper,
+            DatabaseTime databaseTime) {
         super();
         this.musicFolderService = musicFolderService;
         this.userService = userService;
@@ -68,6 +69,7 @@ public class MultiService {
         this.lastFmService = lastFmService;
         this.airsonicLocaleResolver = airsonicLocaleResolver;
         this.ajaxHelper = ajaxHelper;
+        this.databaseTime = databaseTime;
     }
 
     public ArtistInfo getArtistInfo(int mediaFileId, int maxSimilarArtists, int maxTopSongs) {
@@ -125,7 +127,7 @@ public class MultiService {
         String username = userService.getCurrentUsername(request);
         UserSettings userSettings = userService.getUserSettings(username);
         userSettings.setCloseDrawer(b);
-        userSettings.setChanged(now());
+        userSettings.setChanged(databaseTime.now());
         userService.updateUserSettings(userSettings);
     }
 }

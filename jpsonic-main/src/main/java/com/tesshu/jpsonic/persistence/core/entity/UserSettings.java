@@ -21,8 +21,6 @@
 
 package com.tesshu.jpsonic.persistence.core.entity;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
-
 import java.time.Instant;
 import java.util.Locale;
 
@@ -62,7 +60,13 @@ public class UserSettings {
     private boolean nowPlayingAllowed;
     private AvatarScheme avatarScheme;
     private Integer systemAvatarId;
-    private Instant changed = now();
+
+    /*
+     * Required field. Must be initialized via
+     * UserService#createDefaultUserSettings.
+     */
+    private Instant changed;
+
     private int paginationSize;
 
     private boolean closeDrawer;

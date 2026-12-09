@@ -21,16 +21,19 @@
 
 package com.tesshu.jpsonic.service;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
+import static com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils.now;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 
 import com.tesshu.jpsonic.infrastructure.core.NeedsHome;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.persistence.api.entity.Player;
 import com.tesshu.jpsonic.service.StatusService.PlayStatus;
 import com.tesshu.jpsonic.service.StatusService.TransferStatus;
@@ -38,8 +41,6 @@ import org.junit.Ignore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.DisabledOnOs;
-import org.junit.jupiter.api.condition.OS;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
@@ -139,28 +140,31 @@ class StatusServiceTest {
         @Test
         void testIsExpired() {
             PlayStatus withinBoundaries = new PlayStatus(null, null,
-                    now().minus(5, ChronoUnit.HOURS).minus(59, ChronoUnit.MINUTES));
+                    now().minus(5, ChronoUnit.HOURS).minus(59, ChronoUnit.MINUTES),
+                    DatabaseTimeTestUtils::now);
             assertTrue(withinBoundaries.isExpired());
 
             PlayStatus outOfBoundaries = new PlayStatus(null, null,
-                    now().minus(6, ChronoUnit.HOURS));
+                    now().minus(6, ChronoUnit.HOURS), DatabaseTimeTestUtils::now);
             assertFalse(outOfBoundaries.isExpired());
         }
 
-        /*
-         * this class cannot be fully tested due to the design. However, rigor is not
-         * required and is not a big deal in most cases. Ubuntu may calculate slightly
-         * shorter in some cases
-         */
-        @DisabledOnOs(OS.LINUX)
         @Test
         void testGetMinutesAgo() {
+            Instant now = now();
+            DatabaseTime databaseTime = DatabaseTimeTestUtils.fixed(now);
+
             assertEquals(5L,
-                    new PlayStatus(null, null, now().plus(5, ChronoUnit.MINUTES)).getMinutesAgo());
+                    new PlayStatus(null, null, now.plus(5, ChronoUnit.MINUTES), databaseTime::now)
+                        .getMinutesAgo());
+
             assertEquals(60L,
-                    new PlayStatus(null, null, now().plus(1, ChronoUnit.HOURS)).getMinutesAgo());
+                    new PlayStatus(null, null, now.plus(1, ChronoUnit.HOURS), databaseTime::now)
+                        .getMinutesAgo());
+
             assertEquals(1440L,
-                    new PlayStatus(null, null, now().plus(1, ChronoUnit.DAYS)).getMinutesAgo());
+                    new PlayStatus(null, null, now.plus(1, ChronoUnit.DAYS), databaseTime::now)
+                        .getMinutesAgo());
         }
     }
 }

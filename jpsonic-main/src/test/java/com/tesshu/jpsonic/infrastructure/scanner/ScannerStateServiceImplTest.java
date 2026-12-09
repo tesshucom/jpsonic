@@ -30,6 +30,7 @@ import java.lang.annotation.Documented;
 import java.util.concurrent.ExecutionException;
 
 import com.tesshu.jpsonic.domain.provider.resource.ScanLogProvider;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -45,7 +46,8 @@ class ScannerStateServiceImplTest {
     @BeforeEach
     void setup() {
         scanLogProvider = mock(ScanLogProvider.class);
-        scannerStateService = new ScannerStateServiceImpl(scanLogProvider);
+        scannerStateService = new ScannerStateServiceImpl(scanLogProvider,
+                DatabaseTimeTestUtils.createDatabaseTime());
     }
 
     @Test

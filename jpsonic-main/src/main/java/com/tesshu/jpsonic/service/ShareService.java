@@ -21,13 +21,13 @@
 
 package com.tesshu.jpsonic.service;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
-
+import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.entity.Share;
@@ -56,14 +56,17 @@ public class ShareService {
     private final UserService userService;
     private final MediaFileService mediaFileService;
     private final JWTSecurityService jwtSecurityService;
+    private final DatabaseTime databaseTime;
 
     public ShareService(ShareDao shareDao, UserService userService,
-            MediaFileService mediaFileService, JWTSecurityService jwtSecurityService) {
+            MediaFileService mediaFileService, JWTSecurityService jwtSecurityService,
+            DatabaseTime databaseTime) {
         super();
         this.shareDao = shareDao;
         this.userService = userService;
         this.mediaFileService = mediaFileService;
         this.jwtSecurityService = jwtSecurityService;
+        this.databaseTime = databaseTime;
     }
 
     public List<Share> getAllShares() {
@@ -112,11 +115,12 @@ public class ShareService {
             .get();
         String random = generator.generate(5);
 
+        Instant now = databaseTime.now();
         Share share = new Share();
         share.setName(random);
-        share.setCreated(now());
+        share.setCreated(now);
         share.setUsername(userService.getCurrentUsername(request));
-        share.setExpires(now().plus(365, ChronoUnit.DAYS));
+        share.setExpires(now.plus(365, ChronoUnit.DAYS));
         shareDao.createShare(share);
         for (MediaFile file : files) {
             shareDao.createSharedFiles(share.getId(), file.getPathString());

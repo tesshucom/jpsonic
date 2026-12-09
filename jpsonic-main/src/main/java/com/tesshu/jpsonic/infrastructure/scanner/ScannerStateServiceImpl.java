@@ -20,7 +20,6 @@
 package com.tesshu.jpsonic.infrastructure.scanner;
 
 import static com.tesshu.jpsonic.infrastructure.scanner.ScanConstants.FAR_PAST;
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 
 import java.time.Instant;
 import java.util.concurrent.TimeUnit;
@@ -32,6 +31,7 @@ import com.tesshu.jpsonic.ThreadSafe;
 import com.tesshu.jpsonic.domain.model.ScanEvent;
 import com.tesshu.jpsonic.domain.provider.resource.ScanLogProvider;
 import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
@@ -82,24 +82,20 @@ import org.springframework.stereotype.Service;
 public class ScannerStateServiceImpl implements ScannerStateProvider {
 
     private final ScanLogProvider scanLogProvider;
-
     private final LongAdder scanCount = new LongAdder();
-
     private final ReentrantLock scanningLock = new ReentrantLock();
-
     private final AtomicBoolean ready = new AtomicBoolean(false);
-
     private final AtomicBoolean destroy = new AtomicBoolean();
-
     private final AtomicBoolean cleansing = new AtomicBoolean(true);
+    private final DatabaseTime databaseTime;
 
     private Instant scanDate = FAR_PAST;
-
     private ScanEvent.Type lastEvent = ScanEvent.Type.UNKNOWN;
 
-    public ScannerStateServiceImpl(ScanLogProvider scanLogProvider) {
+    public ScannerStateServiceImpl(ScanLogProvider scanLogProvider, DatabaseTime databaseTime) {
         super();
         this.scanLogProvider = scanLogProvider;
+        this.databaseTime = databaseTime;
     }
 
     /**
@@ -154,7 +150,7 @@ public class ScannerStateServiceImpl implements ScannerStateProvider {
             acquired = false;
         }
         if (acquired) {
-            scanDate = now();
+            scanDate = databaseTime.now();
             scanCount.reset();
             lastEvent = ScanEvent.Type.UNKNOWN;
         }

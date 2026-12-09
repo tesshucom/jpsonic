@@ -47,6 +47,7 @@ import java.util.concurrent.ExecutionException;
 import com.tesshu.jpsonic.domain.system.PodcastStatus;
 import com.tesshu.jpsonic.infrastructure.comparator.JpsonicComparators;
 import com.tesshu.jpsonic.infrastructure.comparator.JpsonicComparators.OrderBy;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.infrastructure.scanner.MediaSearchProvider;
 import com.tesshu.jpsonic.persistence.api.entity.InternetRadio;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
@@ -136,7 +137,8 @@ class PlayQueueServiceTest {
         playQueueService = new PlayQueueService(mock(MusicFolderService.class), userService,
                 playerService, comparators, mediaFileService, lastFmService, mediaSearchProvider,
                 ratingService, podcastService, playlistService, mediaFileDao, playQueueDao,
-                internetRadioDao, mock(JWTSecurityService.class), internetRadioService, ajaxHelper);
+                internetRadioDao, mock(JWTSecurityService.class), internetRadioService, ajaxHelper,
+                DatabaseTimeTestUtils.createDatabaseTime());
     }
 
     @Test
@@ -243,7 +245,7 @@ class PlayQueueServiceTest {
         when(userService.getCurrentUsername(any(HttpServletRequest.class)))
             .thenReturn(ServiceMockUtils.ADMIN_NAME);
         SavedPlayQueue savedPlayQueue = new SavedPlayQueue(0, ServiceMockUtils.ADMIN_NAME,
-                List.of(file.getId()), null, null, PlayerUtils.now(), "");
+                List.of(file.getId()), null, null, DatabaseTimeTestUtils.now(), "");
         when(playQueueDao.getPlayQueue(ServiceMockUtils.ADMIN_NAME)).thenReturn(savedPlayQueue);
         playQueueService.loadPlayQueue();
 
@@ -251,13 +253,13 @@ class PlayQueueServiceTest {
         playQueueService.loadPlayQueue();
 
         savedPlayQueue = new SavedPlayQueue(0, ServiceMockUtils.ADMIN_NAME, List.of(file.getId()),
-                null, 0L, PlayerUtils.now(), "");
+                null, 0L, DatabaseTimeTestUtils.now(), "");
         when(playQueueDao.getPlayQueue(ServiceMockUtils.ADMIN_NAME)).thenReturn(savedPlayQueue);
         playQueueService.loadPlayQueue();
 
         int currentId = file.getId();
         savedPlayQueue = new SavedPlayQueue(0, ServiceMockUtils.ADMIN_NAME, List.of(file.getId()),
-                currentId, 0L, PlayerUtils.now(), "");
+                currentId, 0L, DatabaseTimeTestUtils.now(), "");
         when(playQueueDao.getPlayQueue(ServiceMockUtils.ADMIN_NAME)).thenReturn(savedPlayQueue);
 
         when(player.getPlayQueue().getFiles()).thenReturn(Collections.emptyList());
@@ -375,7 +377,7 @@ class PlayQueueServiceTest {
 
         clearInvocations(internetRadioDao);
         InternetRadio radio = new InternetRadio(0, "inabled", "http://inabled.com",
-                "http://inabled.com", false, PlayerUtils.now());
+                "http://inabled.com", false, DatabaseTimeTestUtils.now());
         when(internetRadioDao.getInternetRadioById(radio.getId())).thenReturn(radio);
         assertThatExceptionOfType(ExecutionException.class)
             .isThrownBy(() -> playQueueService.playInternetRadio(0, null))
@@ -385,7 +387,7 @@ class PlayQueueServiceTest {
 
         clearInvocations(internetRadioDao);
         radio = new InternetRadio(0, "enabled", "http://enabled.com", "http://enabled.com", true,
-                PlayerUtils.now());
+                DatabaseTimeTestUtils.now());
         when(internetRadioDao.getInternetRadioById(radio.getId())).thenReturn(radio);
         when(player.getPlayQueue().getInternetRadio()).thenReturn(radio);
         InternetRadioSource radioSource = new InternetRadioSource(
@@ -776,7 +778,7 @@ class PlayQueueServiceTest {
 
         // UnStar
         when(mediaFileDao.getMediaFileStarredDate(anyInt(), nullable(String.class)))
-            .thenReturn(PlayerUtils.now());
+            .thenReturn(DatabaseTimeTestUtils.now());
         playQueueService.toggleStar(index);
         verify(mediaFileDao, times(1)).unstarMediaFile(anyInt(), nullable(String.class));
     }

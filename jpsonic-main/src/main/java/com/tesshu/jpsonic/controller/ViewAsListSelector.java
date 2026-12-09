@@ -19,8 +19,7 @@
 
 package com.tesshu.jpsonic.controller;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
-
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.persistence.core.entity.UserSettings;
 import com.tesshu.jpsonic.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -31,10 +30,12 @@ import org.springframework.web.bind.ServletRequestUtils;
 public class ViewAsListSelector {
 
     private final UserService userService;
+    private final DatabaseTime databaseTime;
 
-    public ViewAsListSelector(UserService userService) {
+    public ViewAsListSelector(UserService userService, DatabaseTime databaseTime) {
         super();
         this.userService = userService;
+        this.databaseTime = databaseTime;
     }
 
     public boolean isViewAsList(HttpServletRequest request, String username) {
@@ -44,7 +45,7 @@ public class ViewAsListSelector {
                     userSettings.isViewAsList());
         if (viewAsList != userSettings.isViewAsList()) {
             userSettings.setViewAsList(viewAsList);
-            userSettings.setChanged(now());
+            userSettings.setChanged(databaseTime.now());
             userService.updateUserSettings(userSettings);
         }
         return viewAsList;

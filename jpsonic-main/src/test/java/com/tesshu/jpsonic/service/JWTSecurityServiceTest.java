@@ -21,7 +21,7 @@
 
 package com.tesshu.jpsonic.service;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
+import static com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils.now;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -44,6 +44,7 @@ import com.auth0.jwt.exceptions.InvalidClaimException;
 import com.auth0.jwt.exceptions.JWTDecodeException;
 import com.auth0.jwt.interfaces.Claim;
 import com.auth0.jwt.interfaces.DecodedJWT;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
 import com.tesshu.jpsonic.infrastructure.settings.SystemSKeys;
@@ -62,7 +63,8 @@ class JWTSecurityServiceTest {
     @BeforeEach
     void setup() {
         settingsFacade = SettingsFacadeBuilder.create().buildWithDefault();
-        jwtSecurityService = new JWTSecurityService(settingsFacade);
+        jwtSecurityService = new JWTSecurityService(settingsFacade,
+                DatabaseTimeTestUtils.createDatabaseTime());
     }
 
     @SuppressWarnings({ "PMD.UnitTestShouldIncludeAssert", "PMD.UnnecessaryVarargsArrayCreation" }) // false

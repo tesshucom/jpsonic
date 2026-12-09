@@ -21,8 +21,8 @@
 
 package com.tesshu.jpsonic.controller;
 
+import static com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils.now;
 import static com.tesshu.jpsonic.service.ServiceMockUtils.mock;
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -52,6 +52,7 @@ import com.tesshu.jpsonic.feature.stream.DownloadController;
 import com.tesshu.jpsonic.feature.stream.StreamController;
 import com.tesshu.jpsonic.feature.upnp.UPnPSKeys;
 import com.tesshu.jpsonic.infrastructure.core.NeedsTranscode;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.infrastructure.locale.ServerLocaleManager;
 import com.tesshu.jpsonic.infrastructure.scanner.HttpSearchCriteriaDirector;
 import com.tesshu.jpsonic.infrastructure.scanner.MediaSearchProvider;
@@ -195,7 +196,7 @@ class SubsonicRESTControllerTest {
                     audioScrobblerService, podcastService, ratingService, mediaSearchProvider,
                     genreMasterProvider, internetRadioService, mediaFileDao, artistDao, albumDao,
                     bookmarkService, playQueueDao, mediaScannerService, airsonicLocaleResolver,
-                    director);
+                    director, DatabaseTimeTestUtils.createDatabaseTime());
         }
 
         @Test

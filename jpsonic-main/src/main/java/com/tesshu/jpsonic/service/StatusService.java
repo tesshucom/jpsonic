@@ -21,7 +21,6 @@
 
 package com.tesshu.jpsonic.service;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 import static java.util.Collections.unmodifiableList;
 
 import java.io.Serializable;
@@ -37,7 +36,9 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Supplier;
 
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.persistence.api.entity.Player;
 import org.apache.commons.collections4.queue.CircularFifoQueue;
@@ -63,6 +64,8 @@ import org.springframework.stereotype.Service;
 public class StatusService {
 
     private final MediaFileService mediaFileService;
+    private final DatabaseTime databaseTime;
+
     private final transient List<TransferStatus> streamStatuses;
     private final transient List<TransferStatus> downloadStatuses;
     private final transient List<TransferStatus> uploadStatuses;
@@ -76,8 +79,9 @@ public class StatusService {
     private final ReentrantLock uploadLock = new ReentrantLock();
     private final ReentrantLock remotelock = new ReentrantLock();
 
-    public StatusService(MediaFileService mediaFileService) {
+    public StatusService(MediaFileService mediaFileService, DatabaseTime databaseTime) {
         this.mediaFileService = mediaFileService;
+        this.databaseTime = databaseTime;
         streamStatuses = new ArrayList<>();
         downloadStatuses = new ArrayList<>();
         uploadStatuses = new ArrayList<>();
@@ -255,7 +259,9 @@ public class StatusService {
                     Instant time = Instant
                         .ofEpochMilli(Instant.now().toEpochMilli()
                                 - streamStatus.getMillisSinceLastUpdate());
-                    result.put(player.getId(), new PlayStatus(mediaFile, player, time));
+                    result
+                        .put(player.getId(),
+                                new PlayStatus(mediaFile, player, time, databaseTime::now));
                 }
                 return unmodifiableList(new ArrayList<>(result.values()));
             } finally {
@@ -285,11 +291,14 @@ public class StatusService {
         private final MediaFile mediaFile;
         private final Player player;
         private final Instant time;
+        private final Supplier<Instant> nowSupplier;
 
-        public PlayStatus(MediaFile mediaFile, Player player, Instant time) {
+        public PlayStatus(MediaFile mediaFile, Player player, Instant time,
+                Supplier<Instant> nowSupplier) {
             this.mediaFile = mediaFile;
             this.player = player;
             this.time = time;
+            this.nowSupplier = nowSupplier;
         }
 
         public MediaFile getMediaFile() {
@@ -305,11 +314,11 @@ public class StatusService {
         }
 
         public boolean isExpired() {
-            return now().minus(6, ChronoUnit.HOURS).isBefore(time);
+            return nowSupplier.get().minus(6, ChronoUnit.HOURS).isBefore(time);
         }
 
         public long getMinutesAgo() {
-            return Math.abs(ChronoUnit.MINUTES.between(time, now()));
+            return Math.abs(ChronoUnit.MINUTES.between(time, nowSupplier.get()));
         }
     }
 

@@ -30,6 +30,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.entity.Share;
@@ -62,9 +63,9 @@ class ExternalPlayerControllerTest {
         shareService = mock(ShareService.class);
         jwtSecurityService = mock(JWTSecurityService.class);
         mockMvc = MockMvcBuilders
-            .standaloneSetup(
-                    new ExternalPlayerController(musicFolderService, mock(PlayerService.class),
-                            shareService, mock(MediaFileService.class), jwtSecurityService))
+            .standaloneSetup(new ExternalPlayerController(musicFolderService,
+                    mock(PlayerService.class), shareService, mock(MediaFileService.class),
+                    jwtSecurityService, DatabaseTimeTestUtils.createDatabaseTime()))
             .build();
     }
 

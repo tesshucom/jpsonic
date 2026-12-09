@@ -24,7 +24,6 @@ package com.tesshu.jpsonic.persistence.api.repository;
 import static com.tesshu.jpsonic.persistence.base.DaoUtils.nullableInstantOf;
 import static com.tesshu.jpsonic.persistence.base.DaoUtils.prefix;
 import static com.tesshu.jpsonic.persistence.base.DaoUtils.questionMarks;
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -33,6 +32,7 @@ import java.util.List;
 import java.util.SortedMap;
 import java.util.TreeMap;
 
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.persistence.api.entity.Playlist;
 import com.tesshu.jpsonic.persistence.base.TemplateWrapper;
@@ -58,10 +58,12 @@ public class PlaylistDao {
 
     private final TemplateWrapper template;
     private final RowMapper<Playlist> rowMapper;
+    private final DatabaseTime databaseTime;
 
-    public PlaylistDao(TemplateWrapper templateWrapper) {
+    public PlaylistDao(TemplateWrapper templateWrapper, DatabaseTime databaseTime) {
         template = templateWrapper;
         rowMapper = new PlaylistMapper();
+        this.databaseTime = databaseTime;
     }
 
     public List<Playlist> getReadablePlaylistsForUser(String username) {
@@ -145,7 +147,7 @@ public class PlaylistDao {
                 update playlist
                 set file_count=?, duration_seconds=?, changed=?
                 where id=?
-                """, files.size(), duration, now(), id);
+                """, files.size(), duration, databaseTime.now(), id);
     }
 
     public List<String> getPlaylistUsers(int playlistId) {
@@ -188,7 +190,8 @@ public class PlaylistDao {
                     set username=?, is_public=?, name=?, comment=?, changed=?, imported_from=?
                     where id=?
                     """, playlist.getUsername(), playlist.isShared(), playlist.getName(),
-                    playlist.getComment(), now(), playlist.getImportedFrom(), playlist.getId());
+                    playlist.getComment(), databaseTime.now(), playlist.getImportedFrom(),
+                    playlist.getId());
     }
 
     public int getCountAll() {
@@ -228,6 +231,6 @@ public class PlaylistDao {
                 update playlist
                 set file_count=?, duration_seconds=?, changed=?
                 where id=?
-                """, files.size(), duration, now(), id);
+                """, files.size(), duration, databaseTime.now(), id);
     }
 }
