@@ -48,7 +48,7 @@ class PostScanProcedureEventTest {
     void testPublish() {
         PostScanProcedure postScanProcedure = new PostScanProcedure(
                 mock(MusicFolderServiceImpl.class), mock(IndexManager.class),
-                mock(PlaylistService.class), mock(TemplateWrapper.class), mock(ScanLogDao.class),
+                mock(PlaylistService.class), mock(ScanLogDao.class),
                 mock(FolderStatisticsResister.class), mock(SortProcedureService.class),
                 mock(MediaFileCache.class), mock(ScanHelper.class), publisher);
 

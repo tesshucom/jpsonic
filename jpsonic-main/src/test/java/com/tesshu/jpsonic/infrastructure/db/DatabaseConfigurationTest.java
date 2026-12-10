@@ -205,11 +205,5 @@ class DatabaseConfigurationTest {
             helper.getDataSource();
             verify(mockDelegate, atLeast(0)).getDataSource();
         }
-
-        @Test
-        void testCheckpointDelegation() {
-            helper.checkpoint();
-            verify(mockDelegate).checkpoint();
-        }
     }
 }

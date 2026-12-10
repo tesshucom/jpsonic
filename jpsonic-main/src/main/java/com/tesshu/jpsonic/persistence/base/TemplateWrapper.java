@@ -205,8 +205,4 @@ public class TemplateWrapper {
         }
         return arg;
     }
-
-    public void checkpoint() {
-        daoHelper.checkpoint();
-    }
 }

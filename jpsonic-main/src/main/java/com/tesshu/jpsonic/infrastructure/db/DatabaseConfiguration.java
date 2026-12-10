@@ -219,11 +219,6 @@ public class DatabaseConfiguration {
         public DataSource getDataSource() {
             return delegate.getDataSource();
         }
-
-        @Override
-        public void checkpoint() {
-            delegate.checkpoint();
-        }
     }
 
     @Bean

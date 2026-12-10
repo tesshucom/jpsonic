@@ -23,6 +23,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
+import com.tesshu.jpsonic.domain.event.ScanCheckpointEvent;
 import com.tesshu.jpsonic.domain.event.ScanFinishedEvent;
 import com.tesshu.jpsonic.domain.model.ScanEvent;
 import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
@@ -81,7 +82,6 @@ public class PostScanProcedure {
     private final MusicFolderServiceImpl musicFolderService;
     private final IndexManager indexManager;
     private final PlaylistService playlistService;
-    private final TemplateWrapper template;
     private final ScanLogDao scanLogDao;
     private final FolderStatisticsResister folderStatisticsResister;
     private final SortProcedureService sortProcedure;
@@ -90,7 +90,7 @@ public class PostScanProcedure {
     private final ApplicationEventPublisher eventPublisher;
 
     public PostScanProcedure(MusicFolderServiceImpl musicFolderService, IndexManager indexManager,
-            PlaylistService playlistService, TemplateWrapper template, ScanLogDao scanLogDao,
+            PlaylistService playlistService, ScanLogDao scanLogDao,
             FolderStatisticsResister folderStatisticsResister, SortProcedureService sortProcedure,
             MediaFileCache mediaFileCache, ScanHelper scanHelper,
             ApplicationEventPublisher eventPublisher) {
@@ -98,7 +98,6 @@ public class PostScanProcedure {
         this.musicFolderService = musicFolderService;
         this.indexManager = indexManager;
         this.playlistService = playlistService;
-        this.template = template;
         this.scanLogDao = scanLogDao;
         this.folderStatisticsResister = folderStatisticsResister;
         this.sortProcedure = sortProcedure;
@@ -159,7 +158,7 @@ public class PostScanProcedure {
     }
 
     void checkpoint(@NonNull ScanContext context) {
-        template.checkpoint();
+        eventPublisher.publishEvent(new ScanCheckpointEvent());
         scanHelper.createScanEvent(context, ScanEvent.Type.CHECKPOINT, null);
     }
 

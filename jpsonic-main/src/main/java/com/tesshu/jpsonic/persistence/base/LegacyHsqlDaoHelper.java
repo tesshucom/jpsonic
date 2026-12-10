@@ -41,21 +41,6 @@ public class LegacyHsqlDaoHelper extends GenericDaoHelper {
         super(dataSource);
     }
 
-    @Override
-    public void checkpoint() {
-        // HSQLDB (at least version 1) does not handle automatic checkpoints very well
-        // by default.
-        // This makes sure the temporary log is actually written to more persistent
-        // storage.
-        if (LOG.isDebugEnabled()) {
-            LOG.debug("Database checkpoint in progress...");
-        }
-        getJdbcTemplate().execute("CHECKPOINT DEFRAG");
-        if (LOG.isDebugEnabled()) {
-            LOG.debug("Database checkpoint complete.");
-        }
-    }
-
     /**
      * Shutdown the embedded HSQLDB database. After this has run, the database
      * cannot be accessed again from the same DataSource.

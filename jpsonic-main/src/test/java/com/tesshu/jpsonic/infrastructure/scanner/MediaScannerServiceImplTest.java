@@ -236,7 +236,6 @@ class MediaScannerServiceImplTest {
 
             final MusicFolderServiceImpl musicFolderService = mock(MusicFolderServiceImpl.class);
             final PlaylistService playlistService = mock(PlaylistService.class);
-            final TemplateWrapper templateWrapper = mock(TemplateWrapper.class);
             final MusicIndexProviderImpl musicIndexProviderImpl = mock(
                     MusicIndexProviderImpl.class);
             final MediaFileCache mediaFileCache = mock(MediaFileCache.class);
@@ -259,8 +258,8 @@ class MediaScannerServiceImplTest {
                     genreMasterProviderAdapter, mediaFileService, mediaFileDao, artistDao, albumDao,
                     musicIndexProviderImpl, comparators, scanHelper);
             postScanProc = new PostScanProcedure(musicFolderService, indexManager, playlistService,
-                    templateWrapper, scanLogDao, folderStatisticsResister, utils, mediaFileCache,
-                    scanHelper, mock(ApplicationEventPublisher.class));
+                    scanLogDao, folderStatisticsResister, utils, mediaFileCache, scanHelper,
+                    mock(ApplicationEventPublisher.class));
 
             mediaScannerService = new MediaScannerServiceImpl(settingsFacade, scannerStateService,
                     preScanProc, directoryScanProc, fileMetaProc, id3MetaProc, postScanProc,
@@ -795,7 +794,6 @@ class MediaScannerServiceImplTest {
 
             final MusicFolderServiceImpl musicFolderService = mock(MusicFolderServiceImpl.class);
             final PlaylistService playlistService = mock(PlaylistService.class);
-            final TemplateWrapper templateWrapper = mock(TemplateWrapper.class);
             final MusicIndexProviderImpl musicIndexProviderImpl = mock(
                     MusicIndexProviderImpl.class);
             final MediaFileCache mediaFileCache = mock(MediaFileCache.class);
@@ -817,9 +815,8 @@ class MediaScannerServiceImplTest {
                     indexer, genreMasterProviderAdapter, mediaFileService, mediaFileDao, artistDao,
                     albumDao, musicIndexProviderImpl, comparators, scanHelper);
             PostScanProcedure postScanProc = new PostScanProcedure(musicFolderService, indexManager,
-                    playlistService, templateWrapper, scanLogDao, folderStatisticsResister,
-                    sortProcedureService, mediaFileCache, scanHelper,
-                    mock(ApplicationEventPublisher.class));
+                    playlistService, scanLogDao, folderStatisticsResister, sortProcedureService,
+                    mediaFileCache, scanHelper, mock(ApplicationEventPublisher.class));
             mediaScannerService = new MediaScannerServiceImpl(settingsFacade, scannerStateService,
                     preScanProc, directoryScanProc, fileMetaProc, id3MetaProc, postScanProc,
                     scanHelper, scanLogProvider, executor);
@@ -1050,7 +1047,6 @@ class MediaScannerServiceImplTest {
             executor = mock(ThreadPoolTaskExecutor.class);
 
             final PlaylistService playlistService = mock(PlaylistService.class);
-            final TemplateWrapper templateWrapper = mock(TemplateWrapper.class);
             final MusicIndexProviderImpl musicIndexProviderImpl = mock(
                     MusicIndexProviderImpl.class);
             final MediaFileCache mediaFileCache = mock(MediaFileCache.class);
@@ -1070,8 +1066,8 @@ class MediaScannerServiceImplTest {
                     genreMasterProviderAdapter, mediaFileService, mediaFileDao, artistDao, albumDao,
                     musicIndexProviderImpl, comparators, scanHelper);
             postScanProc = new PostScanProcedure(musicFolderService, indexManager, playlistService,
-                    templateWrapper, scanLogDao, folderStatisticsResister, sortProcedureService,
-                    mediaFileCache, scanHelper, mock(ApplicationEventPublisher.class));
+                    scanLogDao, folderStatisticsResister, sortProcedureService, mediaFileCache,
+                    scanHelper, mock(ApplicationEventPublisher.class));
         }
 
         @Test
