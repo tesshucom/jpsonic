@@ -26,6 +26,9 @@ import static org.mockito.Mockito.when;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.tesshu.jpsonic.domain.provider.resource.AlbumProvider;
+import com.tesshu.jpsonic.domain.provider.resource.ArtistProvider;
+import com.tesshu.jpsonic.domain.provider.resource.MediaFileProvider;
 import com.tesshu.jpsonic.infrastructure.search.LegacySearchResult;
 import com.tesshu.jpsonic.persistence.api.entity.Album;
 import com.tesshu.jpsonic.persistence.api.entity.Artist;
@@ -50,7 +53,9 @@ class SearchServiceUtilitiesTest {
         artistDao = mock(ArtistDao.class);
         albumDao = mock(AlbumDao.class);
         mediaFileDao = mock(MediaFileDao.class);
-        utilities = new SearchServiceUtilities(artistDao, albumDao, mediaFileDao);
+        utilities = new SearchServiceUtilities(artistDao, albumDao, mediaFileDao,
+                mock(MediaFileProvider.class), mock(ArtistProvider.class),
+                mock(AlbumProvider.class));
     }
 
     @Test

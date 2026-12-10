@@ -32,6 +32,7 @@ import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 
 import com.tesshu.jpsonic.SuppressLint;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.model.SearchResult;
 import com.tesshu.jpsonic.domain.provider.master.GenreMasterProvider;
 import com.tesshu.jpsonic.infrastructure.core.RandomNumberGenerator;
@@ -45,7 +46,6 @@ import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.persistence.api.entity.Album;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile.MediaType;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.repository.AlbumDao;
 import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao;
 import com.tesshu.jpsonic.persistence.param.ShuffleSelectionParam;
@@ -413,7 +413,6 @@ public class MediaSearchProvider implements LegacySearch, LegacyIndexedRandomize
             // Fetch random album documents and convert them to Album entities
             return createRandomDocsList(count, searcher, query,
                     (resultList, id) -> util.addAlbumId3IfAnyMatch(resultList, id));
-
         } catch (IOException e) {
             // Log any IO or Lucene search error
             LOG.error("Failed to search for random albums (ID3).", e);

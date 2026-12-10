@@ -20,7 +20,6 @@
 package com.tesshu.jpsonic.persistence.api.repository;
 
 import static com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils.now;
-import static com.tesshu.jpsonic.service.ServiceMockUtils.mock;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -33,21 +32,16 @@ import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Function;
 
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.infrastructure.core.DisabledOnWindowsJdk21OrEarlier;
 import com.tesshu.jpsonic.infrastructure.core.NeedsTranscode;
 import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.infrastructure.scanner.AbstractNeedsScan;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
-import com.tesshu.jpsonic.persistence.api.entity.MediaFile.MediaType;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao.ChildOrder;
 import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao.RandomSongsQueryBuilder;
-import com.tesshu.jpsonic.persistence.base.DaoHelper;
 import com.tesshu.jpsonic.persistence.base.TemplateWrapper;
-import com.tesshu.jpsonic.persistence.dialect.DialectMediaFileDao;
 import com.tesshu.jpsonic.persistence.param.ShuffleSelectionParam;
-import com.tesshu.jpsonic.persistence.result.ArtistSortCandidate;
-import com.tesshu.jpsonic.persistence.result.ArtistSortCandidate.TargetField;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -55,7 +49,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 
 @SuppressWarnings({ "PMD.AvoidDuplicateLiterals", "PMD.TooManyStaticImports" })
@@ -64,91 +57,6 @@ class MediaFileDaoTest {
 
     @Nested
     class UnitTest {
-
-        private JdbcTemplate jdbcTemplate;
-        private MediaFileDao mediaFileDao;
-
-        @BeforeEach
-        void setup() {
-            jdbcTemplate = mock(JdbcTemplate.class);
-            DaoHelper daoHelper = mock(DaoHelper.class);
-            Mockito.when(daoHelper.getJdbcTemplate()).thenReturn(jdbcTemplate);
-            TemplateWrapper templateWrapper = new TemplateWrapper(daoHelper);
-            mediaFileDao = new MediaFileDao(templateWrapper, mock(DialectMediaFileDao.class),
-                    DatabaseTimeTestUtils.createDatabaseTime());
-        }
-
-        @Test
-        void updateArtistSortTest() {
-            ArtistSortCandidate artist = new ArtistSortCandidate("artist", "artistSort", 1,
-                    "DIRECTORY", TargetField.ARTIST.getValue());
-            artist.setMusicIndex("A");
-
-            List<ArtistSortCandidate> cands = List.of(artist);
-            ArgumentCaptor<String> queryCaptor = ArgumentCaptor.forClass(String.class);
-            ArgumentCaptor<Object[]> argCaptor = ArgumentCaptor.forClass(Object[].class);
-            Mockito
-                .when(jdbcTemplate.update(queryCaptor.capture(), argCaptor.capture()))
-                .thenReturn(0);
-            mediaFileDao.updateArtistSort(cands);
-            assertEquals(
-                    "update media_file set artist_reading=?, artist_sort=?, music_index = ? where id = ?",
-                    queryCaptor.getValue());
-            assertEquals(1, argCaptor.getAllValues().size());
-            assertEquals(4, argCaptor.getValue().length);
-
-            ArtistSortCandidate artistOfSong = new ArtistSortCandidate("artist", "artistSort", 1,
-                    "MUSIC", TargetField.ARTIST.getValue());
-            cands = List.of(artistOfSong);
-            queryCaptor = ArgumentCaptor.forClass(String.class);
-            argCaptor = ArgumentCaptor.forClass(Object[].class);
-            Mockito
-                .when(jdbcTemplate.update(queryCaptor.capture(), argCaptor.capture()))
-                .thenReturn(0);
-            mediaFileDao.updateArtistSort(cands);
-            assertEquals("update media_file set artist_reading=?, artist_sort=? where id = ?",
-                    queryCaptor.getValue());
-            assertEquals(1, argCaptor.getAllValues().size());
-            assertEquals(3, argCaptor.getValue().length);
-
-            ArtistSortCandidate albumArtist = new ArtistSortCandidate("albumArtist",
-                    "albumArtistSort", 1, "MUSIC", TargetField.ALBUM_ARTIST.getValue());
-            cands = List.of(artistOfSong, albumArtist);
-            queryCaptor = ArgumentCaptor.forClass(String.class);
-            argCaptor = ArgumentCaptor.forClass(Object[].class);
-            Mockito
-                .when(jdbcTemplate.update(queryCaptor.capture(), argCaptor.capture()))
-                .thenReturn(0);
-            mediaFileDao.updateArtistSort(cands);
-            assertEquals("""
-                    update media_file \
-                    set artist_reading=?, artist_sort=?, album_artist_reading=?, \
-                    album_artist_sort=?, \
-                    children_last_updated = ? \
-                    where id = ?\
-                    """, queryCaptor.getValue());
-            assertEquals(1, argCaptor.getAllValues().size());
-            assertEquals(6, argCaptor.getValue().length);
-
-            ArtistSortCandidate composer = new ArtistSortCandidate("albumArtist", "albumArtistSort",
-                    1, "MUSIC", TargetField.COMPOSER.getValue());
-            cands = List.of(artistOfSong, albumArtist, composer);
-            queryCaptor = ArgumentCaptor.forClass(String.class);
-            argCaptor = ArgumentCaptor.forClass(Object[].class);
-            Mockito
-                .when(jdbcTemplate.update(queryCaptor.capture(), argCaptor.capture()))
-                .thenReturn(0);
-            mediaFileDao.updateArtistSort(cands);
-            assertEquals("""
-                    update media_file \
-                    set artist_reading=?, artist_sort=?, \
-                    album_artist_reading=?, album_artist_sort=?, children_last_updated = ?, \
-                    composer_sort=? \
-                    where id = ?\
-                    """, queryCaptor.getValue());
-            assertEquals(1, argCaptor.getAllValues().size());
-            assertEquals(7, argCaptor.getValue().length);
-        }
 
         @Nested
         class GetChildrenOfTest {
@@ -159,7 +67,7 @@ class MediaFileDaoTest {
             @BeforeEach
             void setup() {
                 this.templateWrapper = Mockito.mock(TemplateWrapper.class);
-                mediaFileDao = new MediaFileDao(templateWrapper, mock(DialectMediaFileDao.class),
+                mediaFileDao = new MediaFileDao(templateWrapper,
                         DatabaseTimeTestUtils.createDatabaseTime());
             }
 
@@ -317,7 +225,7 @@ class MediaFileDaoTest {
                 assertFalse(op.isPresent());
 
                 List<MusicFolder> folders = new ArrayList<>();
-                folders.add(new MusicFolder("/", "", false, null, false));
+                folders.add(new MusicFolder(0, "/", "", false, null, 0, false));
                 criteria = new ShuffleSelectionParam(0, null, null, null, folders, null, null, null,
                         null, null, null, false, false, null);
                 builder = new RandomSongsQueryBuilder(criteria);
@@ -654,7 +562,7 @@ class MediaFileDaoTest {
 
                 // folder
                 List<MusicFolder> folders = new ArrayList<>();
-                folders.add(new MusicFolder("/", "", false, null, false));
+                folders.add(new MusicFolder(0, "/", "", false, null, 0, false));
                 criteria = new ShuffleSelectionParam(0, null, null, null, folders, null, null, null,
                         null, null, null, false, false, null);
                 builder = new RandomSongsQueryBuilder(criteria);
@@ -761,23 +669,6 @@ class MediaFileDaoTest {
         @BeforeEach
         void setup() {
             populateDatabaseOnlyOnce();
-        }
-
-        @Test
-        void testGetChildSizeOfMusicFolder() {
-            assertEquals(5, mediaFileDao.getChildSizeOf(getMusicFolders()), "No filter");
-            assertEquals(4, mediaFileDao.getChildSizeOf(getMusicFolders(), MediaType.MUSIC),
-                    "Other than Music");
-            assertEquals(4, mediaFileDao.getChildSizeOf(getMusicFolders(), MediaType.VIDEO),
-                    "Other than Video");
-            assertEquals(4, mediaFileDao.getChildSizeOf(getMusicFolders(), MediaType.ALBUM),
-                    "Other than Album");
-            assertEquals(3, mediaFileDao.getChildSizeOf(getMusicFolders(), MediaType.DIRECTORY),
-                    "Other than Dir");
-            assertEquals(3,
-                    mediaFileDao
-                        .getChildSizeOf(getMusicFolders(), MediaType.MUSIC, MediaType.VIDEO),
-                    "Other than Music and Video");
         }
 
         /**

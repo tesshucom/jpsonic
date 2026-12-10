@@ -35,6 +35,7 @@ import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
 import com.tesshu.jpsonic.controller.ShareSettingsController.ShareInfo;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
@@ -42,7 +43,6 @@ import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.persistence.api.entity.Share;
 import com.tesshu.jpsonic.persistence.core.entity.User;
 import com.tesshu.jpsonic.service.MediaFileService;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.ServiceMockUtils;
 import com.tesshu.jpsonic.service.ShareService;
 import com.tesshu.jpsonic.service.UserService;
@@ -69,7 +69,7 @@ class ShareSettingsControllerTest {
         SettingsFacade settingsFacade = SettingsFacadeBuilder.create().build();
         mockMvc = MockMvcBuilders
             .standaloneSetup(new ShareSettingsController(settingsFacade,
-                    mock(MusicFolderService.class), mock(UserService.class), shareService,
+                    mock(MusicFolderProvider.class), mock(UserService.class), shareService,
                     mock(MediaFileService.class), DatabaseTimeTestUtils.createDatabaseTime()))
             .build();
     }

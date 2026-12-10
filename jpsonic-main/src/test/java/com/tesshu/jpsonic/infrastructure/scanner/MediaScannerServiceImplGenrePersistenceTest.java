@@ -27,12 +27,12 @@ import java.io.IOException;
 import java.util.List;
 
 import com.tesshu.jpsonic.TestCaseUtils;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.provider.master.GenreMasterCriteria;
 import com.tesshu.jpsonic.domain.provider.master.GenreMasterProvider;
 import com.tesshu.jpsonic.domain.type.GenreMasterScope;
 import com.tesshu.jpsonic.domain.type.GenreMasterSort;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,9 +46,9 @@ class MediaScannerServiceImplGenrePersistenceTest extends AbstractNeedsScan {
     private final List<MusicFolder> folders = List
         .of(new MusicFolder(1, resolveBaseMediaPath("MultiGenre"), "MultiGenre", true, now(), 0,
                 false));
-    private final List<com.tesshu.jpsonic.domain.model.MusicFolder> domainFolders = List
-        .of(new com.tesshu.jpsonic.domain.model.MusicFolder(1, resolveBaseMediaPath("MultiGenre"),
-                "MultiGenre", true, now(), 0, false));
+    private final List<MusicFolder> domainFolders = List
+        .of(new MusicFolder(1, resolveBaseMediaPath("MultiGenre"), "MultiGenre", true, now(), 0,
+                false));
 
     @Override
     public List<MusicFolder> getMusicFolders() {
@@ -76,7 +76,7 @@ class MediaScannerServiceImplGenrePersistenceTest extends AbstractNeedsScan {
                 genreMasterProvider.getGenres(songGenreCriteria, 0, Integer.MAX_VALUE)));
 
         // Run a scan
-        TestCaseUtils.execScan(mediaScannerService);
+        TestCaseUtils.execScan(scannerManager);
         assertTrue(assertAlbumGenreCount(
                 genreMasterProvider.getGenres(albumGenreCriteria, 0, Integer.MAX_VALUE)));
         assertTrue(assertSongGenreCount(
@@ -84,7 +84,7 @@ class MediaScannerServiceImplGenrePersistenceTest extends AbstractNeedsScan {
 
         // Scan with IgnoreFileTimestamps enabled
         settingsFacade.commit(SKeys.musicFolder.scan.ignoreFileTimestamps, true);
-        TestCaseUtils.execScan(mediaScannerService);
+        TestCaseUtils.execScan(scannerManager);
         assertTrue(assertAlbumGenreCount(
                 genreMasterProvider.getGenres(albumGenreCriteria, 0, Integer.MAX_VALUE)));
         assertTrue(assertSongGenreCount(

@@ -21,37 +21,25 @@
 
 package com.tesshu.jpsonic.service;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.attribute.BasicFileAttributes;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
-import com.tesshu.jpsonic.SuppressFBWarnings;
-import com.tesshu.jpsonic.domain.language.StringUtil;
-import com.tesshu.jpsonic.feature.filesystem.LibraryAccessPolicy;
-import com.tesshu.jpsonic.infrastructure.comparator.JpsonicComparators;
-import com.tesshu.jpsonic.infrastructure.filesystem.PathInspector;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
+import com.tesshu.jpsonic.infrastructure.filesystem.LibraryAccessPolicy;
 import com.tesshu.jpsonic.infrastructure.filesystem.RootPathEntryGuard;
-import com.tesshu.jpsonic.infrastructure.filesystem.ScanningExclusionPolicy;
-import com.tesshu.jpsonic.infrastructure.settings.SKeys;
-import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
+import com.tesshu.jpsonic.infrastructure.scanner.ExternalComparators;
+import com.tesshu.jpsonic.infrastructure.scanner.MediaFileBackwardCompatibility;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile.MediaType;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao;
 import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao.ChildOrder;
 import com.tesshu.jpsonic.persistence.param.ShuffleSelectionParam;
-import com.tesshu.jpsonic.service.metadata.ParserUtils;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.springframework.stereotype.Service;
@@ -64,26 +52,24 @@ import org.springframework.stereotype.Service;
 @Service("mediaFileService")
 public class MediaFileService {
 
-    private final SettingsFacade settingsFacade;
-    private final ScanningExclusionPolicy scanningExclusionPolicy;
-    private final MusicFolderService musicFolderService;
+    private final MusicFolderProvider musicFolderProvider;
     private final LibraryAccessPolicy libraryAccessPolicy;
     private final MediaFileCache mediaFileCache;
     private final MediaFileDao mediaFileDao;
-    private final JpsonicComparators comparators;
+    private final ExternalComparators comparators;
+    private final MediaFileBackwardCompatibility mediaFileBackwardCompatibility;
 
-    public MediaFileService(SettingsFacade settingsFacade,
-            ScanningExclusionPolicy scanningExclusionPolicy, MusicFolderService musicFolderService,
+    public MediaFileService(MusicFolderProvider musicFolderProvider,
             LibraryAccessPolicy libraryAccessPolicy, MediaFileCache mediaFileCache,
-            MediaFileDao mediaFileDao, JpsonicComparators comparators) {
+            MediaFileDao mediaFileDao, ExternalComparators externalComparators,
+            MediaFileBackwardCompatibility mediaFileBackwardCompatibility) {
         super();
-        this.settingsFacade = settingsFacade;
-        this.scanningExclusionPolicy = scanningExclusionPolicy;
-        this.musicFolderService = musicFolderService;
+        this.musicFolderProvider = musicFolderProvider;
         this.libraryAccessPolicy = libraryAccessPolicy;
         this.mediaFileCache = mediaFileCache;
         this.mediaFileDao = mediaFileDao;
-        this.comparators = comparators;
+        this.comparators = externalComparators;
+        this.mediaFileBackwardCompatibility = mediaFileBackwardCompatibility;
     }
 
     public @Nullable MediaFile getMediaFile(Path path) {
@@ -92,7 +78,7 @@ public class MediaFileService {
             return result;
         }
 
-        if (!libraryAccessPolicy.isReadAllowed(path)) {
+        if (!libraryAccessPolicy.isInMediaLibrary(path)) {
             throw new SecurityException("Access denied to file " + path);
         }
 
@@ -118,7 +104,7 @@ public class MediaFileService {
             return null;
         }
 
-        if (!libraryAccessPolicy.isReadAllowed(mediaFile.toPath())) {
+        if (!libraryAccessPolicy.isInMediaLibrary(mediaFile.toPath())) {
             throw new SecurityException("Access denied to file " + mediaFile);
         }
 
@@ -173,10 +159,12 @@ public class MediaFileService {
         }
 
         for (MediaFile child : mediaFileDao.getChildrenOf(parent.getPathString())) {
-            if (child.isDirectory() && includeDir && includeMediaFile(child.toPath())) {
+            if (child.isDirectory() && includeDir
+                    && mediaFileBackwardCompatibility.includeMediaFile(child.toPath())) {
                 result.add(child);
             }
-            if (child.isFile() && includeFiles && includeMediaFile(child.toPath())) {
+            if (child.isFile() && includeFiles
+                    && mediaFileBackwardCompatibility.includeMediaFile(child.toPath())) {
                 result.add(child);
             }
         }
@@ -187,36 +175,8 @@ public class MediaFileService {
         if (mediaFile == null) {
             return false;
         }
-        for (MusicFolder musicFolder : musicFolderService.getAllMusicFolders(false, true)) {
+        for (MusicFolder musicFolder : musicFolderProvider.findAllMusicFolders()) {
             if (mediaFile.toPath().equals(musicFolder.toPath())) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    public boolean includeMediaFile(Path candidate) {
-        Path fileName = candidate.getFileName();
-        if (fileName == null) {
-            return false;
-        }
-        String suffix = PathInspector.getExtension(fileName).toLowerCase(Locale.ENGLISH);
-        return !scanningExclusionPolicy.isExcluded(candidate)
-                && (Files.isDirectory(candidate) || isAudioFile(suffix) || isVideoFile(suffix));
-    }
-
-    public boolean isAudioFile(String suffix) {
-        for (String type : settingsFacade.getCachedList(SKeys.general.extension.musicFileTypes)) {
-            if (type.equalsIgnoreCase(suffix)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    public boolean isVideoFile(String suffix) {
-        for (String type : settingsFacade.getCachedList(SKeys.general.extension.videoFileTypes)) {
-            if (type.equalsIgnoreCase(suffix)) {
                 return true;
             }
         }
@@ -228,48 +188,12 @@ public class MediaFileService {
             return Path.of(mediaFile.getCoverArtPathString());
         }
         Path parentPath = mediaFile.getParent();
-        if (parentPath == null || !libraryAccessPolicy.isReadAllowed(parentPath)) {
+        if (parentPath == null || !libraryAccessPolicy.isInMediaLibrary(parentPath)) {
             return null;
         }
         MediaFile parent = getParentOf(mediaFile);
         return parent == null || parent.getCoverArtPathString() == null ? null
                 : Path.of(parent.getCoverArtPathString());
-    }
-
-    @SuppressFBWarnings(value = "NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE", justification = "False positive.")
-    public boolean isAvailableCoverArtPath(Path path, BasicFileAttributes attrs) {
-        if (path == null || path.getFileName() == null) {
-            return false;
-        }
-        String fileName = path.getFileName().toString();
-        return attrs.isRegularFile() && fileName.charAt(0) != '.'
-                && settingsFacade
-                    .getCachedList(SKeys.general.extension.excludedCoverArt)
-                    .stream()
-                    .noneMatch(excluded -> StringUtil.endsWithIgnoreCase(fileName, excluded))
-                && settingsFacade
-                    .getCachedList(SKeys.general.extension.coverArtFileTypes)
-                    .stream()
-                    .anyMatch(type -> StringUtil.endsWithIgnoreCase(fileName, type));
-    }
-
-    public Optional<Path> findCoverArt(Path parent) {
-        try (Stream<Path> results = Files.find(parent, 1, this::isAvailableCoverArtPath)) {
-            Optional<Path> coverArt = results.findFirst();
-            if (coverArt.isPresent()) {
-                return coverArt;
-            }
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-
-        // Look for embedded images in audiofiles. (Only check first audio file
-        // encountered).
-        try (Stream<Path> children = Files.list(parent)) {
-            return children.filter(ParserUtils::isEmbeddedArtworkApplicable).findFirst();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 
     public List<MediaFile> getDescendantsOf(MediaFile ancestor, boolean sort) {
@@ -363,12 +287,4 @@ public class MediaFileService {
         return mediaFileDao.getStarredAlbumCount(username, musicFolders);
     }
 
-    @Nullable
-    public String getID3AlbumGenresString(MediaFile mediaFile) {
-        String genresString = mediaFileDao
-            .getID3AlbumGenres(mediaFile)
-            .stream()
-            .collect(Collectors.joining(";"));
-        return genresString.isBlank() ? null : genresString;
-    }
 }

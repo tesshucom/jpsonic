@@ -29,13 +29,13 @@ import org.springframework.stereotype.Component;
  * shutdown.
  */
 @Component
-public class PodcastDisposer implements SmartLifecycle {
+class PodcastDisposer implements SmartLifecycle {
 
     // NOTE: The lifecycle of PodcastService may be merged into SCAN in the future.
     // Currently, this Disposer is kept for SmartLifecycle integration.
     private final PodcastServiceImpl podcastService;
 
-    public PodcastDisposer(PodcastServiceImpl podcastService) {
+    PodcastDisposer(PodcastServiceImpl podcastService) {
         this.podcastService = podcastService;
     }
 

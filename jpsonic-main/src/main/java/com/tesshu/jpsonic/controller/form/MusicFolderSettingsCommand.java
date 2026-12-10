@@ -25,8 +25,8 @@ import java.nio.file.Path;
 import java.util.List;
 
 import com.tesshu.jpsonic.controller.MusicFolderSettingsController;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.model.ScanEvent;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 
 /**
  * Command used in {@link MusicFolderSettingsController}.
@@ -143,12 +143,12 @@ public class MusicFolderSettingsCommand extends SettingsPageCommons {
         private boolean delete;
 
         public MusicFolderInfo(MusicFolder musicFolder) {
-            id = musicFolder.getId();
-            name = musicFolder.getName();
-            enabled = musicFolder.isEnabled();
+            id = musicFolder.id();
+            name = musicFolder.name();
+            enabled = musicFolder.enabled();
             Path folderPath = musicFolder.toPath();
             path = folderPath.toString();
-            folderOrder = musicFolder.getFolderOrder();
+            folderOrder = musicFolder.folderOrder();
         }
 
         public MusicFolderInfo() {

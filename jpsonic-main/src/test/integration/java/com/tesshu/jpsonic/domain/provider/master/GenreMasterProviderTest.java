@@ -27,11 +27,12 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 
-import com.tesshu.jpsonic.AbstractNeedsScan;
 import com.tesshu.jpsonic.domain.model.Genre;
 import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.type.GenreMasterScope;
 import com.tesshu.jpsonic.domain.type.GenreMasterSort;
+import com.tesshu.jpsonic.infrastructure.scanner.AbstractNeedsScan;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,15 +43,15 @@ class GenreMasterProviderTest extends AbstractNeedsScan {
     @Autowired
     private GenreMasterProvider genreMasterProvider;
 
-    private final List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> musicFolders = Arrays
-        .asList(new com.tesshu.jpsonic.persistence.api.entity.MusicFolder(1,
+    private final List<MusicFolder> musicFolders = Arrays
+        .asList(new MusicFolder(1,
                 resolveBaseMediaPath("MultiGenre"), "MultiGenre", true, Instant.now(), 1, false));
     private final List<MusicFolder> domainMusicFolders = List
         .of(new MusicFolder(1, resolveBaseMediaPath("MultiGenre"), "MultiGenre", true, Instant.now(), 1,
                 false));
 
     @Override
-    public List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> getMusicFolders() {
+    public List<MusicFolder> getMusicFolders() {
         return musicFolders;
     }
 

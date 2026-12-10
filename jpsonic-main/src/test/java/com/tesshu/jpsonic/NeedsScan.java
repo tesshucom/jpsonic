@@ -23,7 +23,7 @@ package com.tesshu.jpsonic;
 
 import java.util.List;
 
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 
 /**
  * Test case interface for scanning MusicFolder.

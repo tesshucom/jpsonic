@@ -43,9 +43,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import com.tesshu.jpsonic.AbstractNeedsScan;
 import com.tesshu.jpsonic.domain.model.Album;
 import com.tesshu.jpsonic.domain.model.MediaFile;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.model.Player;
 import com.tesshu.jpsonic.domain.model.Playlist;
 import com.tesshu.jpsonic.domain.policy.RuntimeOrderPolicy;
@@ -60,6 +60,7 @@ import com.tesshu.jpsonic.feature.transcoding.TranscodingParametersPlanner;
 import com.tesshu.jpsonic.feature.upnp.UPnPSKeys;
 import com.tesshu.jpsonic.feature.upnp.content.UPnPDIDLFactory;
 import com.tesshu.jpsonic.infrastructure.collection.util.LegacyMap;
+import com.tesshu.jpsonic.infrastructure.scanner.AbstractNeedsScan;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
@@ -184,8 +185,8 @@ class PlaylistProcTest {
     @Nested
     class IntegrationTest extends AbstractNeedsScan {
 
-        private static final List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> MUSIC_FOLDERS = Arrays
-            .asList(new com.tesshu.jpsonic.persistence.api.entity.MusicFolder(1,
+        private static final List<MusicFolder> MUSIC_FOLDERS = Arrays
+            .asList(new MusicFolder(1,
                     resolveBaseMediaPath("Sort/Pagination/Artists"), "Artists", true, Instant.now(),
                     1, false));
 
@@ -213,7 +214,7 @@ class PlaylistProcTest {
         private TemplateWrapper templateWrapper;
 
         @Override
-        public List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> getMusicFolders() {
+        public List<MusicFolder> getMusicFolders() {
             return MUSIC_FOLDERS;
         }
 
@@ -252,14 +253,14 @@ class PlaylistProcTest {
             assertEquals(31, playlistDao.getCountAll());
 
             List<Album> albums = albumProvider
-                .findAlbums(musicFolderProvider.getGuestFolders(),
+                .findAlbums(musicFolderProvider.findGuestFolders(),
                         RuntimeOrderPolicy.AlbumSortOrder.DEFAULT, 0, Integer.MAX_VALUE);
             assertEquals(61, albums.size());
 
             List<MediaFile> files = albums
                 .stream()
                 .flatMap(album -> mediaFileProvider
-                    .findChildren(musicFolderProvider.getGuestFolders(), album, 0L,
+                    .findChildren(musicFolderProvider.findGuestFolders(), album, 0L,
                             Integer.MAX_VALUE)
                     .stream())
                 .toList();

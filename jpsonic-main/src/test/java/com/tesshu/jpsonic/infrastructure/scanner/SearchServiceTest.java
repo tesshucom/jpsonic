@@ -33,16 +33,16 @@ import com.codahale.metrics.ConsoleReporter;
 import com.codahale.metrics.MetricRegistry;
 import com.codahale.metrics.Timer;
 import com.tesshu.jpsonic.domain.model.Genre;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.provider.master.GenreMasterProvider;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.infrastructure.search.LegacySearch;
 import com.tesshu.jpsonic.infrastructure.search.LegacySearchResult;
 import com.tesshu.jpsonic.infrastructure.search.criteria.HttpSearchCriteria;
 import com.tesshu.jpsonic.persistence.api.entity.Album;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile.MediaType;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.repository.AlbumDao;
-import com.tesshu.jpsonic.persistence.api.repository.MusicFolderDao;
 import com.tesshu.jpsonic.persistence.param.ShuffleSelectionParam;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.ClassOrderer;
@@ -60,21 +60,18 @@ class SearchServiceTest extends AbstractNeedsScan {
 
     @Autowired
     private AlbumDao albumDao;
-
-    private final MetricRegistry metrics = new MetricRegistry();
-
     @Autowired
-    private MusicFolderDao musicFolderDao;
-
+    private MusicFolderProvider musicFolderProvider;
     @Autowired
     private MediaSearchProvider mediaSearchProvider;
     @Autowired
     private GenreMasterProvider genreMasterProvider;
     @Autowired
     private LegacySearch legacySearch;
-
     @Autowired
     private HttpSearchCriteriaDirector director;
+
+    private final MetricRegistry metrics = new MetricRegistry();
 
     @BeforeEach
     void setup() {
@@ -90,8 +87,8 @@ class SearchServiceTest extends AbstractNeedsScan {
          * are not conscious.
          */
 
-        List<MusicFolder> allMusicFolders = musicFolderDao.getAllMusicFolders();
-        assertEquals(3, allMusicFolders.size());
+        List<MusicFolder> allMusicFolders = musicFolderProvider.findAllMusicFolders();
+        assertEquals(2, allMusicFolders.size());
 
         // *** testSearch() ***
 
@@ -375,7 +372,7 @@ class SearchServiceTest extends AbstractNeedsScan {
     @SuppressWarnings("PMD.CognitiveComplexity")
     void testGenre() {
 
-        List<MusicFolder> allMusicFolders = musicFolderDao.getAllMusicFolders();
+        List<MusicFolder> allMusicFolders = musicFolderProvider.findAllMusicFolders();
 
         // #### song ####
         String genre = "Baroque Instrumental";

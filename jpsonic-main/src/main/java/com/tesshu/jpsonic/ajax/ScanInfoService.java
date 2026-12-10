@@ -21,8 +21,8 @@
 
 package com.tesshu.jpsonic.ajax;
 
+import com.tesshu.jpsonic.domain.provider.state.ScannerManager;
 import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
-import com.tesshu.jpsonic.service.MediaScannerService;
 import org.springframework.stereotype.Service;
 
 /**
@@ -36,13 +36,13 @@ import org.springframework.stereotype.Service;
 public class ScanInfoService {
 
     private final ScannerStateProvider scannerStateProvider;
-    private final MediaScannerService mediaScannerService;
+    private final ScannerManager scannerManager;
 
     public ScanInfoService(ScannerStateProvider scannerStateProvider,
-            MediaScannerService mediaScannerService) {
+            ScannerManager scannerManager) {
         super();
         this.scannerStateProvider = scannerStateProvider;
-        this.mediaScannerService = mediaScannerService;
+        this.scannerManager = scannerManager;
     }
 
     /**
@@ -50,9 +50,9 @@ public class ScanInfoService {
      */
     public ScanInfo getScanningStatus() {
         boolean scanning = scannerStateProvider.isScanning();
-        int scanCount = (int) scannerStateProvider.getScanCount();
-        return mediaScannerService
-            .getScanPhaseInfo()
+        int scanCount = (int) scannerStateProvider.getScannedFileCount();
+        return scannerManager
+            .getCurrentScanPhaseInfo()
             .map(phaseInfo -> new ScanInfo(scanning, scanCount, phaseInfo.phase(),
                     phaseInfo.phaseMax(), phaseInfo.phaseName(), phaseInfo.thread()))
             .orElse(new ScanInfo(scanning, scanCount));

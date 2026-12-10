@@ -26,9 +26,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao;
 import com.tesshu.jpsonic.service.MediaFileService;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.PlayerService;
 import com.tesshu.jpsonic.service.ServiceMockUtils;
 import com.tesshu.jpsonic.service.UserService;
@@ -49,7 +49,7 @@ class StarredControllerTest {
     @BeforeEach
     void setup() throws ExecutionException {
         mockMvc = MockMvcBuilders
-            .standaloneSetup(new StarredController(mock(MusicFolderService.class),
+            .standaloneSetup(new StarredController(mock(MusicFolderProvider.class),
                     mock(UserService.class), mock(PlayerService.class), mock(MediaFileDao.class),
                     mock(MediaFileService.class), mock(ViewAsListSelector.class)))
             .build();

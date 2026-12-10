@@ -24,6 +24,7 @@ import java.util.EnumSet;
 import com.tesshu.jpsonic.feature.auth.core.CustomUserDetailsContextMapper;
 import com.tesshu.jpsonic.feature.auth.core.PlainTextPasswordEncoder;
 import com.tesshu.jpsonic.feature.auth.jwt.JWTAuthenticationProvider;
+import com.tesshu.jpsonic.feature.auth.rememberme.RememberMeSecurityConfig;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SystemSKeys;
@@ -53,23 +54,23 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @Configuration
 @ConditionalOnProperty(name = "jpsonic.feature.security", havingValue = "true", matchIfMissing = true)
 @EnableMethodSecurity(securedEnabled = true)
-public class ApplicationSecurity extends GlobalAuthenticationConfigurerAdapter {
+class ApplicationSecurity extends GlobalAuthenticationConfigurerAdapter {
 
     @Bean
-    public ServletContextInitializer servletContextInitializer() {
+    ServletContextInitializer servletContextInitializer() {
         return context -> context.setSessionTrackingModes(EnumSet.of(SessionTrackingMode.COOKIE));
     }
 
     @Bean
-    public PasswordEncoder passwordEncoder() {
+    PasswordEncoder passwordEncoder() {
         return new PlainTextPasswordEncoder();
     }
 
     @EnableWebSecurity
-    public static class AuthenticationManagerConfig {
+    static class AuthenticationManagerConfig {
 
         @Autowired
-        public void configure(SettingsFacade settingsFacade, UserService userService,
+        void configure(SettingsFacade settingsFacade, UserService userService,
                 AuthenticationManagerBuilder auth,
                 CustomUserDetailsContextMapper customUserDetailsContextMapper) throws Exception {
             if (settingsFacade.get(SKeys.advanced.ldap.enabled)) {
@@ -96,7 +97,7 @@ public class ApplicationSecurity extends GlobalAuthenticationConfigurerAdapter {
         }
 
         @Bean
-        public AuthenticationManager authenticationManager(
+        AuthenticationManager authenticationManager(
                 AuthenticationConfiguration authenticationConfiguration) throws Exception {
             return authenticationConfiguration.getAuthenticationManager();
         }
@@ -104,18 +105,24 @@ public class ApplicationSecurity extends GlobalAuthenticationConfigurerAdapter {
 
     @Order(1)
     @Import(UpnpSecurityConfig.class)
-    public static class Config1 {
+    static class Config1 {
     }
 
     @EnableWebSecurity
     @Order(2)
     @Import(ExtSecurityConfig.class)
-    public static class Config2 {
+    static class Config2 {
     }
 
     @EnableWebSecurity
     @Order(3)
+    @Import(RememberMeSecurityConfig.class)
+    static class Config3 {
+    }
+
+    @EnableWebSecurity
+    @Order(4)
     @Import(ApiSecurityConfig.class)
-    public static class Config3 {
+    static class Config4 {
     }
 }

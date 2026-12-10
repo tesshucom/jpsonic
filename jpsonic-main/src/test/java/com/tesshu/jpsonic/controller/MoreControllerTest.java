@@ -31,10 +31,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.provider.master.GenreMasterProvider;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.persistence.api.entity.Player;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.PlayerService;
 import com.tesshu.jpsonic.service.ServiceMockUtils;
 import com.tesshu.jpsonic.service.UserService;
@@ -55,11 +55,11 @@ class MoreControllerTest {
 
     @BeforeEach
     void setup() throws ExecutionException, URISyntaxException {
-        MusicFolderService musicFolderService = mock(MusicFolderService.class);
+        MusicFolderProvider musicFolderProvider = mock(MusicFolderProvider.class);
         GenreMasterProvider genreMasterProvider = mock(GenreMasterProvider.class);
         PlayerService playerService = mock(PlayerService.class);
         mockMvc = MockMvcBuilders
-            .standaloneSetup(new MoreController(musicFolderService, mock(UserService.class),
+            .standaloneSetup(new MoreController(musicFolderProvider, mock(UserService.class),
                     genreMasterProvider))
             .build();
         Mockito
@@ -73,7 +73,7 @@ class MoreControllerTest {
                     Path.of(MoreControllerTest.class.getResource("/MEDIAS").toURI()).toString(),
                     "MEDIAS", true, now(), 1, false));
         Mockito
-            .when(musicFolderService.getMusicFoldersForUser(ServiceMockUtils.ADMIN_NAME))
+            .when(musicFolderProvider.findMusicFoldersForUser(ServiceMockUtils.ADMIN_NAME))
             .thenReturn(musicFolders);
     }
 

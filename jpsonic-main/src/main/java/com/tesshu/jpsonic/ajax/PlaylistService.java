@@ -30,16 +30,16 @@ import java.util.List;
 import java.util.Locale;
 import java.util.ResourceBundle;
 
-import com.tesshu.jpsonic.feature.filesystem.LibraryAccessPolicy;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.feature.i18n.AirsonicLocaleResolver;
 import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
+import com.tesshu.jpsonic.infrastructure.filesystem.LibraryAccessPolicy;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.entity.Player;
 import com.tesshu.jpsonic.persistence.api.entity.Playlist;
 import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao;
 import com.tesshu.jpsonic.service.MediaFileService;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.PlayerService;
 import com.tesshu.jpsonic.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -57,7 +57,7 @@ import org.springframework.web.bind.ServletRequestBindingException;
 @Service("ajaxPlaylistService")
 public class PlaylistService {
 
-    private final MusicFolderService musicFolderService;
+    private final MusicFolderProvider musicFolderProvider;
     private final LibraryAccessPolicy libraryAccessPolicy;
     private final UserService userService;
     private final MediaFileService mediaFileService;
@@ -68,7 +68,7 @@ public class PlaylistService {
     private final AjaxHelper ajaxHelper;
     private final DatabaseTime databaseTime;
 
-    public PlaylistService(MusicFolderService musicFolderService,
+    public PlaylistService(MusicFolderProvider musicFolderProvider,
             LibraryAccessPolicy libraryAccessPolicy, UserService userService,
             MediaFileService mediaFileService,
             @Qualifier("playlistService") com.tesshu.jpsonic.service.PlaylistService deligate,
@@ -76,7 +76,7 @@ public class PlaylistService {
             AirsonicLocaleResolver airsonicLocaleResolver, AjaxHelper ajaxHelper,
             DatabaseTime databaseTime) {
         super();
-        this.musicFolderService = musicFolderService;
+        this.musicFolderProvider = musicFolderProvider;
         this.libraryAccessPolicy = libraryAccessPolicy;
         this.userService = userService;
         this.mediaFileService = mediaFileService;
@@ -191,7 +191,7 @@ public class PlaylistService {
         playlist.setName(bundle.getString("top.starred") + " " + formatter.format(now));
 
         deligate.createPlaylist(playlist);
-        List<MusicFolder> musicFolders = musicFolderService.getMusicFoldersForUser(username);
+        List<MusicFolder> musicFolders = musicFolderProvider.findMusicFoldersForUser(username);
         List<MediaFile> songs = mediaFileDao
             .getStarredFiles(0, Integer.MAX_VALUE, username, musicFolders);
         deligate.setFilesInPlaylist(playlist.getId(), songs);

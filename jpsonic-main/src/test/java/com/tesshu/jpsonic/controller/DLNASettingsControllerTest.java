@@ -41,6 +41,8 @@ import com.tesshu.jpsonic.domain.model.MenuItem.ViewType;
 import com.tesshu.jpsonic.domain.model.TranscodingDefinition.BitRateLimit;
 import com.tesshu.jpsonic.domain.provider.master.YearInterval;
 import com.tesshu.jpsonic.domain.provider.master.YearMasterCriteria.YearMasterSort;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
+import com.tesshu.jpsonic.domain.registrar.MusicFolderRegistrar;
 import com.tesshu.jpsonic.domain.system.MenuItemId;
 import com.tesshu.jpsonic.domain.type.GenreMasterSort;
 import com.tesshu.jpsonic.feature.crypt.upnp.KeyRotationType;
@@ -55,7 +57,6 @@ import com.tesshu.jpsonic.infrastructure.search.UPnPSearchMethod;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
 import com.tesshu.jpsonic.persistence.api.entity.Player;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.PlayerService;
 import com.tesshu.jpsonic.service.ServiceMockUtils;
 import com.tesshu.jpsonic.service.ShareService;
@@ -83,7 +84,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 class DLNASettingsControllerTest {
 
     private SettingsFacade settingsFacade;
-    private MusicFolderService musicFolderService;
+    private MusicFolderProvider musicFolderProvider;
+    private MusicFolderRegistrar musicFolderRegistrar;
     private PlayerService playerService;
     private UPnPService upnpService;
     private UpnpKeyManager upnpKeyManager;
@@ -98,7 +100,8 @@ class DLNASettingsControllerTest {
 
     @Ignore
     void init() {
-        musicFolderService = mock(MusicFolderService.class);
+        musicFolderProvider = mock(MusicFolderProvider.class);
+        musicFolderRegistrar = mock(MusicFolderRegistrar.class);
         playerService = mock(PlayerService.class);
         upnpService = mock(UPnPService.class);
         upnpKeyManager = mock(UpnpKeyManager.class);
@@ -106,10 +109,11 @@ class DLNASettingsControllerTest {
         AuthKey authKey = new AuthKey(AuthKeyType.UPNP, "dummyKey", Instant.now());
         when(upnpKeyManager.getAuthKey()).thenReturn(authKey);
 
-        controller = new DLNASettingsController(settingsFacade, musicFolderService,
-                mock(UserService.class), playerService, mock(TranscodingService.class), upnpService,
-                mock(ShareService.class), mock(MenuItemManager.class), upnpKeyManager,
-                mock(OutlineHelpSelector.class), DatabaseTimeTestUtils.createDatabaseTime());
+        controller = new DLNASettingsController(settingsFacade, musicFolderProvider,
+                musicFolderRegistrar, mock(UserService.class), playerService,
+                mock(TranscodingService.class), upnpService, mock(ShareService.class),
+                mock(MenuItemManager.class), upnpKeyManager, mock(OutlineHelpSelector.class),
+                DatabaseTimeTestUtils.createDatabaseTime());
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
@@ -190,10 +194,9 @@ class DLNASettingsControllerTest {
                 .withBoolean(UPnPSKeys.basic.enabled, false)
                 .buildWithDefault();
             init();
-            musicFolderService = mock(MusicFolderService.class);
             upnpService = mock(UPnPService.class);
-            controller = new DLNASettingsController(settingsFacade, musicFolderService,
-                    mock(UserService.class), mock(PlayerService.class),
+            controller = new DLNASettingsController(settingsFacade, musicFolderProvider,
+                    musicFolderRegistrar, mock(UserService.class), mock(PlayerService.class),
                     mock(TranscodingService.class), upnpService, mock(ShareService.class),
                     mock(MenuItemManager.class), upnpKeyManager, mock(OutlineHelpSelector.class),
                     DatabaseTimeTestUtils.createDatabaseTime());
@@ -216,12 +219,11 @@ class DLNASettingsControllerTest {
                 .withBoolean(UPnPSKeys.basic.enabled, false)
                 .buildWithDefault();
             init();
-            musicFolderService = mock(MusicFolderService.class);
 
             MenuItemManager menuItemManager = mock(MenuItemManager.class);
             upnpService = mock(UPnPService.class);
-            controller = new DLNASettingsController(settingsFacade, musicFolderService,
-                    mock(UserService.class), mock(PlayerService.class),
+            controller = new DLNASettingsController(settingsFacade, musicFolderProvider,
+                    musicFolderRegistrar, mock(UserService.class), mock(PlayerService.class),
                     mock(TranscodingService.class), upnpService, mock(ShareService.class),
                     menuItemManager, upnpKeyManager, mock(OutlineHelpSelector.class),
                     DatabaseTimeTestUtils.createDatabaseTime());
@@ -295,8 +297,8 @@ class DLNASettingsControllerTest {
 
         @Ignore
         void init() {
-            controller = new DLNASettingsController(settingsFacade, mock(MusicFolderService.class),
-                    mock(UserService.class), mock(PlayerService.class),
+            controller = new DLNASettingsController(settingsFacade, musicFolderProvider,
+                    musicFolderRegistrar, mock(UserService.class), mock(PlayerService.class),
                     mock(TranscodingService.class), mock(UPnPService.class),
                     mock(ShareService.class), mock(MenuItemManager.class), upnpKeyManager,
                     mock(OutlineHelpSelector.class), DatabaseTimeTestUtils.createDatabaseTime());

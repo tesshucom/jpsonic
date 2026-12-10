@@ -7,18 +7,17 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 import java.util.List;
 
-import com.tesshu.jpsonic.AbstractNeedsScan;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.model.summary.YearAlbumEntry;
 import com.tesshu.jpsonic.domain.provider.master.YearInterval;
 import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
+import com.tesshu.jpsonic.domain.registrar.MusicFolderRegistrar;
 import com.tesshu.jpsonic.feature.upnp.UPnPSKeys;
 import com.tesshu.jpsonic.feature.upnp.content.ProcId;
 import com.tesshu.jpsonic.feature.upnp.content.processor.composite.FYearOrFYAlbum;
 import com.tesshu.jpsonic.feature.upnp.content.processor.composite.FolderOrFYear;
-import com.tesshu.jpsonic.infrastructure.scanner.MusicFolderServiceImpl;
+import com.tesshu.jpsonic.infrastructure.scanner.AbstractNeedsScan;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
@@ -36,10 +35,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class AlbumId3ByFolderYearProcTest extends AbstractNeedsScan {
     
+    private static final String USERNAME_GUEST = "guest";
+    
     @Autowired
     private AlbumId3ByFolderYearProc proc;
     @Autowired
-    private MusicFolderService musicFolderService;
+    private MusicFolderRegistrar musicFolderRegistrar;
     @Autowired
     private MusicFolderProvider musicFolderProvider;
     @Autowired
@@ -58,26 +59,24 @@ public class AlbumId3ByFolderYearProcTest extends AbstractNeedsScan {
     }
 
     private List<Integer> setSingleFolder() {
-        List<Integer> allIds = musicFolderService
-            .getAllMusicFolders()
+        List<Integer> allIds = musicFolderProvider
+            .findAllMusicFolders()
             .stream()
-            .map(MusicFolder::getId)
+            .map(MusicFolder::id)
             .toList();
-        musicFolderService
-            .getAllMusicFolders()
+        musicFolderProvider
+            .findAllMusicFolders()
             .stream()
-            .filter(f -> "Music".equals(f.getName()))
+            .filter(f -> "Music".equals(f.name()))
             .findFirst()
             .ifPresent(f -> {
-                musicFolderService
-                    .setMusicFoldersForUser(MusicFolderServiceImpl.USERNAME_GUEST,
-                            List.of(f.getId()));
+                musicFolderRegistrar.setMusicFoldersForUser(USERNAME_GUEST, List.of(f.id()));
             });
         return allIds;
     }
     
     private void revertFolder(List<Integer> allIds) {
-        musicFolderService.setMusicFoldersForUser(MusicFolderServiceImpl.USERNAME_GUEST, allIds);
+        musicFolderRegistrar.setMusicFoldersForUser(USERNAME_GUEST, allIds);
     }
 
     @Test
@@ -95,7 +94,7 @@ public class AlbumId3ByFolderYearProcTest extends AbstractNeedsScan {
 
         // single folder
         List<Integer> allIds = setSingleFolder();
-        assertEquals(1, musicFolderProvider.getGuestFolders().size());
+        assertEquals(1, musicFolderProvider.findGuestFolders().size());
 
         // single folder test
         folderOrFYear = proc.getDirectChildren(0, 1).get(0);
@@ -110,7 +109,7 @@ public class AlbumId3ByFolderYearProcTest extends AbstractNeedsScan {
 
         // revert
         revertFolder(allIds);
-        assertEquals(2, musicFolderProvider.getGuestFolders().size());
+        assertEquals(2, musicFolderProvider.findGuestFolders().size());
     }
 
     @Test
@@ -123,7 +122,7 @@ public class AlbumId3ByFolderYearProcTest extends AbstractNeedsScan {
         
         // single folder
         List<Integer> allIds = setSingleFolder();
-        assertEquals(1, musicFolderProvider.getGuestFolders().size());
+        assertEquals(1, musicFolderProvider.findGuestFolders().size());
 
         // single folder test
         folderOrFYear = proc.getDirectChildren(0, Integer.MAX_VALUE);
@@ -134,7 +133,7 @@ public class AlbumId3ByFolderYearProcTest extends AbstractNeedsScan {
 
         // revert
         revertFolder(allIds);
-        assertEquals(2, musicFolderProvider.getGuestFolders().size());
+        assertEquals(2, musicFolderProvider.findGuestFolders().size());
     }
 
     @Test
@@ -144,14 +143,14 @@ public class AlbumId3ByFolderYearProcTest extends AbstractNeedsScan {
 
         // single folder
         List<Integer> allIds = setSingleFolder();
-        assertEquals(1, musicFolderProvider.getGuestFolders().size());
+        assertEquals(1, musicFolderProvider.findGuestFolders().size());
 
         // single folder test
         assertEquals(3, proc.getDirectChildrenCount());
 
         // revert
         revertFolder(allIds);
-        assertEquals(2, musicFolderProvider.getGuestFolders().size());
+        assertEquals(2, musicFolderProvider.findGuestFolders().size());
     }
 
     @Test
@@ -171,7 +170,7 @@ public class AlbumId3ByFolderYearProcTest extends AbstractNeedsScan {
 
         // single folder
         List<Integer> allIds = setSingleFolder();
-        assertEquals(1, musicFolderProvider.getGuestFolders().size());
+        assertEquals(1, musicFolderProvider.findGuestFolders().size());
 
         // single folder test
         folderOrFYear = proc.getDirectChildren(0, 1).get(0);
@@ -186,7 +185,7 @@ public class AlbumId3ByFolderYearProcTest extends AbstractNeedsScan {
 
         // revert
         revertFolder(allIds);
-        assertEquals(2, musicFolderProvider.getGuestFolders().size());
+        assertEquals(2, musicFolderProvider.findGuestFolders().size());
     }
 
     @Test
@@ -202,7 +201,7 @@ public class AlbumId3ByFolderYearProcTest extends AbstractNeedsScan {
 
         // single folder
         List<Integer> allIds = setSingleFolder();
-        assertEquals(1, musicFolderProvider.getGuestFolders().size());
+        assertEquals(1, musicFolderProvider.findGuestFolders().size());
 
         // single folder test
         folderOrFYear = proc.getDirectChildren(0, 1).get(0);
@@ -215,7 +214,7 @@ public class AlbumId3ByFolderYearProcTest extends AbstractNeedsScan {
 
         // revert
         revertFolder(allIds);
-        assertEquals(2, musicFolderProvider.getGuestFolders().size());
+        assertEquals(2, musicFolderProvider.findGuestFolders().size());
     }
 
     @Test
@@ -241,7 +240,7 @@ public class AlbumId3ByFolderYearProcTest extends AbstractNeedsScan {
 
         // single folder
         List<Integer> allIds = setSingleFolder();
-        assertEquals(1, musicFolderProvider.getGuestFolders().size());
+        assertEquals(1, musicFolderProvider.findGuestFolders().size());
 
         // single folder test
         folderOrFYear = proc.getDirectChildren(0, 1).get(0);
@@ -273,7 +272,7 @@ public class AlbumId3ByFolderYearProcTest extends AbstractNeedsScan {
 
         // revert
         revertFolder(allIds);
-        assertEquals(2, musicFolderProvider.getGuestFolders().size());
+        assertEquals(2, musicFolderProvider.findGuestFolders().size());
     }
 
     @Test
@@ -303,7 +302,7 @@ public class AlbumId3ByFolderYearProcTest extends AbstractNeedsScan {
 
         // single folder
         List<Integer> allIds = setSingleFolder();
-        assertEquals(1, musicFolderProvider.getGuestFolders().size());
+        assertEquals(1, musicFolderProvider.findGuestFolders().size());
 
         // single folder test
         folderOrFYear = proc.getDirectChildren(0, 1).get(0);
@@ -329,7 +328,7 @@ public class AlbumId3ByFolderYearProcTest extends AbstractNeedsScan {
 
         // revert
         revertFolder(allIds);
-        assertEquals(2, musicFolderProvider.getGuestFolders().size());
+        assertEquals(2, musicFolderProvider.findGuestFolders().size());
     }
 
     @Test
@@ -360,7 +359,7 @@ public class AlbumId3ByFolderYearProcTest extends AbstractNeedsScan {
 
         // single folder
         List<Integer> allIds = setSingleFolder();
-        assertEquals(1, musicFolderProvider.getGuestFolders().size());
+        assertEquals(1, musicFolderProvider.findGuestFolders().size());
 
         // single folder test
         folderOrFYear = proc.getDirectChildren(0, 1).get(0);
@@ -390,7 +389,7 @@ public class AlbumId3ByFolderYearProcTest extends AbstractNeedsScan {
 
         // revert
         revertFolder(allIds);
-        assertEquals(2, musicFolderProvider.getGuestFolders().size());
+        assertEquals(2, musicFolderProvider.findGuestFolders().size());
     }
 
 }

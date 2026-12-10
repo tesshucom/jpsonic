@@ -38,20 +38,23 @@ import java.util.concurrent.TimeUnit;
 
 import com.tesshu.jpsonic.TestCaseUtils;
 import com.tesshu.jpsonic.ajax.LyricsService;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.model.TranscodingDefinition.BitRateLimit;
 import com.tesshu.jpsonic.domain.provider.master.GenreMasterProvider;
+import com.tesshu.jpsonic.domain.provider.resource.ArtistProvider;
 import com.tesshu.jpsonic.domain.provider.resource.MediaFileProvider;
 import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.domain.provider.resource.MusicIndexProvider;
 import com.tesshu.jpsonic.domain.provider.resource.ServerLocaleProvider;
+import com.tesshu.jpsonic.domain.provider.state.ScannerManager;
 import com.tesshu.jpsonic.domain.system.AlbumListType;
-import com.tesshu.jpsonic.feature.filesystem.LibraryAccessPolicy;
 import com.tesshu.jpsonic.feature.i18n.AirsonicLocaleResolver;
 import com.tesshu.jpsonic.feature.stream.DownloadController;
 import com.tesshu.jpsonic.feature.stream.StreamController;
 import com.tesshu.jpsonic.feature.upnp.UPnPSKeys;
 import com.tesshu.jpsonic.infrastructure.core.NeedsTranscode;
 import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
+import com.tesshu.jpsonic.infrastructure.filesystem.LibraryAccessPolicy;
 import com.tesshu.jpsonic.infrastructure.locale.ServerLocaleManager;
 import com.tesshu.jpsonic.infrastructure.scanner.AbstractNeedsScan;
 import com.tesshu.jpsonic.infrastructure.scanner.HttpSearchCriteriaDirector;
@@ -60,9 +63,7 @@ import com.tesshu.jpsonic.infrastructure.scanner.WritableMediaFileService;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
 import com.tesshu.jpsonic.persistence.api.entity.Album;
-import com.tesshu.jpsonic.persistence.api.entity.Artist;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.entity.Player;
 import com.tesshu.jpsonic.persistence.api.entity.Playlist;
 import com.tesshu.jpsonic.persistence.api.entity.PodcastEpisode;
@@ -79,8 +80,6 @@ import com.tesshu.jpsonic.service.BookmarkService;
 import com.tesshu.jpsonic.service.InternetRadioService;
 import com.tesshu.jpsonic.service.LastFmService;
 import com.tesshu.jpsonic.service.MediaFileService;
-import com.tesshu.jpsonic.service.MediaScannerService;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.PlayerService;
 import com.tesshu.jpsonic.service.PlaylistService;
 import com.tesshu.jpsonic.service.PodcastService;
@@ -143,14 +142,13 @@ class SubsonicRESTControllerTest {
         private TopController topController;
         private SubsonicRESTController controller;
         private PodcastService podcastService;
-        private MediaScannerService mediaScannerService;
+        private ScannerManager scannerManager;
 
         @BeforeEach
         void setup() {
             final SettingsFacade settingsFacade = SettingsFacadeBuilder.create().buildWithDefault();
             final ServerLocaleProvider serverLocaleProvider = new ServerLocaleManager(
                     settingsFacade);
-            final MusicFolderService musicFolderService = mock(MusicFolderService.class);
             userService = mock(UserService.class);
             final PlayerService playerService = mock(PlayerService.class);
             final MediaFileService mediaFileService = mock(MediaFileService.class);
@@ -182,21 +180,21 @@ class SubsonicRESTControllerTest {
             final AlbumDao albumDao = mock(AlbumDao.class);
             final BookmarkService bookmarkService = mock(BookmarkService.class);
             final PlayQueueDao playQueueDao = mock(PlayQueueDao.class);
-            mediaScannerService = mock(MediaScannerService.class);
+            scannerManager = mock(ScannerManager.class);
             final AirsonicLocaleResolver airsonicLocaleResolver = mock(
                     AirsonicLocaleResolver.class);
             final HttpSearchCriteriaDirector director = mock(HttpSearchCriteriaDirector.class);
             controller = new SubsonicRESTController(settingsFacade, serverLocaleProvider,
-                    musicFolderService, mock(LibraryAccessPolicy.class), userService, playerService,
-                    mediaFileService, mock(MediaFileProvider.class), writableMediaFileService,
-                    lastFmService, mock(MusicFolderProvider.class), musicIndexProvider,
-                    transcodingService, downloadController, coverArtController, avatarController,
+                    mock(LibraryAccessPolicy.class), userService, playerService, mediaFileService,
+                    mock(MediaFileProvider.class), writableMediaFileService, lastFmService,
+                    mock(MusicFolderProvider.class), musicIndexProvider, transcodingService,
+                    downloadController, coverArtController, avatarController,
                     userSettingsController, topController, statusService, streamController,
                     hlsController, shareService, playlistService, lyricsService,
                     audioScrobblerService, podcastService, ratingService, mediaSearchProvider,
                     genreMasterProvider, internetRadioService, mediaFileDao, artistDao, albumDao,
-                    bookmarkService, playQueueDao, mediaScannerService, airsonicLocaleResolver,
-                    director, DatabaseTimeTestUtils.createDatabaseTime());
+                    bookmarkService, playQueueDao, scannerManager, airsonicLocaleResolver, director,
+                    DatabaseTimeTestUtils.createDatabaseTime());
         }
 
         @Test
@@ -221,7 +219,7 @@ class SubsonicRESTControllerTest {
                 .refreshAllChannels(Mockito.anyBoolean());
             Mockito.clearInvocations(podcastService);
 
-            Mockito.when(mediaScannerService.isScanning()).thenReturn(true);
+            Mockito.when(scannerManager.isScanning()).thenReturn(true);
             controller.refreshPodcasts(new MockHttpServletRequest(), new MockHttpServletResponse());
             Mockito
                 .verify(podcastService, Mockito.never())
@@ -243,7 +241,7 @@ class SubsonicRESTControllerTest {
             Mockito.verify(podcastService, Mockito.times(1)).createChannel(podcastUrl);
             Mockito.clearInvocations(podcastService);
 
-            Mockito.when(mediaScannerService.isScanning()).thenReturn(true);
+            Mockito.when(scannerManager.isScanning()).thenReturn(true);
             controller.createPodcastChannel(req, new MockHttpServletResponse());
             Mockito.verify(podcastService, Mockito.never()).createChannel(podcastUrl);
         }
@@ -268,7 +266,7 @@ class SubsonicRESTControllerTest {
             Mockito.verify(podcastService, Mockito.times(1)).downloadEpisode(episode);
             Mockito.clearInvocations(podcastService);
 
-            Mockito.when(mediaScannerService.isScanning()).thenReturn(true);
+            Mockito.when(scannerManager.isScanning()).thenReturn(true);
             controller.downloadPodcastEpisode(req, new MockHttpServletResponse());
             Mockito.verify(podcastService, Mockito.never()).downloadEpisode(episode);
         }
@@ -283,7 +281,6 @@ class SubsonicRESTControllerTest {
 
         @Autowired
         private MockMvc mvc;
-
         @Autowired
         private SubsonicRESTController subsonicRESTController;
         @Autowired
@@ -301,9 +298,11 @@ class SubsonicRESTControllerTest {
         @Autowired
         private MediaFileDao mediaFileDao;
         @Autowired
-        private ArtistDao artistDao;
+        private ArtistProvider artistProvider;
         @Autowired
         private AlbumDao albumDao;
+        @Autowired
+        private MusicFolderProvider musicFolderProvider;
 
         @Override
         public List<MusicFolder> getMusicFolders() {
@@ -546,7 +545,7 @@ class SubsonicRESTControllerTest {
                         .param(Attributes.Request.F.value(), EXPECTED_FORMAT)
                         .param(Attributes.Request.GENRE.value(), "genre")
                         .param(Attributes.Request.MUSIC_FOLDER_ID.value(),
-                                musicFolders.get(0).getId().toString())
+                                Integer.toString(musicFolders.get(0).id()))
                         .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(MockMvcResultMatchers.status().isOk())
                     .andExpect(
@@ -563,7 +562,7 @@ class SubsonicRESTControllerTest {
                         .param(Attributes.Request.F.value(), EXPECTED_FORMAT)
                         .param(Attributes.Request.GENRE.value(), "genre")
                         .param(Attributes.Request.MUSIC_FOLDER_ID.value(),
-                                musicFolders.get(0).getId().toString())
+                                Integer.toString(musicFolders.get(0).id()))
                         .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(MockMvcResultMatchers.status().isOk())
                     .andExpect(
@@ -661,7 +660,9 @@ class SubsonicRESTControllerTest {
 
         @Test
         void testGetSimilarSongs2() throws ExecutionException {
-            Artist artist = artistDao.getAlphabetialArtists(0, 1, musicFolders).get(0);
+            com.tesshu.jpsonic.domain.model.Artist artist = artistProvider
+                .findArtists(musicFolders, 0, 1)
+                .get(0);
             try {
 
                 mvc
@@ -672,7 +673,7 @@ class SubsonicRESTControllerTest {
                         .param(Attributes.Request.U.value(), ServiceMockUtils.ADMIN_NAME)
                         .param(Attributes.Request.P.value(), ADMIN_PASS)
                         .param(Attributes.Request.F.value(), EXPECTED_FORMAT)
-                        .param(Attributes.Request.ID.value(), Integer.toString(artist.getId()))
+                        .param(Attributes.Request.ID.value(), Integer.toString(artist.id()))
                         .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(MockMvcResultMatchers.status().isOk())
                     .andExpect(
@@ -687,7 +688,7 @@ class SubsonicRESTControllerTest {
                         .param(Attributes.Request.U.value(), ServiceMockUtils.ADMIN_NAME)
                         .param(Attributes.Request.P.value(), ADMIN_PASS)
                         .param(Attributes.Request.F.value(), EXPECTED_FORMAT)
-                        .param(Attributes.Request.ID.value(), Integer.toString(artist.getId()))
+                        .param(Attributes.Request.ID.value(), Integer.toString(artist.id()))
                         .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(MockMvcResultMatchers.status().isOk())
                     .andExpect(
@@ -702,7 +703,9 @@ class SubsonicRESTControllerTest {
 
         @Test
         void testGetTopSongs() throws ExecutionException {
-            Artist artist = artistDao.getAlphabetialArtists(0, 1, musicFolders).get(0);
+            com.tesshu.jpsonic.domain.model.Artist artist = artistProvider
+                .findArtists(musicFolders, 0, 1)
+                .get(0);
             try {
 
                 mvc
@@ -713,7 +716,7 @@ class SubsonicRESTControllerTest {
                         .param(Attributes.Request.U.value(), ServiceMockUtils.ADMIN_NAME)
                         .param(Attributes.Request.P.value(), ADMIN_PASS)
                         .param(Attributes.Request.F.value(), EXPECTED_FORMAT)
-                        .param(Attributes.Request.ARTIST.value(), artist.getName())
+                        .param(Attributes.Request.ARTIST.value(), artist.name())
                         .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(MockMvcResultMatchers.status().isOk())
                     .andExpect(
@@ -728,7 +731,7 @@ class SubsonicRESTControllerTest {
                         .param(Attributes.Request.U.value(), ServiceMockUtils.ADMIN_NAME)
                         .param(Attributes.Request.P.value(), ADMIN_PASS)
                         .param(Attributes.Request.F.value(), EXPECTED_FORMAT)
-                        .param(Attributes.Request.ARTIST.value(), artist.getName())
+                        .param(Attributes.Request.ARTIST.value(), artist.name())
                         .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(MockMvcResultMatchers.status().isOk())
                     .andExpect(
@@ -788,7 +791,9 @@ class SubsonicRESTControllerTest {
 
         @Test
         void testGetArtistInfo2() throws ExecutionException {
-            Artist artist = artistDao.getAlphabetialArtists(0, 1, musicFolders).get(0);
+            com.tesshu.jpsonic.domain.model.Artist artist = artistProvider
+                .findArtists(musicFolders, 0, 1)
+                .get(0);
             try {
 
                 mvc
@@ -799,7 +804,7 @@ class SubsonicRESTControllerTest {
                         .param(Attributes.Request.U.value(), ServiceMockUtils.ADMIN_NAME)
                         .param(Attributes.Request.P.value(), ADMIN_PASS)
                         .param(Attributes.Request.F.value(), EXPECTED_FORMAT)
-                        .param(Attributes.Request.ID.value(), Integer.toString(artist.getId()))
+                        .param(Attributes.Request.ID.value(), Integer.toString(artist.id()))
                         .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(MockMvcResultMatchers.status().isOk())
                     .andExpect(
@@ -814,7 +819,7 @@ class SubsonicRESTControllerTest {
                         .param(Attributes.Request.U.value(), ServiceMockUtils.ADMIN_NAME)
                         .param(Attributes.Request.P.value(), ADMIN_PASS)
                         .param(Attributes.Request.F.value(), EXPECTED_FORMAT)
-                        .param(Attributes.Request.ID.value(), Integer.toString(artist.getId()))
+                        .param(Attributes.Request.ID.value(), Integer.toString(artist.id()))
                         .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(MockMvcResultMatchers.status().isOk())
                     .andExpect(
@@ -829,7 +834,9 @@ class SubsonicRESTControllerTest {
 
         @Test
         void testGetArtist() throws ExecutionException {
-            Artist artist = artistDao.getAlphabetialArtists(0, 1, musicFolders).get(0);
+            com.tesshu.jpsonic.domain.model.Artist artist = artistProvider
+                .findArtists(musicFolders, 0, 1)
+                .get(0);
             try {
 
                 mvc
@@ -840,7 +847,7 @@ class SubsonicRESTControllerTest {
                         .param(Attributes.Request.U.value(), ServiceMockUtils.ADMIN_NAME)
                         .param(Attributes.Request.P.value(), ADMIN_PASS)
                         .param(Attributes.Request.F.value(), EXPECTED_FORMAT)
-                        .param(Attributes.Request.ID.value(), Integer.toString(artist.getId()))
+                        .param(Attributes.Request.ID.value(), Integer.toString(artist.id()))
                         .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(MockMvcResultMatchers.status().isOk())
                     .andExpect(
@@ -855,7 +862,7 @@ class SubsonicRESTControllerTest {
                         .param(Attributes.Request.U.value(), ServiceMockUtils.ADMIN_NAME)
                         .param(Attributes.Request.P.value(), ADMIN_PASS)
                         .param(Attributes.Request.F.value(), EXPECTED_FORMAT)
-                        .param(Attributes.Request.ID.value(), Integer.toString(artist.getId()))
+                        .param(Attributes.Request.ID.value(), Integer.toString(artist.id()))
                         .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(MockMvcResultMatchers.status().isOk())
                     .andExpect(
@@ -968,7 +975,7 @@ class SubsonicRESTControllerTest {
                         .param(Attributes.Request.F.value(), EXPECTED_FORMAT)
                         .contentType(MediaType.APPLICATION_JSON)
                         .param(Attributes.Request.ID.value(),
-                                Integer.toString(musicFolders.get(0).getId())))
+                                Integer.toString(musicFolders.get(0).id())))
                     .andExpect(MockMvcResultMatchers.status().isOk())
                     .andExpect(
                             MockMvcResultMatchers.jsonPath(JSON_PATH_STATUS).value(JSON_VALUE_OK))
@@ -984,7 +991,7 @@ class SubsonicRESTControllerTest {
                         .param(Attributes.Request.F.value(), EXPECTED_FORMAT)
                         .contentType(MediaType.APPLICATION_JSON)
                         .param(Attributes.Request.ID.value(),
-                                Integer.toString(musicFolders.get(0).getId())))
+                                Integer.toString(musicFolders.get(0).id())))
                     .andExpect(MockMvcResultMatchers.status().isOk())
                     .andExpect(
                             MockMvcResultMatchers.jsonPath(JSON_PATH_STATUS).value(JSON_VALUE_OK))
@@ -1410,7 +1417,7 @@ class SubsonicRESTControllerTest {
                         .param(Attributes.Request.F.value(), EXPECTED_FORMAT)
                         .param(Attributes.Request.TYPE.value(), AlbumListType.NEWEST.getId())
                         .param(Attributes.Request.MUSIC_FOLDER_ID.value(),
-                                Integer.toString(musicFolders.get(0).getId()))
+                                Integer.toString(musicFolders.get(0).id()))
                         .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(MockMvcResultMatchers.status().isOk())
                     .andExpect(
@@ -1427,7 +1434,7 @@ class SubsonicRESTControllerTest {
                         .param(Attributes.Request.F.value(), EXPECTED_FORMAT)
                         .param(Attributes.Request.TYPE.value(), AlbumListType.NEWEST.getId())
                         .param(Attributes.Request.MUSIC_FOLDER_ID.value(),
-                                Integer.toString(musicFolders.get(0).getId()))
+                                Integer.toString(musicFolders.get(0).id()))
                         .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(MockMvcResultMatchers.status().isOk())
                     .andExpect(
@@ -1454,7 +1461,7 @@ class SubsonicRESTControllerTest {
                         .param(Attributes.Request.F.value(), EXPECTED_FORMAT)
                         .param(Attributes.Request.TYPE.value(), AlbumListType.NEWEST.getId())
                         .param(Attributes.Request.MUSIC_FOLDER_ID.value(),
-                                Integer.toString(musicFolders.get(0).getId()))
+                                Integer.toString(musicFolders.get(0).id()))
                         .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(MockMvcResultMatchers.status().isOk())
                     .andExpect(
@@ -1471,7 +1478,7 @@ class SubsonicRESTControllerTest {
                         .param(Attributes.Request.F.value(), EXPECTED_FORMAT)
                         .param(Attributes.Request.TYPE.value(), AlbumListType.NEWEST.getId())
                         .param(Attributes.Request.MUSIC_FOLDER_ID.value(),
-                                Integer.toString(musicFolders.get(0).getId()))
+                                Integer.toString(musicFolders.get(0).id()))
                         .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(MockMvcResultMatchers.status().isOk())
                     .andExpect(
@@ -1626,7 +1633,7 @@ class SubsonicRESTControllerTest {
                 assertEquals(0, player.getPlayQueue().getFiles().size());
 
                 ShuffleSelectionParam criteria = new ShuffleSelectionParam(1, null, null, null,
-                        musicFolderDao.getAllMusicFolders());
+                        musicFolderProvider.findAllMusicFolders());
                 MediaFile song = mediaFileDao
                     .getRandomSongs(criteria, ServiceMockUtils.ADMIN_NAME)
                     .get(0);
@@ -1696,7 +1703,7 @@ class SubsonicRESTControllerTest {
                 assertEquals(0, player.getPlayQueue().getFiles().size());
 
                 ShuffleSelectionParam criteria = new ShuffleSelectionParam(1, null, null, null,
-                        musicFolderDao.getAllMusicFolders());
+                        musicFolderProvider.findAllMusicFolders());
                 MediaFile song = mediaFileDao
                     .getRandomSongs(criteria, ServiceMockUtils.ADMIN_NAME)
                     .get(0);

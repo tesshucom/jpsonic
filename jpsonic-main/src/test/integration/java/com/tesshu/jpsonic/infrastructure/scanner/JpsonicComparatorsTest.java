@@ -37,26 +37,18 @@ import java.util.SortedMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import com.tesshu.jpsonic.AbstractNeedsScan;
 import com.tesshu.jpsonic.controller.MainController;
 import com.tesshu.jpsonic.domain.model.Genre;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.model.MusicIndex;
 import com.tesshu.jpsonic.feature.upnp.UPnPSKeys;
-import com.tesshu.jpsonic.infrastructure.comparator.ComparatorsFacade;
-import com.tesshu.jpsonic.infrastructure.comparator.JpsonicComparators;
-import com.tesshu.jpsonic.infrastructure.comparator.JpsonicComparatorsTestUtils;
-import com.tesshu.jpsonic.infrastructure.comparator.JpsonicComparators.OrderBy;
 import com.tesshu.jpsonic.infrastructure.language.MetadataReadingProcessor;
 import com.tesshu.jpsonic.infrastructure.search.LegacySearch;
 import com.tesshu.jpsonic.infrastructure.search.LegacySearchResult;
 import com.tesshu.jpsonic.infrastructure.search.criteria.HttpSearchCriteria;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
-import com.tesshu.jpsonic.persistence.api.entity.Album;
-import com.tesshu.jpsonic.persistence.api.entity.Artist;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
-import com.tesshu.jpsonic.persistence.api.entity.MediaFile.MediaType;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.entity.PlayQueue;
 import com.tesshu.jpsonic.persistence.api.entity.Playlist;
 import com.tesshu.jpsonic.persistence.api.repository.PlaylistDao;
@@ -113,7 +105,9 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
     private JpsonicComparatorsTestUtils testUtils;
 
     @Autowired
-    protected JpsonicComparators comparators;
+    protected ExternalComparators externalComparators;
+    @Autowired
+    protected ScannerComparators scannerComparators;
     @Autowired
     protected ComparatorsFacade comparatorsFacade;
 
@@ -233,8 +227,8 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, false);
             settingsFacade.commitAll();
 
-            List<Artist> artists = testUtils.createReversedArtists();
-            artists.sort(comparators.artistOrderByAlpha());
+            List<ArtistRecord> artists = testUtils.createReversedArtists();
+            artists.sort(scannerComparators.artistOrderByAlpha());
             JpsonicComparatorsTestUtils.assertArtistOrder(artists, 14, 15, 16);
             assertEquals("episode 1", artists.get(14).getName());
             assertEquals("episode 19", artists.get(15).getName());
@@ -251,8 +245,8 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, false);
             settingsFacade.commitAll();
 
-            List<Artist> artists = testUtils.createReversedArtists();
-            artists.sort(comparators.artistOrderByAlpha());
+            List<ArtistRecord> artists = testUtils.createReversedArtists();
+            artists.sort(scannerComparators.artistOrderByAlpha());
             JpsonicComparatorsTestUtils.assertArtistOrder(artists, 14, 15, 16);
             assertEquals("episode 1", artists.get(14).getName());
             assertEquals("episode 2", artists.get(15).getName());
@@ -268,8 +262,8 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, false);
             settingsFacade.commitAll();
 
-            List<Album> albums = testUtils.createReversedAlbums();
-            albums.sort(comparators.albumOrderByAlpha());
+            List<AlbumRecord> albums = testUtils.createReversedAlbums();
+            albums.sort(scannerComparators.albumOrderByAlpha());
             JpsonicComparatorsTestUtils.assertAlbumOrder(albums, 14, 15, 16);
             assertEquals("episode 1", albums.get(14).getName());
             assertEquals("episode 19", albums.get(15).getName());
@@ -286,8 +280,8 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, false);
             settingsFacade.commitAll();
 
-            List<Album> albums = testUtils.createReversedAlbums();
-            albums.sort(comparators.albumOrderByAlpha());
+            List<AlbumRecord> albums = testUtils.createReversedAlbums();
+            albums.sort(scannerComparators.albumOrderByAlpha());
             JpsonicComparatorsTestUtils.assertAlbumOrder(albums, 14, 15, 16);
             assertEquals("episode 1", albums.get(14).getName());
             assertEquals("episode 2", albums.get(15).getName());
@@ -306,8 +300,8 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, true);
             settingsFacade.commitAll();
 
-            List<MediaFile> files = testUtils.createReversedMediArtists();
-            files.sort(comparators.mediaFileOrder(new MediaFile()));
+            List<MediaFile> files = testUtils.createReversedMediaArtists();
+            files.sort(externalComparators.mediaFileOrder(new MediaFile()));
             JpsonicComparatorsTestUtils.assertMediafileOrder(files, 14, 15, 16);
             assertEquals("episode 1", files.get(14).getName());
             assertEquals("episode 19", files.get(15).getName());
@@ -327,8 +321,8 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, true);
             settingsFacade.commitAll();
 
-            List<MediaFile> files = testUtils.createReversedMediArtists();
-            files.sort(comparators.mediaFileOrder(new MediaFile()));
+            List<MediaFile> files = testUtils.createReversedMediaArtists();
+            files.sort(externalComparators.mediaFileOrder(new MediaFile()));
             JpsonicComparatorsTestUtils.assertMediafileOrder(files, 14, 15, 16);
             assertEquals("episode 1", files.get(14).getName());
             assertEquals("episode 2", files.get(15).getName());
@@ -348,8 +342,8 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, true);
             settingsFacade.commitAll();
 
-            List<MediaFile> files = testUtils.createReversedMediArtists();
-            files.sort(comparators.mediaFileOrder(new MediaFile()));
+            List<MediaFile> files = testUtils.createReversedMediaArtists();
+            files.sort(externalComparators.mediaFileOrder(new MediaFile()));
             JpsonicComparatorsTestUtils.assertMediafileOrder(files, 14, 15, 16);
             assertEquals("episode 1", files.get(14).getName());
             assertEquals("episode 19", files.get(15).getName());
@@ -370,8 +364,8 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, true);
             settingsFacade.commitAll();
 
-            List<MediaFile> files = testUtils.createReversedMediArtists();
-            files.sort(comparators.mediaFileOrder(new MediaFile()));
+            List<MediaFile> files = testUtils.createReversedMediaArtists();
+            files.sort(externalComparators.mediaFileOrder(new MediaFile()));
             JpsonicComparatorsTestUtils.assertMediafileOrder(files, 14, 15, 16);
             assertEquals("episode 1", files.get(14).getName());
             assertEquals("episode 2", files.get(15).getName());
@@ -390,8 +384,8 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, true);
             settingsFacade.commitAll();
 
-            List<MediaFile> files = testUtils.createReversedMediArtists();
-            files.sort(comparators.mediaFileOrder(testUtils.createVariousMedifile()));
+            List<MediaFile> files = testUtils.createReversedMediaArtists();
+            files.sort(externalComparators.mediaFileOrder(testUtils.createVariousMedifile()));
             JpsonicComparatorsTestUtils.assertMediafileOrder(files, 14, 15, 16);
             assertEquals("episode 1", files.get(14).getName());
             assertEquals("episode 19", files.get(15).getName());
@@ -411,8 +405,8 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, true);
             settingsFacade.commitAll();
 
-            List<MediaFile> files = testUtils.createReversedMediArtists();
-            files.sort(comparators.mediaFileOrder(testUtils.createVariousMedifile()));
+            List<MediaFile> files = testUtils.createReversedMediaArtists();
+            files.sort(externalComparators.mediaFileOrder(testUtils.createVariousMedifile()));
             JpsonicComparatorsTestUtils.assertMediafileOrder(files, 14, 15, 16);
             assertEquals("episode 1", files.get(14).getName());
             assertEquals("episode 2", files.get(15).getName());
@@ -432,8 +426,8 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, true);
             settingsFacade.commitAll();
 
-            List<MediaFile> files = testUtils.createReversedMediArtists();
-            files.sort(comparators.mediaFileOrder(testUtils.createVariousMedifile()));
+            List<MediaFile> files = testUtils.createReversedMediaArtists();
+            files.sort(externalComparators.mediaFileOrder(testUtils.createVariousMedifile()));
             JpsonicComparatorsTestUtils.assertMediafileOrder(files, 14, 15, 16);
             assertEquals("episode 1", files.get(14).getName());
             assertEquals("episode 19", files.get(15).getName());
@@ -454,8 +448,8 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, true);
             settingsFacade.commitAll();
 
-            List<MediaFile> files = testUtils.createReversedMediArtists();
-            files.sort(comparators.mediaFileOrder(testUtils.createVariousMedifile()));
+            List<MediaFile> files = testUtils.createReversedMediaArtists();
+            files.sort(externalComparators.mediaFileOrder(testUtils.createVariousMedifile()));
             JpsonicComparatorsTestUtils.assertMediafileOrder(files, 14, 15, 16);
             assertEquals("episode 1", files.get(14).getName());
             assertEquals("episode 2", files.get(15).getName());
@@ -474,8 +468,8 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, true);
             settingsFacade.commitAll();
 
-            List<MediaFile> files = testUtils.createReversedMediAlbums();
-            files.sort(comparators.mediaFileOrder(new MediaFile()));
+            List<MediaFile> files = testUtils.createReversedMediaAlbums();
+            files.sort(externalComparators.mediaFileOrder(new MediaFile()));
             JpsonicComparatorsTestUtils.assertMediafileOrder(files, 14, 15, 16);
             assertEquals("episode 1", files.get(14).getName());
             assertEquals("episode 19", files.get(15).getName());
@@ -495,8 +489,8 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, true);
             settingsFacade.commitAll();
 
-            List<MediaFile> files = testUtils.createReversedMediAlbums();
-            files.sort(comparators.mediaFileOrder(new MediaFile()));
+            List<MediaFile> files = testUtils.createReversedMediaAlbums();
+            files.sort(externalComparators.mediaFileOrder(new MediaFile()));
             JpsonicComparatorsTestUtils.assertMediafileOrder(files, 14, 15, 16);
             assertEquals("episode 1", files.get(14).getName());
             assertEquals("episode 2", files.get(15).getName());
@@ -516,8 +510,8 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, true);
             settingsFacade.commitAll();
 
-            List<MediaFile> files = testUtils.createReversedMediAlbums();
-            files.sort(comparators.mediaFileOrder(new MediaFile()));
+            List<MediaFile> files = testUtils.createReversedMediaAlbums();
+            files.sort(externalComparators.mediaFileOrder(new MediaFile()));
             assertEquals("98", files.get(0).getName());
             assertEquals("99", files.get(1).getName());
             assertEquals("10", files.get(2).getName());
@@ -537,8 +531,8 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, true);
             settingsFacade.commitAll();
 
-            List<MediaFile> files = testUtils.createReversedMediAlbums();
-            files.sort(comparators.mediaFileOrder(new MediaFile()));
+            List<MediaFile> files = testUtils.createReversedMediaAlbums();
+            files.sort(externalComparators.mediaFileOrder(new MediaFile()));
             assertEquals("98", files.get(0).getName());
             assertEquals("99", files.get(1).getName());
             assertEquals("10", files.get(2).getName());
@@ -556,8 +550,8 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, true);
             settingsFacade.commitAll();
 
-            List<MediaFile> files = testUtils.createReversedMediAlbums();
-            files.sort(comparators.mediaFileOrder(testUtils.createVariousMedifile()));
+            List<MediaFile> files = testUtils.createReversedMediaAlbums();
+            files.sort(externalComparators.mediaFileOrder(testUtils.createVariousMedifile()));
             JpsonicComparatorsTestUtils.assertMediafileOrder(files, 14, 15, 16);
             assertEquals("episode 1", files.get(14).getName());
             assertEquals("episode 19", files.get(15).getName());
@@ -577,8 +571,8 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, true);
             settingsFacade.commitAll();
 
-            List<MediaFile> files = testUtils.createReversedMediAlbums();
-            files.sort(comparators.mediaFileOrder(testUtils.createVariousMedifile()));
+            List<MediaFile> files = testUtils.createReversedMediaAlbums();
+            files.sort(externalComparators.mediaFileOrder(testUtils.createVariousMedifile()));
             JpsonicComparatorsTestUtils.assertMediafileOrder(files, 14, 15, 16);
             assertEquals("episode 1", files.get(14).getName());
             assertEquals("episode 2", files.get(15).getName());
@@ -598,8 +592,8 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, true);
             settingsFacade.commitAll();
 
-            List<MediaFile> files = testUtils.createReversedMediAlbums();
-            files.sort(comparators.mediaFileOrder(testUtils.createVariousMedifile()));
+            List<MediaFile> files = testUtils.createReversedMediaAlbums();
+            files.sort(externalComparators.mediaFileOrder(testUtils.createVariousMedifile()));
             JpsonicComparatorsTestUtils.assertMediafileOrder(files, 14, 15, 16);
             assertEquals("episode 1", files.get(14).getName());
             assertEquals("episode 19", files.get(15).getName());
@@ -620,8 +614,8 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, true);
             settingsFacade.commitAll();
 
-            List<MediaFile> files = testUtils.createReversedMediAlbums();
-            files.sort(comparators.mediaFileOrder(testUtils.createVariousMedifile()));
+            List<MediaFile> files = testUtils.createReversedMediaAlbums();
+            files.sort(externalComparators.mediaFileOrder(testUtils.createVariousMedifile()));
             JpsonicComparatorsTestUtils.assertMediafileOrder(files, 14, 15, 16);
             assertEquals("episode 1", files.get(14).getName());
             assertEquals("episode 2", files.get(15).getName());
@@ -638,9 +632,9 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, false);
             settingsFacade.commitAll();
 
-            List<MediaFile> files = testUtils.createReversedMediArtists();
-            files.sort(comparators.mediaFileOrderByAlpha());
-            JpsonicComparatorsTestUtils.assertMediafileOrder(files, 14, 15, 16);
+            List<MediaFileRecord> files = testUtils.createReversedMediaRecordArtists();
+            files.sort(scannerComparators.mediaFileOrderByAlpha());
+            JpsonicComparatorsTestUtils.assertMediafileRecordOrder(files, 14, 15, 16);
             assertEquals("episode 1", files.get(14).getName());
             assertEquals("episode 19", files.get(15).getName());
             assertEquals("episode 2", files.get(16).getName());
@@ -657,9 +651,9 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, false);
             settingsFacade.commitAll();
 
-            List<MediaFile> files = testUtils.createReversedMediArtists();
-            files.sort(comparators.mediaFileOrderByAlpha());
-            JpsonicComparatorsTestUtils.assertMediafileOrder(files, 14, 15, 16);
+            List<MediaFileRecord> files = testUtils.createReversedMediaRecordArtists();
+            files.sort(scannerComparators.mediaFileOrderByAlpha());
+            JpsonicComparatorsTestUtils.assertMediafileRecordOrder(files, 14, 15, 16);
             assertEquals("episode 1", files.get(14).getName());
             assertEquals("episode 2", files.get(15).getName());
             assertEquals("episode 19", files.get(16).getName());
@@ -676,9 +670,9 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, false);
             settingsFacade.commitAll();
 
-            List<MediaFile> files = testUtils.createReversedMediArtists();
-            Collections.sort(files, comparators.mediaFileOrderByAlpha());
-            JpsonicComparatorsTestUtils.assertMediafileOrder(files, 14, 15, 16);
+            List<MediaFileRecord> files = testUtils.createReversedMediaRecordArtists();
+            Collections.sort(files, scannerComparators.mediaFileOrderByAlpha());
+            JpsonicComparatorsTestUtils.assertMediafileRecordOrder(files, 14, 15, 16);
             assertEquals("episode 1", files.get(14).getName());
             assertEquals("episode 19", files.get(15).getName());
             assertEquals("episode 2", files.get(16).getName());
@@ -696,9 +690,9 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, false);
             settingsFacade.commitAll();
 
-            List<MediaFile> files = testUtils.createReversedMediArtists();
-            Collections.sort(files, comparators.mediaFileOrderByAlpha());
-            JpsonicComparatorsTestUtils.assertMediafileOrder(files, 14, 15, 16);
+            List<MediaFileRecord> files = testUtils.createReversedMediaRecordArtists();
+            Collections.sort(files, scannerComparators.mediaFileOrderByAlpha());
+            JpsonicComparatorsTestUtils.assertMediafileRecordOrder(files, 14, 15, 16);
             assertEquals("episode 1", files.get(14).getName());
             assertEquals("episode 2", files.get(15).getName());
             assertEquals("episode 19", files.get(16).getName());
@@ -714,9 +708,9 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, false);
             settingsFacade.commitAll();
 
-            List<MediaFile> files = testUtils.createReversedMediAlbums();
-            Collections.sort(files, comparators.mediaFileOrderByAlpha());
-            JpsonicComparatorsTestUtils.assertMediafileOrder(files, 14, 15, 16);
+            List<MediaFileRecord> files = testUtils.createReversedMediaRecordAlbums();
+            Collections.sort(files, scannerComparators.mediaFileOrderByAlpha());
+            JpsonicComparatorsTestUtils.assertMediafileRecordOrder(files, 14, 15, 16);
             assertEquals("episode 1", files.get(14).getName());
             assertEquals("episode 19", files.get(15).getName());
             assertEquals("episode 2", files.get(16).getName());
@@ -733,9 +727,9 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, false);
             settingsFacade.commitAll();
 
-            List<MediaFile> files = testUtils.createReversedMediAlbums();
-            Collections.sort(files, comparators.mediaFileOrderByAlpha());
-            JpsonicComparatorsTestUtils.assertMediafileOrder(files, 14, 15, 16);
+            List<MediaFileRecord> files = testUtils.createReversedMediaRecordAlbums();
+            Collections.sort(files, scannerComparators.mediaFileOrderByAlpha());
+            JpsonicComparatorsTestUtils.assertMediafileRecordOrder(files, 14, 15, 16);
             assertEquals("episode 1", files.get(14).getName());
             assertEquals("episode 2", files.get(15).getName());
             assertEquals("episode 19", files.get(16).getName());
@@ -752,9 +746,9 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, false);
             settingsFacade.commitAll();
 
-            List<MediaFile> files = testUtils.createReversedMediAlbums();
-            Collections.sort(files, comparators.mediaFileOrderByAlpha());
-            JpsonicComparatorsTestUtils.assertMediafileOrder(files, 14, 15, 16);
+            List<MediaFileRecord> files = testUtils.createReversedMediaRecordAlbums();
+            Collections.sort(files, scannerComparators.mediaFileOrderByAlpha());
+            JpsonicComparatorsTestUtils.assertMediafileRecordOrder(files, 14, 15, 16);
             assertEquals("episode 1", files.get(14).getName());
             assertEquals("episode 19", files.get(15).getName());
             assertEquals("episode 2", files.get(16).getName());
@@ -772,9 +766,9 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, false);
             settingsFacade.commitAll();
 
-            List<MediaFile> files = testUtils.createReversedMediAlbums();
-            Collections.sort(files, comparators.mediaFileOrderByAlpha());
-            JpsonicComparatorsTestUtils.assertMediafileOrder(files, 14, 15, 16);
+            List<MediaFileRecord> files = testUtils.createReversedMediaRecordAlbums();
+            Collections.sort(files, scannerComparators.mediaFileOrderByAlpha());
+            JpsonicComparatorsTestUtils.assertMediafileRecordOrder(files, 14, 15, 16);
             assertEquals("episode 1", files.get(14).getName());
             assertEquals("episode 2", files.get(15).getName());
             assertEquals("episode 19", files.get(16).getName());
@@ -792,7 +786,7 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
 
             List<MediaFile> files = testUtils.createReversedMediaSongs();
             Collections
-                .sort(files, comparators.mediaFileOrderBy(JpsonicComparators.OrderBy.ARTIST));
+                .sort(files, externalComparators.mediaFileOrderBy(ExternalComparators.OrderBy.ARTIST));
             JpsonicComparatorsTestUtils.assertMediafileOrder(files, 14, 15, 16);
             assertEquals("episode 1", files.get(14).getName());
             assertEquals("episode 19", files.get(15).getName());
@@ -812,7 +806,7 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
 
             List<MediaFile> files = testUtils.createReversedMediaSongs();
             Collections
-                .sort(files, comparators.mediaFileOrderBy(JpsonicComparators.OrderBy.ARTIST));
+                .sort(files, externalComparators.mediaFileOrderBy(ExternalComparators.OrderBy.ARTIST));
             JpsonicComparatorsTestUtils.assertMediafileOrder(files, 14, 15, 16);
             assertEquals("episode 1", files.get(14).getName());
             assertEquals("episode 2", files.get(15).getName());
@@ -830,7 +824,7 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.commitAll();
 
             List<MediaFile> files = testUtils.createReversedMediaSongs();
-            Collections.sort(files, comparators.mediaFileOrderBy(JpsonicComparators.OrderBy.ALBUM));
+            Collections.sort(files, externalComparators.mediaFileOrderBy(ExternalComparators.OrderBy.ALBUM));
             JpsonicComparatorsTestUtils.assertMediafileOrder(files, 14, 15, 16);
             assertEquals("episode 1", files.get(14).getName());
             assertEquals("episode 19", files.get(15).getName());
@@ -849,7 +843,7 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.commitAll();
 
             List<MediaFile> files = testUtils.createReversedMediaSongs();
-            Collections.sort(files, comparators.mediaFileOrderBy(JpsonicComparators.OrderBy.ALBUM));
+            Collections.sort(files, externalComparators.mediaFileOrderBy(ExternalComparators.OrderBy.ALBUM));
             JpsonicComparatorsTestUtils.assertMediafileOrder(files, 14, 15, 16);
             assertEquals("episode 1", files.get(14).getName());
             assertEquals("episode 2", files.get(15).getName());
@@ -867,7 +861,7 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.commitAll();
 
             List<MediaFile> files = testUtils.createReversedMediaSongs();
-            Collections.sort(files, comparators.mediaFileOrderBy(JpsonicComparators.OrderBy.TRACK));
+            Collections.sort(files, externalComparators.mediaFileOrderBy(ExternalComparators.OrderBy.TRACK));
             JpsonicComparatorsTestUtils.assertMediafileOrder(files, 14, 15, 16);
             assertEquals("episode 1", files.get(14).getName());
             assertEquals("episode 19", files.get(15).getName());
@@ -886,7 +880,7 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             settingsFacade.commitAll();
 
             List<MediaFile> files = testUtils.createReversedMediaSongs();
-            Collections.sort(files, comparators.mediaFileOrderBy(JpsonicComparators.OrderBy.TRACK));
+            Collections.sort(files, externalComparators.mediaFileOrderBy(ExternalComparators.OrderBy.TRACK));
             JpsonicComparatorsTestUtils.assertMediafileOrder(files, 14, 15, 16);
             assertEquals("episode 1", files.get(14).getName());
             assertEquals("episode 2", files.get(15).getName());
@@ -1055,8 +1049,8 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
         settingsFacade.staging(SKeys.general.sort.prohibitSortVarious, false);
         settingsFacade.commitAll();
 
-        List<Artist> artists = testUtils.createReversedAlphanum();
-        Collections.sort(artists, comparators.artistOrderByAlpha());
+        List<ArtistRecord> artists = testUtils.createReversedAlphanum();
+        Collections.sort(artists, scannerComparators.artistOrderByAlpha());
         assertTrue(JpsonicComparatorsTestUtils.assertAlphanumArtistOrder(artists));
     }
 
@@ -1072,7 +1066,7 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
         settingsFacade.staging(SKeys.general.sort.albumsByYear, true);
         settingsFacade.commitAll();
 
-        final Comparator<MediaFile> comparator = comparators.mediaFileOrder(null);
+        final Comparator<MediaFile> comparator = externalComparators.mediaFileOrder(null);
 
         MediaFile albumA2012 = new MediaFile();
         albumA2012.setMediaType(MediaFile.MediaType.ALBUM);
@@ -1154,7 +1148,7 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
         disc6track2.setDiscNumber(6);
         disc6track2.setTrackNumber(2);
 
-        Comparator<MediaFile> comparator = comparators.mediaFileOrder(null);
+        Comparator<MediaFile> comparator = externalComparators.mediaFileOrder(null);
         assertEquals(0, comparator.compare(discXtrack1, discXtrack1));
         assertEquals(0, comparator.compare(disc5track1, disc5track1));
 
@@ -1185,15 +1179,15 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
      */
     @Test
     void testCollation() {
-        List<MediaFile> artists = new ArrayList<>();
+        List<MediaFileRecord> artists = new ArrayList<>();
         List.of("p\u00e9ch\u00e9", "peach", "p\u00eache").stream().forEach(name -> { // péché pêche
-            MediaFile artist = new MediaFile();
+            MediaFileRecord artist = new MediaFileRecord();
             artist.setArtist(name);
-            artist.setMediaType(MediaType.DIRECTORY);
+            artist.setMediaType(MediaFileRecord.Type.DIRECTORY);
             artist.setPathString("/" + name);
             artists.add(artist);
         });
-        Collections.sort(artists, comparators.mediaFileOrderByAlpha());
+        Collections.sort(artists, scannerComparators.mediaFileOrderByAlpha());
         assertEquals("peach", artists.get(0).getName());
         assertEquals("p\u00e9ch\u00e9", artists.get(1).getName()); // péché
         assertEquals("p\u00eache", artists.get(2).getName()); // pêche
@@ -1207,19 +1201,19 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
      */
     @Test
     void testSorting() {
-        List<MediaFile> artists = new ArrayList<>();
+        List<MediaFileRecord> artists = new ArrayList<>();
         List
             .of("ABBA", "Abba", "abba", "ACDC", "acdc", "ACDC", "abc", "ABC")
             .stream()
             .forEach(name -> {
-                MediaFile artist = new MediaFile();
+                MediaFileRecord artist = new MediaFileRecord();
                 artist.setArtist(name);
-                artist.setMediaType(MediaType.DIRECTORY);
+                artist.setMediaType(MediaFileRecord.Type.DIRECTORY);
                 artist.setPathString("/" + name);
                 artists.add(artist);
             });
         Collections.shuffle(artists);
-        Collections.sort(artists, comparators.mediaFileOrderByAlpha());
+        Collections.sort(artists, scannerComparators.mediaFileOrderByAlpha());
         assertEquals("abba", artists.get(0).getName());
         assertEquals("Abba", artists.get(1).getName());
         assertEquals("ABBA", artists.get(2).getName());
@@ -1355,9 +1349,9 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
         @Test
         void testGetIndexedArtists() {
             MusicFolder testFolder = MUSIC_FOLDERS.get(0);
-            com.tesshu.jpsonic.domain.model.MusicFolder folder = new com.tesshu.jpsonic.domain.model.MusicFolder(
-                    testFolder.getId(), testFolder.getPathString(), testFolder.getName(),
-                    testFolder.isEnabled(), testFolder.getChanged(), testFolder.getFolderOrder(),
+            MusicFolder folder = new MusicFolder(
+                    testFolder.id(), testFolder.pathString(), testFolder.name(),
+                    testFolder.enabled(), testFolder.changed(), testFolder.folderOrder(),
                     false);
 
             SortedMap<MusicIndex, List<com.tesshu.jpsonic.domain.model.MediaFile>> m = musicIndexProvider
@@ -1383,7 +1377,7 @@ class JpsonicComparatorsTest extends AbstractNeedsScan {
             PlayQueue playQueue = new PlayQueue();
             playQueue.addFiles(true, result.getMediaFiles());
             playQueue.shuffle();
-            playQueue.sort(comparators.mediaFileOrderBy(OrderBy.ARTIST));
+            playQueue.sort(externalComparators.mediaFileOrderBy(ExternalComparators.OrderBy.ARTIST));
             List<String> artists = playQueue
                 .getFiles()
                 .stream()

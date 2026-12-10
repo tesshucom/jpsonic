@@ -29,16 +29,16 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import com.auth0.jwt.interfaces.DecodedJWT;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.feature.auth.jwt.JWTAuthenticationToken;
 import com.tesshu.jpsonic.infrastructure.collection.util.LegacyMap;
 import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.entity.Player;
 import com.tesshu.jpsonic.persistence.api.entity.Share;
 import com.tesshu.jpsonic.service.JWTSecurityService;
 import com.tesshu.jpsonic.service.MediaFileService;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.NetworkUtils;
 import com.tesshu.jpsonic.service.PlayerService;
 import com.tesshu.jpsonic.service.ShareService;
@@ -68,19 +68,19 @@ public class ExternalPlayerController {
     private static final String MAX_BIT_RATE_VALUE = "1200";
     private static final String MAX_SIZE_VALUE = "500";
 
-    private final MusicFolderService musicFolderService;
+    private final MusicFolderProvider musicFolderProvider;
     private final PlayerService playerService;
     private final ShareService shareService;
     private final MediaFileService mediaFileService;
     private final JWTSecurityService jwtSecurityService;
     private final DatabaseTime databaseTime;
 
-    public ExternalPlayerController(MusicFolderService musicFolderService,
+    public ExternalPlayerController(MusicFolderProvider musicFolderProvider,
             PlayerService playerService, ShareService shareService,
             MediaFileService mediaFileService, JWTSecurityService jwtSecurityService,
             DatabaseTime databaseTime) {
         super();
-        this.musicFolderService = musicFolderService;
+        this.musicFolderProvider = musicFolderProvider;
         this.playerService = playerService;
         this.shareService = shareService;
         this.mediaFileService = mediaFileService;
@@ -143,8 +143,8 @@ public class ExternalPlayerController {
             return result;
         }
 
-        List<MusicFolder> musicFolders = musicFolderService
-            .getMusicFoldersForUser(player.getUsername());
+        List<MusicFolder> musicFolders = musicFolderProvider
+            .findMusicFoldersForUser(player.getUsername());
 
         for (MediaFile file : shareService.getSharedFiles(share.getId(), musicFolders)) {
             if (!file.exists()) {

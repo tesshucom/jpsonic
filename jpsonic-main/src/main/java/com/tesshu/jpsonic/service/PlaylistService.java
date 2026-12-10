@@ -33,18 +33,17 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
-import java.util.stream.Collectors;
 
 import chameleon.playlist.SpecificPlaylist;
 import chameleon.playlist.SpecificPlaylistFactory;
 import chameleon.playlist.SpecificPlaylistProvider;
 import com.tesshu.jpsonic.feature.upnp.UPnPSKeys;
-import com.tesshu.jpsonic.infrastructure.comparator.ComparatorsFacade;
 import com.tesshu.jpsonic.infrastructure.concurrent.ConcurrentUtils;
 import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.infrastructure.filesystem.PathInspector;
 import com.tesshu.jpsonic.infrastructure.filesystem.ScanningExclusionPolicy;
-import com.tesshu.jpsonic.infrastructure.language.MetadataReadingProcessor;
+import com.tesshu.jpsonic.infrastructure.scanner.ExternalComparators;
+import com.tesshu.jpsonic.infrastructure.scanner.PlaylistImporter;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
@@ -70,8 +69,8 @@ import org.springframework.stereotype.Service;
  *
  * @see PlayQueue
  */
-@Service
-public class PlaylistService {
+@Service("playlistService")
+public class PlaylistService implements PlaylistImporter {
 
     private static final Logger LOG = LoggerFactory.getLogger(PlaylistService.class);
 
@@ -84,16 +83,14 @@ public class PlaylistService {
     private final ScanningExclusionPolicy scanningExclusionPolicy;
     private final List<PlaylistExportHandler> exportHandlers;
     private final List<PlaylistImportHandler> importHandlers;
-    private final MetadataReadingProcessor readingProcessor;
-    private final ComparatorsFacade comparatorsFacade;
+    private final ExternalComparators externalComparators;
     private final DatabaseTime databaseTime;
 
     public PlaylistService(MediaFileDao mediaFileDao, PlaylistDao playlistDao,
             UserService userService, SettingsFacade settingsFacade,
             ScanningExclusionPolicy scanningExclusionPolicy,
             List<PlaylistExportHandler> exportHandlers, List<PlaylistImportHandler> importHandlers,
-            MetadataReadingProcessor readingProcessor, ComparatorsFacade comparatorsFacade,
-            DatabaseTime databaseTime) {
+            ExternalComparators externalComparators, DatabaseTime databaseTime) {
         this.mediaFileDao = mediaFileDao;
         this.playlistDao = playlistDao;
         this.userService = userService;
@@ -101,8 +98,7 @@ public class PlaylistService {
         this.scanningExclusionPolicy = scanningExclusionPolicy;
         this.exportHandlers = exportHandlers;
         this.importHandlers = importHandlers;
-        this.readingProcessor = readingProcessor;
-        this.comparatorsFacade = comparatorsFacade;
+        this.externalComparators = externalComparators;
         this.databaseTime = databaseTime;
     }
 
@@ -200,12 +196,7 @@ public class PlaylistService {
     }
 
     private List<Playlist> sort(List<Playlist> playlists) {
-        return playlists
-            .stream()
-            .map(readingProcessor::analyzeName)
-            .sorted(comparatorsFacade.nameableOrder())
-            .map(Pair::getKey)
-            .collect(Collectors.toCollection(ArrayList::new));
+        return externalComparators.sortByJapaneseReading(playlists);
     }
 
     public void deletePlaylist(int id) {
@@ -306,6 +297,7 @@ public class PlaylistService {
                     "No export handler for " + provider.getClass().getName()));
     }
 
+    @Override
     public void importPlaylists() {
         String playlistFolderPath = settingsFacade.get(SKeys.general.extension.playlistFolder);
         if (playlistFolderPath == null) {

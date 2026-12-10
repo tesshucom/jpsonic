@@ -28,18 +28,17 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
 
-import com.tesshu.jpsonic.AbstractNeedsScan;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.infrastructure.search.LegacySearch;
 import com.tesshu.jpsonic.infrastructure.search.LegacySearchResult;
 import com.tesshu.jpsonic.infrastructure.search.criteria.HttpSearchCriteria;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
-import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao;
 import com.tesshu.jpsonic.persistence.api.repository.RatingDao;
 import com.tesshu.jpsonic.persistence.base.TemplateWrapper;
+import com.tesshu.jpsonic.service.MediaFileService;
+
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.util.ObjectUtils;
@@ -63,7 +62,10 @@ class IndexManagerTest extends AbstractNeedsScan {
     private TemplateWrapper template;
 
     @Autowired
-    private MediaFileDao mediaFileDao;
+    private MediaFileService mediaFileProvider;
+
+    @Autowired
+    private MediaFileRecordDao mediaFileRecordDao;
 
     @Autowired
     private RatingDao ratingDao;
@@ -94,7 +96,7 @@ class IndexManagerTest extends AbstractNeedsScan {
 
             // #1842 Airsonic does not implement Rating expunge
 
-            List<MediaFile> albums = mediaFileDao
+            List<MediaFile> albums = mediaFileProvider
                 .getAlphabeticalAlbums(0, Integer.MAX_VALUE, true, getMusicFolders());
             assertEquals(4, albums.size());
 
@@ -133,7 +135,6 @@ class IndexManagerTest extends AbstractNeedsScan {
      * conditions should result in the removal of unnecessary data from both the
      * database and the Lucene index.
      */
-    @Order(1)
     @Test
     void testExpunge() throws IOException {
 
@@ -159,12 +160,12 @@ class IndexManagerTest extends AbstractNeedsScan {
         assertEquals(1, result.getMediaFiles().size());
         assertEquals("_DIR_ Ravel", result.getMediaFiles().get(0).getName());
 
-        List<Integer> candidates = mediaFileDao.getArtistExpungeCandidates();
+        List<Integer> candidates = mediaFileRecordDao.getArtistExpungeCandidates();
         assertEquals(0, candidates.size());
 
-        result.getMediaFiles().forEach(a -> mediaFileDao.deleteMediaFile(a.getId()));
+        result.getMediaFiles().forEach(a -> mediaFileRecordDao.deleteMediaFile(a.getId()));
 
-        candidates = mediaFileDao.getArtistExpungeCandidates();
+        candidates = mediaFileRecordDao.getArtistExpungeCandidates();
         assertEquals(1, candidates.size());
 
         // album
@@ -172,12 +173,12 @@ class IndexManagerTest extends AbstractNeedsScan {
         assertEquals(1, result.getMediaFiles().size());
         assertEquals("_DIR_ Ravel - Complete Piano Works", result.getMediaFiles().get(0).getName());
 
-        candidates = mediaFileDao.getAlbumExpungeCandidates();
+        candidates = mediaFileRecordDao.getAlbumExpungeCandidates();
         assertEquals(0, candidates.size());
 
-        result.getMediaFiles().forEach(a -> mediaFileDao.deleteMediaFile(a.getId()));
+        result.getMediaFiles().forEach(a -> mediaFileRecordDao.deleteMediaFile(a.getId()));
 
-        candidates = mediaFileDao.getAlbumExpungeCandidates();
+        candidates = mediaFileRecordDao.getAlbumExpungeCandidates();
         assertEquals(1, candidates.size());
 
         // song
@@ -194,12 +195,12 @@ class IndexManagerTest extends AbstractNeedsScan {
             Assertions.fail("Search results are not correct.");
         }
 
-        candidates = mediaFileDao.getSongExpungeCandidates();
+        candidates = mediaFileRecordDao.getSongExpungeCandidates();
         assertEquals(0, candidates.size());
 
-        result.getMediaFiles().forEach(a -> mediaFileDao.deleteMediaFile(a.getId()));
+        result.getMediaFiles().forEach(a -> mediaFileRecordDao.deleteMediaFile(a.getId()));
 
-        candidates = mediaFileDao.getSongExpungeCandidates();
+        candidates = mediaFileRecordDao.getSongExpungeCandidates();
         assertEquals(2, candidates.size());
 
         // artistid3
@@ -223,7 +224,6 @@ class IndexManagerTest extends AbstractNeedsScan {
         directoryScanProcedure.iterateFileStructure(scanContext);
         indexManager.stopIndexing();
         ratingDao.expunge();
-        template.checkpoint();
         // <-
 
         result = legacySearch.search(criteriaArtist);

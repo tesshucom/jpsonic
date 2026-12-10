@@ -25,11 +25,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.util.concurrent.ExecutionException;
 
 import com.tesshu.jpsonic.controller.form.PersonalSettingsCommand;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
+import com.tesshu.jpsonic.domain.registrar.MusicFolderRegistrar;
 import com.tesshu.jpsonic.domain.system.FontScheme;
 import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.persistence.core.entity.UserSettings;
 import com.tesshu.jpsonic.persistence.core.repository.UserDao;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.checkerframework.checker.signedness.qual.Unsigned;
@@ -52,8 +53,8 @@ class WebFontUtilsTest {
 
     @BeforeEach
     void setup() {
-        userService = new UserService(mock(UserDao.class), mock(MusicFolderService.class),
-                DatabaseTimeTestUtils.createDatabaseTime());
+        userService = new UserService(mock(UserDao.class), mock(MusicFolderProvider.class),
+                mock(MusicFolderRegistrar.class), DatabaseTimeTestUtils.createDatabaseTime());
     }
 
     @Order(1)

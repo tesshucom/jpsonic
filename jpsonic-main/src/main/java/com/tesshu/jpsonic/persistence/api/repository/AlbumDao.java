@@ -28,15 +28,13 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.infrastructure.collection.util.LegacyMap;
 import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.persistence.api.entity.Album;
-import com.tesshu.jpsonic.persistence.api.entity.MediaFile.MediaType;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.base.DaoUtils;
 import com.tesshu.jpsonic.persistence.base.TemplateWrapper;
 import com.tesshu.jpsonic.persistence.dialect.DialectAlbumDao;
-import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
@@ -51,7 +49,6 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class AlbumDao {
 
-    private static final String INSERT_COLUMNS = DaoUtils.getInsertColumns(Album.class);
     private static final String QUERY_COLUMNS = DaoUtils.getQueryColumns(Album.class);
 
     private final RowMapper<Album> rowMapper = DaoUtils.createRowMapper(Album.class);
@@ -96,82 +93,6 @@ public class AlbumDao {
                 order by %s album_order
                 limit :count offset :offset
                 """.formatted(orderWithYear), rowMapper, args);
-    }
-
-    public @Nullable Album createAlbum(Album album) {
-        String query = "insert into album (" + INSERT_COLUMNS + """
-                ) values (?, ?, ?,
-                        (select count(*)
-                            from media_file
-                            where parent_path = ? and (type=? or type=? or type=?)),
-                        (select sum(duration_seconds)
-                            from media_file
-                            where parent_path = ? and (type=? or type=? or type=?)),
-                        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """;
-        int c = template
-            .update(query, album.getPath(), album.getName(), album.getArtist(), album.getPath(),
-                    MediaType.MUSIC.name(), MediaType.PODCAST.name(), MediaType.AUDIOBOOK.name(),
-                    album.getPath(), MediaType.MUSIC.name(), MediaType.PODCAST.name(),
-                    MediaType.AUDIOBOOK.name(), album.getCoverArtPath(), album.getYear(),
-                    album.getGenre(), album.getPlayCount(), album.getLastPlayed(),
-                    album.getComment(), album.getCreated(), album.getLastScanned(),
-                    album.isPresent(), album.getFolderId(), album.getMusicBrainzReleaseId(),
-                    album.getArtistSort(), album.getNameSort(), album.getArtistReading(),
-                    album.getNameReading(), -1);
-        if (c > 0) {
-            return getAlbum(album.getArtist(), album.getName());
-        }
-        return null;
-    }
-
-    public @Nullable Album updateAlbum(Album album) {
-        String sql = """
-                update album
-                set path=?,
-                        song_count=
-                                (select count(*)
-                                from media_file
-                                where parent_path = ? and (type=? or type=? or type=?)),
-                        duration_seconds=
-                                (select sum(duration_seconds)
-                                from media_file
-                                where parent_path = ? and (type=? or type=? or type=?)),
-                        cover_art_path=?, year=?, genre=?, play_count=?, last_played=?,
-                        comment=?, created=?, last_scanned=?, present=?, folder_id=?,
-                        mb_release_id=?, artist_sort=?, name_sort=?, artist_reading=?,
-                        name_reading=?, album_order=?  where artist=? and name=?
-                """;
-        int c = template
-            .update(sql, album.getPath(), album.getPath(), MediaType.MUSIC.name(),
-                    MediaType.PODCAST.name(), MediaType.AUDIOBOOK.name(), album.getPath(),
-                    MediaType.MUSIC.name(), MediaType.PODCAST.name(), MediaType.AUDIOBOOK.name(),
-                    album.getCoverArtPath(), album.getYear(), album.getGenre(),
-                    album.getPlayCount(), album.getLastPlayed(), album.getComment(),
-                    album.getCreated(), album.getLastScanned(), album.isPresent(),
-                    album.getFolderId(), album.getMusicBrainzReleaseId(), album.getArtistSort(),
-                    album.getNameSort(), album.getArtistReading(), album.getNameReading(),
-                    album.getOrder(), album.getArtist(), album.getName());
-        if (c > 0) {
-            return getAlbum(album.getArtist(), album.getName());
-        }
-        return null;
-    }
-
-    public int updateOrder(int id, int order) {
-        return template.update("""
-                update album
-                set album_order = ?
-                where id=?
-                """, order, id);
-    }
-
-    public void updateCoverArtPath(String artist, String name, String coverArtPath) {
-        template.update("""
-                update album
-                set cover_art_path = ?
-                where artist=? and name=?
-                """, coverArtPath, artist, name);
     }
 
     public void updatePlayCount(String artist, String name, Instant lastPlayed, int playCount) {
@@ -304,44 +225,6 @@ public class AlbumDao {
         return dialect.getAlbumsByGenre(offset, count, genres, folders);
     }
 
-    public void iterateLastScanned(@NonNull Instant scanDate, boolean withPodcast) {
-        String podcastQuery = withPodcast ? "or child.type=?" : "";
-        String query = """
-                update album
-                set last_scanned = ?, present = ?
-                where id in
-                        (select distinct al.id
-                            from album al
-                            join media_file child
-                            on child.present and child.album = al.name
-                                    and child.album_artist = al.artist
-                                    and (child.type=? or child.type=? %s))
-                """.formatted(podcastQuery);
-        if (withPodcast) {
-            template
-                .update(query, scanDate, true, MediaType.MUSIC.name(), MediaType.AUDIOBOOK.name(),
-                        MediaType.PODCAST.name());
-        } else {
-            template
-                .update(query, scanDate, true, MediaType.MUSIC.name(), MediaType.AUDIOBOOK.name());
-        }
-    }
-
-    public List<Integer> getExpungeCandidates(@NonNull Instant scanDate) {
-        return template.queryForInts("""
-                select id
-                from album
-                where last_scanned <> ? or not present
-                """, scanDate);
-    }
-
-    public void expunge(@NonNull Instant scanDate) {
-        template.update("""
-                delete from album
-                where last_scanned <> ? or not present
-                """, scanDate);
-    }
-
     public void starAlbum(int albumId, String username) {
         unstarAlbum(albumId, username);
         template.update("""
@@ -363,18 +246,5 @@ public class AlbumDao {
                 from starred_album
                 where album_id=? and username=?
                 """, null, albumId, username);
-    }
-
-    public int getAlbumsCountForArtist(final String artist, final List<MusicFolder> musicFolders) {
-        if (musicFolders.isEmpty()) {
-            return 0;
-        }
-        Map<String, Object> args = LegacyMap
-            .of("artist", artist, "folders", MusicFolder.toIdList(musicFolders));
-        return template.namedQueryForInt("""
-                select count(id)
-                from album
-                where artist = :artist and present and folder_id in (:folders)
-                """, 0, args);
     }
 }

@@ -22,13 +22,9 @@
 package com.tesshu.jpsonic.persistence.api.repository;
 
 import static com.tesshu.jpsonic.persistence.base.DaoUtils.prefix;
-import static com.tesshu.jpsonic.persistence.base.DaoUtils.questionMarks;
 
 import java.nio.file.Path;
 import java.time.Instant;
-import java.time.ZoneOffset;
-import java.time.ZonedDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -38,27 +34,21 @@ import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.stream.Stream;
 
-import com.tesshu.jpsonic.domain.model.Genre;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.infrastructure.collection.util.LegacyMap;
 import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
-import com.tesshu.jpsonic.persistence.api.entity.Album;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile.MediaType;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.base.DaoUtils;
 import com.tesshu.jpsonic.persistence.base.TemplateWrapper;
-import com.tesshu.jpsonic.persistence.dialect.DialectMediaFileDao;
 import com.tesshu.jpsonic.persistence.param.ShuffleSelectionParam;
-import com.tesshu.jpsonic.persistence.result.ArtistSortCandidate;
-import com.tesshu.jpsonic.persistence.result.ArtistSortCandidate.TargetField;
-import com.tesshu.jpsonic.persistence.result.DuplicateSort;
-import com.tesshu.jpsonic.persistence.result.SortCandidate;
 import org.apache.commons.lang3.StringUtils;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.ObjectUtils;
 
 /**
  * Provides database services for media files.
@@ -76,36 +66,27 @@ public class MediaFileDao {
     @Deprecated(since = "115.3.0")
     private static final Instant FAR_PAST = Instant.EPOCH;
 
-    /**
-     * @deprecated Use {@link ScanConstants#FAR_FUTURE} instead.
-     */
-    @Deprecated(since = "115.3.0")
-    private static final Instant FAR_FUTURE = ZonedDateTime
-        .of(9999, 12, 31, 0, 0, 0, 0, ZoneOffset.UTC)
-        .toInstant()
-        .truncatedTo(ChronoUnit.MILLIS);
-
     public static final int VERSION = 15;
-
-    private static final String INSERT_COLUMNS = DaoUtils.getInsertColumns(MediaFile.class);
     private static final String QUERY_COLUMNS = DaoUtils.getQueryColumns(MediaFile.class);
 
     private final TemplateWrapper template;
-    private final RowMapper<MediaFile> rowMapper = DaoUtils.createRowMapper(MediaFile.class);
-    private final RowMapper<Genre> genreRowMapper = (rs, rowNum) -> new Genre(rs.getString(1),
-            rs.getInt(2), rs.getInt(3));
-
-    private final DialectMediaFileDao dialect;
     private final DatabaseTime databaseTime;
+
+    private final RowMapper<MediaFile> rowMapper = DaoUtils.createRowMapper(MediaFile.class);
+    private final RowMapper<MediaFile> iRowMapper = (resultSet, rowNum) -> {
+        MediaFile mediaFile = rowMapper.mapRow(resultSet, rowNum);
+        if (mediaFile != null) {
+            mediaFile.setRownum(resultSet.getInt("irownum"));
+        }
+        return mediaFile;
+    };
 
     public enum ChildOrder {
         BY_ALPHA, BY_YEAR, BY_TRACK
     }
 
-    public MediaFileDao(TemplateWrapper templateWrapper, DialectMediaFileDao dialect,
-            DatabaseTime databaseTime) {
+    public MediaFileDao(TemplateWrapper templateWrapper, DatabaseTime databaseTime) {
         template = templateWrapper;
-        this.dialect = dialect;
         this.databaseTime = databaseTime;
     }
 
@@ -143,49 +124,6 @@ public class MediaFileDao {
                 order by title
                 limit :count offset :offset
                 """, rowMapper, args);
-    }
-
-    public int getChildSizeOf(List<MusicFolder> folders, MediaType... excludes) {
-        if (folders.isEmpty()) {
-            return 0;
-        }
-        Map<String, Object> args = Map
-            .of("folders", MusicFolder.toPathList(folders), "excludes",
-                    Stream.of(excludes).map(MediaType::name).toList());
-        String typeFilter = excludes.length == 0 ? "" : "and type not in(:excludes)";
-        return template.namedQueryForInt("""
-                select count(*)
-                from media_file
-                where parent_path in(:folders) and present %s
-                """.formatted(typeFilter), 0, args);
-    }
-
-    public List<Genre> getGenreCounts() {
-        Map<String, Object> args = Map
-            .of("album", MediaType.ALBUM.name(), "music", MediaType.MUSIC.name());
-        return template.namedQuery("""
-                select song_genre.name, song_count, album_count
-                from
-                    (select genres.name, count(*) as song_count
-                        from
-                            (select distinct genre name
-                                from media_file
-                                where present and type = :album or type = :music) as genres
-                        left join media_file as songs
-                        on songs.present and genres.name = songs.genre and songs.type = :music
-                        group by genres.name) as song_genre
-                join
-                    (select genres.name, count(*) as album_count
-                        from
-                            (select distinct genre name
-                                from media_file
-                                where present and type = :album or type = :music) as genres
-                        left join media_file as albums
-                        on albums.present and genres.name = albums.genre and albums.type = :album
-                        group by genres.name) as album_genre
-                on song_genre.name = album_genre.name
-                order by name
-                """, genreRowMapper, args);
     }
 
     public List<MediaFile> getChildrenOf(String path) {
@@ -239,20 +177,6 @@ public class MediaFileDao {
                     MediaType.AUDIOBOOK.name(), MediaType.PODCAST.name(), count, offset);
     }
 
-    public List<String> getID3AlbumGenres(MediaFile mediaFile) {
-        return template
-            .queryForStrings("select distinct ordered.genre " + """
-                    from (select genre from media_file
-                            where album_artist=?
-                                and album=?
-                                and present
-                                and genre is not null
-                                and type in (?,?)
-                            order by track_number) as ordered
-                    """, mediaFile.getAlbumArtist(), mediaFile.getAlbumName(),
-                    MediaType.MUSIC.name(), MediaType.AUDIOBOOK.name());
-    }
-
     public List<MediaFile> getFilesInPlaylist(int playlistId, long offset, long count) {
         return template.query("select " + prefix(QUERY_COLUMNS, "media_file") + """
                 from playlist_file, media_file
@@ -261,181 +185,6 @@ public class MediaFileDao {
                 order by playlist_file.id
                 limit ? offset ?
                 """, rowMapper, playlistId, count, offset);
-    }
-
-    public boolean exists(Path path) {
-        return 0 < template.queryForInt("""
-                select count(path)
-                from media_file
-                where path = ?
-                """, 0, path.toString());
-    }
-
-    public boolean existsNonPresent() {
-        return 0 < template.queryForInt("""
-                select count(*)
-                from media_file
-                where not present
-                """, 1);
-    }
-
-    public @Nullable MediaFile createMediaFile(MediaFile file) {
-        int c = template
-            .update("insert into media_file (" + INSERT_COLUMNS + ") values ("
-                    + questionMarks(INSERT_COLUMNS) + ")", file.getPathString(), file.getFolder(),
-                    file.getMediaType().name(), file.getFormat(), file.getTitle(),
-                    file.getAlbumName(), file.getArtist(), file.getAlbumArtist(),
-                    file.getDiscNumber(), file.getTrackNumber(), file.getYear(), file.getGenre(),
-                    file.getBitRate(), file.isVariableBitRate(), file.getDurationSeconds(),
-                    file.getFileSize(), file.getWidth(), file.getHeight(),
-                    file.getCoverArtPathString(), file.getParentPathString(), file.getPlayCount(),
-                    file.getLastPlayed(), file.getComment(), file.getCreated(), file.getChanged(),
-                    file.getLastScanned(), file.getChildrenLastUpdated(), file.isPresent(), VERSION,
-                    file.getMusicBrainzReleaseId(), file.getMusicBrainzRecordingId(),
-                    file.getComposer(), file.getArtistSort(), file.getAlbumSort(),
-                    file.getTitleSort(), file.getAlbumArtistSort(), file.getComposerSort(),
-                    file.getArtistReading(), file.getAlbumReading(), file.getAlbumArtistReading(),
-                    file.getArtistSortRaw(), file.getAlbumSortRaw(), file.getAlbumArtistSortRaw(),
-                    file.getComposerSortRaw(), file.getOrder(), file.getMusicIndex());
-        Integer id = template.queryForInt("""
-                select id
-                from media_file
-                where path=?
-                """, null, file.getPathString());
-        if (c > 0 && id != null) {
-            file.setId(id);
-            return file;
-        }
-        return null;
-    }
-
-    public Optional<MediaFile> updateMediaFile(MediaFile file) {
-        String sql = """
-                update media_file
-                set folder=?, type=?, format=?, title=?, album=?,
-                        artist=?, album_artist=?, disc_number=?, track_number=?, year=?, genre=?,
-                        bit_rate=?, variable_bit_rate=?, duration_seconds=?, file_size=?, width=?,
-                        height=?, cover_art_path=?, parent_path=?, play_count=?, last_played=?,
-                        comment=?, changed=?, last_scanned=?, children_last_updated=?, present=?,
-                        version=?, mb_release_id=?, mb_recording_id=?,
-                        composer=?, artist_sort=?, album_sort=?, title_sort=?,
-                        album_artist_sort=?, composer_sort=?, artist_reading=?, album_reading=?,
-                        album_artist_reading=?, artist_sort_raw=?, album_sort_raw=?,
-                        album_artist_sort_raw=?, composer_sort_raw=?, media_file_order=?,
-                        music_index=?
-                where id=?
-                """;
-        int c = template
-            .update(sql, file.getFolder(), file.getMediaType().name(), file.getFormat(),
-                    file.getTitle(), file.getAlbumName(), file.getArtist(), file.getAlbumArtist(),
-                    file.getDiscNumber(), file.getTrackNumber(), file.getYear(), file.getGenre(),
-                    file.getBitRate(), file.isVariableBitRate(), file.getDurationSeconds(),
-                    file.getFileSize(), file.getWidth(), file.getHeight(),
-                    file.getCoverArtPathString(), file.getParentPathString(), file.getPlayCount(),
-                    file.getLastPlayed(), file.getComment(), file.getChanged(),
-                    file.getLastScanned(), file.getChildrenLastUpdated(), file.isPresent(), VERSION,
-                    file.getMusicBrainzReleaseId(), file.getMusicBrainzRecordingId(),
-                    file.getComposer(), file.getArtistSort(), file.getAlbumSort(),
-                    file.getTitleSort(), file.getAlbumArtistSort(), file.getComposerSort(),
-                    file.getArtistReading(), file.getAlbumReading(), file.getAlbumArtistReading(),
-                    file.getArtistSortRaw(), file.getAlbumSortRaw(), file.getAlbumArtistSortRaw(),
-                    file.getComposerSortRaw(), file.getOrder(), file.getMusicIndex(), file.getId());
-        if (c > 0) {
-            return Optional.of(file);
-        }
-        return Optional.empty();
-    }
-
-    public void updateChildrenLastUpdated(String pathString, Instant childrenLastUpdated) {
-        template.update("""
-                update media_file
-                set children_last_updated = ?, present=?
-                where path=?
-                """, childrenLastUpdated, true, pathString);
-    }
-
-    public void updateChildrenLastUpdated(Album album, Instant childrenLastUpdated) {
-        template
-            .update("""
-                    update media_file
-                    set children_last_updated = ?, present=?
-                    where album_artist = ? and album = ? and children_last_updated = ? and path <> ?
-                    """, childrenLastUpdated, true, album.getArtist(), album.getName(), FAR_FUTURE,
-                    album.getPath());
-    }
-
-    public void resetAlbumChildrenLastUpdated() {
-        template
-            .update("""
-                    update media_file
-                    set children_last_updated = ?
-                    where type in (?, ?, ?) and present
-                    """, FAR_FUTURE, MediaFile.MediaType.MUSIC.name(),
-                    MediaFile.MediaType.AUDIOBOOK.name(), MediaFile.MediaType.VIDEO.name());
-    }
-
-    public int updateOrder(int id, int order) {
-        return template.update("""
-                update media_file
-                set media_file_order = ?
-                where id=?
-                """, order, id);
-    }
-
-    public void updateCoverArtPath(String pathString, String coverArtPath) {
-        template.update("""
-                update media_file
-                set cover_art_path = ?
-                where path=?
-                """, coverArtPath, pathString);
-    }
-
-    public void updatePlayCount(String pathString, Instant lastPlayed, int playCount) {
-        template.update("""
-                update media_file
-                set last_played = ?, play_count = ?
-                where path=?
-                """, lastPlayed, playCount, pathString);
-    }
-
-    public void updateComment(String pathString, String comment) {
-        template.update("""
-                update media_file
-                set comment = ?
-                where path=?
-                """, comment, pathString);
-    }
-
-    public int deleteMediaFile(int id) {
-        return template.update("""
-                update media_file
-                set present=false, children_last_updated=?
-                where id=?
-                """, FAR_PAST, id);
-    }
-
-    public void updateGenres(List<Genre> genres) {
-        template.update("delete from genre");
-        for (Genre genre : genres) {
-            template.update("""
-                    insert into genre(name, song_count, album_count)
-                    values(?, ?, ?)
-                    """, genre.name(), genre.songCount(), genre.albumCount());
-        }
-    }
-
-    public List<MediaFile> getArtistAll(final List<MusicFolder> musicFolders) {
-        if (musicFolders.isEmpty()) {
-            return Collections.emptyList();
-        }
-        Map<String, Object> args = LegacyMap
-            .of("type", MediaType.DIRECTORY.name(), "folders",
-                    MusicFolder.toPathList(musicFolders));
-        return template.namedQuery("select " + QUERY_COLUMNS + """
-                from media_file
-                where type = :type and folder in (:folders) and present and artist is not null
-                order by media_file_order
-                """, rowMapper, args);
     }
 
     public @Nullable MediaFile getArtistByName(final String name,
@@ -559,89 +308,6 @@ public class MediaFileDao {
                     limit :count offset :offset
                     """, rowMapper, args);
         }
-    }
-
-    public List<MediaFile> getAlbumsByGenre(final long offset, long count,
-            final List<String> genres, final List<MusicFolder> musicFolders) {
-
-        if (musicFolders.isEmpty() || genres.isEmpty()) {
-            return Collections.emptyList();
-        }
-        Map<String, Object> args = LegacyMap
-            .of("type", MediaType.ALBUM.name(), "genres", genres, "folders",
-                    MusicFolder.toPathList(musicFolders), "count", count, "offset", offset);
-        return template.namedQuery("select " + QUERY_COLUMNS + """
-                from media_file
-                where type = :type and folder in (:folders) and present and genre in (:genres)
-                order by media_file_order
-                limit :count offset :offset
-                """, rowMapper, args);
-    }
-
-    public List<MediaFile> getUnparsedVideos(final int count,
-            final List<MusicFolder> musicFolders) {
-        if (musicFolders.isEmpty()) {
-            return Collections.emptyList();
-        }
-        return template.query("select " + QUERY_COLUMNS + """
-                from media_file
-                where type = ? and last_scanned = ?
-                limit ?
-                """, rowMapper, MediaFile.MediaType.VIDEO.name(), FAR_FUTURE, count);
-    }
-
-    public List<MediaFile> getChangedId3Artists(final int count, List<MusicFolder> folders,
-            boolean withPodcast) {
-        return dialect.getChangedId3Artists(count, folders, withPodcast);
-    }
-
-    public List<MediaFile> getUnregisteredId3Artists(final int count, List<MusicFolder> folders,
-            boolean withPodcast) {
-        return dialect.getUnregisteredId3Artists(count, folders, withPodcast);
-    }
-
-    public List<MediaFile> getChangedAlbums(final int count, final List<MusicFolder> folders) {
-        if (folders.isEmpty()) {
-            return Collections.emptyList();
-        }
-        Map<String, Object> args = Map
-            .of("type", MediaFile.MediaType.ALBUM.name(), "folders",
-                    MusicFolder.toPathList(folders), "future", FAR_FUTURE, "count", count);
-        return template.namedQuery("select " + QUERY_COLUMNS + """
-                from media_file
-                where type = :type and present and folder in (:folders)
-                        and children_last_updated = :future
-                limit :count
-                """, rowMapper, args);
-    }
-
-    public List<MediaFile> getUnparsedAlbums(final int count, final List<MusicFolder> folders) {
-        if (folders.isEmpty()) {
-            return Collections.emptyList();
-        }
-        Map<String, Object> args = Map
-            .of("type", MediaFile.MediaType.ALBUM.name(), "folders",
-                    MusicFolder.toPathList(folders), "future", FAR_FUTURE, "count", count);
-        return template.namedQuery("select " + QUERY_COLUMNS + """
-                from media_file
-                where type = :type and present and folder in (:folders) and last_scanned = :future
-                limit :count
-                """, rowMapper, args);
-    }
-
-    public List<MediaFile> getChangedId3Albums(final int count, List<MusicFolder> musicFolders,
-            boolean withPodcast) {
-        return dialect.getChangedId3Albums(count, musicFolders, withPodcast);
-    }
-
-    public List<MediaFile> getUnregisteredId3Albums(final int count, List<MusicFolder> musicFolders,
-            boolean withPodcast) {
-        return dialect.getUnregisteredId3Albums(count, musicFolders, withPodcast);
-    }
-
-    public List<MediaFile> getSongsByGenre(final List<String> genres, final long offset, long count,
-            final List<MusicFolder> musicFolders, List<MediaType> types) {
-        return dialect.getSongsByGenre(genres, offset, count, musicFolders, types);
     }
 
     public List<MediaFile> getSongsByArtist(String artist, int offset, int count) {
@@ -805,208 +471,74 @@ public class MediaFileDao {
                 """, null, id, username);
     }
 
-    public void resetLastScanned(@Nullable Integer id) {
-        String query = """
-                update media_file
-                set last_scanned = ?, children_last_updated = ?
-                where present
-                """;
-        if (id == null) {
-            template.update(query, FAR_PAST, FAR_PAST);
-        } else {
-            template.update(query + " and id = ?", FAR_PAST, FAR_PAST, id);
-        }
-    }
-
-    public void updateLastScanned(int id, Instant lastScanned) {
-        template.update("""
-                update media_file
-                set last_scanned = ?
-                where present and id = ?
-                """, lastScanned, id);
-    }
-
-    public void markNonPresent(Instant lastScanned) {
-        int minId = template.queryForInt("""
-                select min(id)
-                from media_file
-                where last_scanned < ? and present
-                """, 0, lastScanned);
-        int maxId = template.queryForInt("""
-                select max(id)
-                from media_file
-                where last_scanned < ? and present
-                """, 0, lastScanned);
-
-        final int batchSize = 1000;
-        Instant childrenLastUpdated = FAR_PAST; // Used to force a children rescan if file is later
-                                                // resurrected.
-        for (int id = minId; id <= maxId; id += batchSize) {
-            template.update("""
-                    update media_file
-                    set present=false, children_last_updated=?
-                    where id between ? and ? and last_scanned < ? and present
-                    """, childrenLastUpdated, id, id + batchSize, lastScanned);
-        }
-    }
-
-    public List<Integer> getArtistExpungeCandidates() {
-        return template.queryForInts("""
-                select id
-                from media_file
-                where media_file.type = ? and not present
-                """, MediaFile.MediaType.DIRECTORY.name());
-    }
-
-    public List<Integer> getAlbumExpungeCandidates() {
-        return template.queryForInts("""
-                select id
-                from media_file
-                where media_file.type = ? and not present
-                """, MediaFile.MediaType.ALBUM.name());
-    }
-
-    public List<Integer> getSongExpungeCandidates() {
-        return template
-            .queryForInts("""
-                    select id
-                    from media_file
-                    where media_file.type in (?,?,?,?) and not present
-                    """, MediaFile.MediaType.MUSIC.name(), MediaFile.MediaType.PODCAST.name(),
-                    MediaFile.MediaType.AUDIOBOOK.name(), MediaFile.MediaType.VIDEO.name());
-    }
-
-    public int getMinId() {
-        return template.queryForInt("""
-                select min(id)
-                from media_file
-                where not present
-                """, 0);
-    }
-
-    public int getMaxId() {
-        return template.queryForInt("""
-                select max(id)
-                from media_file
-                where not present
-                """, 0);
-    }
-
-    public int expunge(int from, int to) {
-        return template.update("""
-                delete from media_file
-                where id between ? and ? and not present
-                """, from, to);
-    }
-
-    public List<SortCandidate> getCopyableSortAlbums(List<MusicFolder> folders) {
-        return dialect.getCopyableSortAlbums(folders);
-    }
-
-    public List<ArtistSortCandidate> getCopyableSortPersons(List<MusicFolder> folders) {
-        return dialect.getCopyableSortPersons(folders);
-    }
-
     public List<MediaFile> getRandomSongsForAlbumArtist(int limit, String albumArtist,
             List<MusicFolder> musicFolders,
             BiFunction<Integer, Integer, List<Integer>> randomCallback) {
-        return dialect
-            .getRandomSongsForAlbumArtist(limit, albumArtist, musicFolders, randomCallback);
-    }
+        String type = MediaType.MUSIC.name();
 
-    public List<ArtistSortCandidate> getNoSortPersons(List<MusicFolder> folders) {
-        return dialect.getNoSortPersons(folders);
-    }
+        /* Run the query twice. */
 
-    public List<ArtistSortCandidate> getSortCandidatePersons(
-            @NonNull List<DuplicateSort> duplicates) {
-        return dialect.getSortCandidatePersons(duplicates);
-    }
-
-    public List<SortCandidate> getNoSortAlbums(List<MusicFolder> folders) {
-        return dialect.getNoSortAlbums(folders);
-    }
-
-    public List<SortCandidate> getDuplicateSortAlbums(List<MusicFolder> folders) {
-        return dialect.getDuplicateSortAlbums(folders);
-    }
-
-    public List<DuplicateSort> getDuplicateSortPersons(List<MusicFolder> folders) {
-        return dialect.getDuplicateSortPersons(folders);
-    }
-
-    public void updateAlbumSort(SortCandidate cand) {
-        template.update("""
-                update media_file
-                set album_reading = ?, album_sort = ?, children_last_updated = ?
-                where present and id = ?
-                """, cand.getReading(), cand.getSort(), FAR_FUTURE, cand.getTargetId());
-    }
-
-    public void updateArtistSort(ArtistSortCandidate cand) {
-        if (cand.getTargetField() == TargetField.ARTIST
-                && cand.getTargetType() == MediaType.DIRECTORY) {
-            template
-                .update("""
-                        update media_file
-                        set artist_reading = ?, artist_sort = ?, music_index = ?
-                        where id = ?
-                        """, cand.getReading(), cand.getSort(), cand.musicIndex().get(),
-                        cand.getTargetId());
-        } else if (cand.getTargetField() == TargetField.ARTIST) {
-            template.update("""
-                    update media_file
-                    set artist_reading = ?, artist_sort = ?
-                    where id = ?
-                    """, cand.getReading(), cand.getSort(), cand.getTargetId());
-        } else if (cand.getTargetField() == TargetField.ALBUM_ARTIST) {
-            template.update("""
-                    update media_file
-                    set album_artist_reading = ?, album_artist_sort = ?, children_last_updated = ?
-                    where id = ?
-                    """, cand.getReading(), cand.getSort(), FAR_FUTURE, cand.getTargetId());
-        } else if (cand.getTargetField() == TargetField.COMPOSER) {
-            template.update("""
-                    update media_file
-                    set composer_sort = ?
-                    where id = ?
-                    """, cand.getSort(), cand.getTargetId());
+        /*
+         * Get the number of records that match the conditions, to generate a set of
+         * random numbers according to the number. Therefore, if the number of cases at
+         * this time is too large, the subsequent performance is likely to be affected.
+         * If the number isn't too large, it doesn't matter much.
+         */
+        int countAll = template.queryForInt("""
+                select count(*)
+                from media_file
+                where present and type = ? and album_artist = ?
+                """, 0, type, albumArtist);
+        if (0 == countAll) {
+            return Collections.emptyList();
         }
-    }
 
-    public void updateArtistSort(List<ArtistSortCandidate> cands) {
-        final String updates = "update media_file ";
-        final StringBuilder cols = new StringBuilder(130);
-        cols.append("set ");
-        final String cond = "where id = ?";
+        List<Integer> randomRownum = randomCallback.apply(countAll, limit);
 
-        List<Object> args = new ArrayList<>();
-        cands.forEach(cand -> {
-            if (cand.getTargetField() == TargetField.ARTIST
-                    && cand.getTargetType() == MediaType.DIRECTORY) {
-                cols.append("artist_reading=?, artist_sort=?, music_index = ?, ");
-                args.add(cand.getReading());
-                args.add(cand.getSort());
-                args.add(cand.musicIndex().get());
-            } else if (cand.getTargetField() == TargetField.ARTIST) {
-                cols.append("artist_reading=?, artist_sort=?, ");
-                args.add(cand.getReading());
-                args.add(cand.getSort());
-            } else if (cand.getTargetField() == TargetField.ALBUM_ARTIST) {
-                cols
-                    .append("album_artist_reading=?, album_artist_sort=?, children_last_updated = ?, ");
-                args.add(cand.getReading());
-                args.add(cand.getSort());
-                args.add(FAR_FUTURE);
-            } else if (cand.getTargetField() == TargetField.COMPOSER) {
-                cols.append("composer_sort=?, ");
-                args.add(cand.getSort());
+        Map<String, Object> args = LegacyMap
+            .of("type", type, "artist", albumArtist, "randomRownum", randomRownum, "limit", limit);
+
+        /*
+         * Perform a conditional search and add a row number. Returns the result whose
+         * row number is included in the random number set.<p> There are some technical
+         * barriers to this query.<p> (1) It must be a row number acquisition method
+         * that can be executed in all DBs.<br> (2) It is simpler to join using UNNEST.
+         * However, hsqldb traditionally has a problem with UNNEST, and the operation
+         * specification differs depending on the version. In addition, compatibility of
+         * each DB may be affected.<p> Therefore, we use a very primitive query that
+         * combines COUNT and IN here.<p> IN allows you to get the smallest song subset
+         * corresponding to random numbers, but unlike JOIN&UNNEST, the order of random
+         * numbers is destroyed.
+         */
+        List<MediaFile> tmpResult = template.namedQuery("select " + QUERY_COLUMNS + """
+                        , foo.irownum
+                from
+                        (select
+                                (select count(id)
+                                from media_file
+                                where id < boo.id and type = :type
+                                        and album_artist = :artist) as irownum,
+                                boo.*
+                        from
+                                (select *
+                                from media_file
+                                where type = :type and album_artist = :artist) boo) as foo
+                        where foo.irownum in ( :randomRownum )
+                limit :limit
+                """, iRowMapper, args);
+
+        /* Restore the order lost in IN. */
+        Map<Integer, MediaFile> map = LegacyMap.of();
+        tmpResult.forEach(m -> map.put(m.getRownum(), m));
+        List<MediaFile> result = new ArrayList<>();
+        randomRownum.forEach(i -> {
+            MediaFile m = map.get(i);
+            if (!ObjectUtils.isEmpty(m)) {
+                result.add(m);
             }
         });
-        args.add(cands.get(0).getTargetId());
 
-        String query = updates + cols.toString().replaceFirst(", $", " ") + cond;
-        template.update(query, args.toArray());
+        return Collections.unmodifiableList(result);
     }
 
     static class RandomSongsQueryBuilder {
@@ -1175,5 +707,69 @@ public class MediaFileDao {
             }
             return Optional.empty();
         }
+    }
+
+    public void resetLastScanned(@Nullable Integer id) {
+        String query = """
+                update media_file
+                set last_scanned = ?, children_last_updated = ?
+                where present
+                """;
+        if (id == null) {
+            template.update(query, FAR_PAST, FAR_PAST);
+        } else {
+            template.update(query + " and id = ?", FAR_PAST, FAR_PAST, id);
+        }
+    }
+
+    public void updatePlayCount(String pathString, Instant lastPlayed, int playCount) {
+        template.update("""
+                update media_file
+                set last_played = ?, play_count = ?
+                where path=?
+                """, lastPlayed, playCount, pathString);
+    }
+
+    public List<MediaFile> getAlbumsByGenre(final long offset, long count,
+            final List<String> genres, final List<MusicFolder> musicFolders) {
+
+        if (musicFolders.isEmpty() || genres.isEmpty()) {
+            return Collections.emptyList();
+        }
+        Map<String, Object> args = LegacyMap
+            .of("type", MediaFile.MediaType.ALBUM.name(), "genres", genres, "folders",
+                    MusicFolder.toPathList(musicFolders), "count", count, "offset", offset);
+        return template.namedQuery("select " + QUERY_COLUMNS + """
+                from media_file
+                where type = :type and folder in (:folders) and present and genre in (:genres)
+                order by media_file_order
+                limit :count offset :offset
+                """, rowMapper, args);
+    }
+
+    public List<MediaFile> getSongsByGenre(List<String> genres, long offset, long count,
+            List<MusicFolder> musicFolders, List<MediaFile.MediaType> types) {
+        if (musicFolders.isEmpty() || genres.isEmpty()) {
+            return Collections.emptyList();
+        }
+        Map<String, Object> args = LegacyMap
+            .of("types", types.stream().map(MediaFile.MediaType::name).toList(), "genres", genres,
+                    "count", count, "offset", offset, "folders",
+                    MusicFolder.toPathList(musicFolders));
+        return template.namedQuery("select " + prefix(QUERY_COLUMNS, "s") + """
+                , al.media_file_order = -1 as is_under_root
+                from media_file s
+                join media_file al
+                on s.parent_path = al.path
+                left join media_file ar
+                on al.parent_path = ar.path
+                join music_folder
+                on s.folder = music_folder.path
+                where s.type in (:types) and s.genre in (:genres)
+                        and s.present and s.folder in (:folders)
+                order by is_under_root, ar.media_file_order, al.media_file_order,
+                        folder_order, s.media_file_order, s.track_number
+                limit :count offset :offset
+                """, rowMapper, args);
     }
 }

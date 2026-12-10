@@ -32,10 +32,10 @@ import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 import com.tesshu.jpsonic.domain.system.CoverArtScheme;
-import com.tesshu.jpsonic.feature.filesystem.LibraryAccessPolicy;
 import com.tesshu.jpsonic.infrastructure.collection.util.LegacyMap;
-import com.tesshu.jpsonic.infrastructure.comparator.JpsonicComparators;
 import com.tesshu.jpsonic.infrastructure.core.EnvironmentProvider;
+import com.tesshu.jpsonic.infrastructure.filesystem.LibraryAccessPolicy;
+import com.tesshu.jpsonic.infrastructure.scanner.ExternalComparators;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
@@ -66,20 +66,20 @@ public class MainController {
     private final SettingsFacade settingsFacade;
     private final LibraryAccessPolicy libraryAccessPolicy;
     private final UserService userService;
-    private final JpsonicComparators jpsonicComparator;
+    private final ExternalComparators jpsonicComparator;
     private final RatingService ratingService;
     private final MediaFileService mediaFileService;
     private final ViewAsListSelector viewSelector;
 
     public MainController(SettingsFacade settingsFacade, LibraryAccessPolicy libraryAccessPolicy,
-            UserService userService, JpsonicComparators jpsonicComparator,
+            UserService userService, ExternalComparators externalComparators,
             RatingService ratingService, MediaFileService mediaFileService,
             ViewAsListSelector viewSelector) {
         super();
         this.settingsFacade = settingsFacade;
         this.libraryAccessPolicy = libraryAccessPolicy;
         this.userService = userService;
-        this.jpsonicComparator = jpsonicComparator;
+        this.jpsonicComparator = externalComparators;
         this.ratingService = ratingService;
         this.mediaFileService = mediaFileService;
         this.viewSelector = viewSelector;

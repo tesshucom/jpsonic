@@ -30,12 +30,13 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import com.tesshu.jpsonic.AbstractNeedsScan;
 import com.tesshu.jpsonic.domain.model.Album;
 import com.tesshu.jpsonic.domain.model.MediaFile;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.model.Playlist;
 import com.tesshu.jpsonic.domain.policy.RuntimeOrderPolicy;
 import com.tesshu.jpsonic.feature.upnp.UPnPSKeys;
+import com.tesshu.jpsonic.infrastructure.scanner.AbstractNeedsScan;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.persistence.NeedsDB;
@@ -52,8 +53,8 @@ import org.springframework.test.context.ActiveProfiles;
 @NeedsDB
 public class PlaylistProviderTest extends AbstractNeedsScan {
 
-    private static final List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> MUSIC_FOLDERS = Arrays
-            .asList(new com.tesshu.jpsonic.persistence.api.entity.MusicFolder(1,
+    private static final List<MusicFolder> MUSIC_FOLDERS = Arrays
+            .asList(new MusicFolder(1,
                     resolveBaseMediaPath("Sort/Pagination/Artists"), "Artists", true, Instant.now(), 1,
                     false));
     @Autowired
@@ -74,7 +75,7 @@ public class PlaylistProviderTest extends AbstractNeedsScan {
     private List<String> playlestNames;
 
     @Override
-    public List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> getMusicFolders() {
+    public List<MusicFolder> getMusicFolders() {
         return MUSIC_FOLDERS;
     }
     
@@ -112,14 +113,14 @@ public class PlaylistProviderTest extends AbstractNeedsScan {
         assertEquals(31, playlistDao.getCountAll());
 
         List<Album> albums = albumProvider
-            .findAlbums(musicFolderProvider.getGuestFolders(),
+            .findAlbums(musicFolderProvider.findGuestFolders(),
                     RuntimeOrderPolicy.AlbumSortOrder.DEFAULT, 0, Integer.MAX_VALUE);
         assertEquals(61, albums.size());
 
         List<MediaFile> files = albums
             .stream()
             .flatMap(album -> mediaFileProvider
-                .findChildren(musicFolderProvider.getGuestFolders(), album, 0L, Integer.MAX_VALUE).stream()).toList();
+                .findChildren(musicFolderProvider.findGuestFolders(), album, 0L, Integer.MAX_VALUE).stream()).toList();
         assertEquals(61, files.size());
         setDomainFilesInPlaylist(playlistProvider.findPublishedPlaylists(0, 1).get(0).id(), files);
     }
@@ -159,7 +160,7 @@ public class PlaylistProviderTest extends AbstractNeedsScan {
     @Test
     public void testFindChildren() {
         Playlist playlist = playlistProvider.findPublishedPlaylists(0, 1).get(0);
-        List<MediaFile> files = playlistProvider.findChildren(musicFolderProvider.getGuestFolders(), playlist, 0, Integer.MAX_VALUE);
+        List<MediaFile> files = playlistProvider.findChildren(musicFolderProvider.findGuestFolders(), playlist, 0, Integer.MAX_VALUE);
         assertEquals(61, files.size());
     }
 

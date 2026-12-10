@@ -26,16 +26,16 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
+import com.tesshu.jpsonic.domain.model.MusicFolder;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.feature.i18n.AirsonicLocaleResolver;
 import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.persistence.api.entity.ArtistBio;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.core.entity.User;
 import com.tesshu.jpsonic.persistence.core.entity.UserSettings;
 import com.tesshu.jpsonic.service.LastFmService;
 import com.tesshu.jpsonic.service.MediaFileService;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Service;
@@ -50,7 +50,7 @@ import org.springframework.stereotype.Service;
 @Service("ajaxMultiService")
 public class MultiService {
 
-    private final MusicFolderService musicFolderService;
+    private final MusicFolderProvider musicFolderProvider;
     private final UserService userService;
     private final MediaFileService mediaFileService;
     private final LastFmService lastFmService;
@@ -58,12 +58,12 @@ public class MultiService {
     private final AjaxHelper ajaxHelper;
     private final DatabaseTime databaseTime;
 
-    public MultiService(MusicFolderService musicFolderService, UserService userService,
+    public MultiService(MusicFolderProvider musicFolderProvider, UserService userService,
             MediaFileService mediaFileService, LastFmService lastFmService,
             AirsonicLocaleResolver airsonicLocaleResolver, AjaxHelper ajaxHelper,
             DatabaseTime databaseTime) {
         super();
-        this.musicFolderService = musicFolderService;
+        this.musicFolderProvider = musicFolderProvider;
         this.userService = userService;
         this.mediaFileService = mediaFileService;
         this.lastFmService = lastFmService;
@@ -92,7 +92,7 @@ public class MultiService {
     private List<TopSong> getTopSongs(MediaFile mediaFile, int limit) {
         HttpServletRequest request = ajaxHelper.getHttpServletRequest();
         String username = userService.getCurrentUsernameStrict(request);
-        List<MusicFolder> musicFolders = musicFolderService.getMusicFoldersForUser(username);
+        List<MusicFolder> musicFolders = musicFolderProvider.findMusicFoldersForUser(username);
 
         List<TopSong> result = new ArrayList<>();
         List<MediaFile> files = lastFmService.getTopSongs(mediaFile, limit, musicFolders);
@@ -109,7 +109,7 @@ public class MultiService {
     private List<SimilarArtist> getSimilarArtists(int mediaFileId, int limit) {
         HttpServletRequest request = ajaxHelper.getHttpServletRequest();
         String username = userService.getCurrentUsernameStrict(request);
-        List<MusicFolder> musicFolders = musicFolderService.getMusicFoldersForUser(username);
+        List<MusicFolder> musicFolders = musicFolderProvider.findMusicFoldersForUser(username);
 
         MediaFile artist = mediaFileService.getMediaFile(mediaFileId);
         List<MediaFile> similarArtists = lastFmService

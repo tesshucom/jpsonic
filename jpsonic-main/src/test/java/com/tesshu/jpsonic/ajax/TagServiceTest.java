@@ -31,11 +31,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
 
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
-import com.tesshu.jpsonic.infrastructure.scanner.WritableMediaFileService;
+import com.tesshu.jpsonic.infrastructure.scanner.MediaFileBackwardCompatibility;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.service.MediaFileService;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.metadata.MetaDataParserFactory;
 import com.tesshu.jpsonic.service.metadata.MusicParser;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,8 +47,8 @@ class TagServiceTest {
 
     private MetaDataParserFactory metaDataParserFactory;
     private MediaFileService mediaFileService;
-    private WritableMediaFileService writableMediaFileService;
     private ScannerStateProvider scannerStateService;
+    private MediaFileBackwardCompatibility mediaFileBackwardCompatibility;
     private TagService tagService;
     private MusicParser parser;
 
@@ -56,11 +56,11 @@ class TagServiceTest {
     void setup() {
         metaDataParserFactory = mock(MetaDataParserFactory.class);
         mediaFileService = mock(MediaFileService.class);
-        writableMediaFileService = mock(WritableMediaFileService.class);
+        mediaFileBackwardCompatibility = mock(MediaFileBackwardCompatibility.class);
         scannerStateService = mock(ScannerStateProvider.class);
-        tagService = new TagService(metaDataParserFactory, mediaFileService,
-                writableMediaFileService, scannerStateService);
-        parser = new MusicParser(mock(MusicFolderService.class));
+        tagService = new TagService(metaDataParserFactory, mediaFileService, scannerStateService,
+                mediaFileBackwardCompatibility);
+        parser = new MusicParser(mock(MusicFolderProvider.class));
     }
 
     @Test
@@ -115,12 +115,16 @@ class TagServiceTest {
         Mockito.when(scannerStateService.isScanning()).thenReturn(false);
         String result = tagService.updateTags(0, "1", "artist", "album", "title", "2022", "genre");
         assertEquals("UPDATED", result);
-        Mockito.verify(writableMediaFileService, Mockito.times(1)).updateTags(mediaFile);
-        Mockito.clearInvocations(mediaFileService, writableMediaFileService);
+        Mockito
+            .verify(mediaFileBackwardCompatibility, Mockito.times(1))
+            .updateTags(mediaFile.getId());
+        Mockito.clearInvocations(mediaFileService, mediaFileBackwardCompatibility);
 
         Mockito.when(scannerStateService.isScanning()).thenReturn(true);
         result = tagService.updateTags(0, "2", "artist2", "album2", "title2", "2023", "genre2");
         assertEquals("SKIPPED", result);
-        Mockito.verify(writableMediaFileService, Mockito.never()).updateTags(mediaFile);
+        Mockito
+            .verify(mediaFileBackwardCompatibility, Mockito.never())
+            .updateTags(mediaFile.getId());
     }
 }

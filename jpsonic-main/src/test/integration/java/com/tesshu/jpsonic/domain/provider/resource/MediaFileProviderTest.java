@@ -29,7 +29,6 @@ import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
 
-import com.tesshu.jpsonic.AbstractNeedsScan;
 import com.tesshu.jpsonic.domain.model.Album;
 import com.tesshu.jpsonic.domain.model.IndexWithCount;
 import com.tesshu.jpsonic.domain.model.MediaFile;
@@ -48,6 +47,8 @@ import com.tesshu.jpsonic.domain.provider.master.YearMasterCriteria.YearMasterSc
 import com.tesshu.jpsonic.domain.provider.master.YearMasterCriteria.YearMasterSort;
 import com.tesshu.jpsonic.domain.provider.master.YearMasterProvider;
 import com.tesshu.jpsonic.domain.provider.master.YearsEntry;
+import com.tesshu.jpsonic.domain.registrar.MusicFolderRegistrar;
+import com.tesshu.jpsonic.infrastructure.scanner.AbstractNeedsScan;
 import com.tesshu.jpsonic.persistence.NeedsDB;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -65,6 +66,8 @@ class MediaFileProviderTest extends AbstractNeedsScan {
     @Autowired
     private MusicFolderProvider musicFolderProvider;
     @Autowired
+    private MusicFolderRegistrar musicFolderRegistrar;
+    @Autowired
     private MediaFileProvider mediaFileProvider;
     @Autowired
     private AlbumProvider albumProvider;
@@ -78,13 +81,13 @@ class MediaFileProviderTest extends AbstractNeedsScan {
 
     @Test
     public void testCountAlbums() {
-        List<MusicFolder> folders = musicFolderProvider.getGuestFolders();
+        List<MusicFolder> folders = musicFolderProvider.findGuestFolders();
         assertEquals(5, mediaFileProvider.countAlbums(folders));
     }
 
     @Test
     public void testCountChildrenListOfMusicFolderTypeArray() {
-        List<MusicFolder> folders = musicFolderProvider.getGuestFolders();
+        List<MusicFolder> folders = musicFolderProvider.findGuestFolders();
         assertEquals(4, mediaFileProvider.countChildren(folders));
         assertEquals(2, mediaFileProvider.countChildren(folders, MediaFile.Type.DIRECTORY));
         assertEquals(2, mediaFileProvider.countChildren(folders, MediaFile.Type.ALBUM));
@@ -102,13 +105,13 @@ class MediaFileProviderTest extends AbstractNeedsScan {
 
     @Test
     public void testCountSongs() {
-        List<MusicFolder> folders = musicFolderProvider.getGuestFolders();
+        List<MusicFolder> folders = musicFolderProvider.findGuestFolders();
         assertEquals(11, mediaFileProvider.countSongs(folders));
     }
 
     @Test
     public void testCountVideos() {
-        List<MusicFolder> folders = musicFolderProvider.getGuestFolders();
+        List<MusicFolder> folders = musicFolderProvider.findGuestFolders();
         assertEquals(0, mediaFileProvider.countVideos(folders));
     }
 
@@ -136,17 +139,17 @@ class MediaFileProviderTest extends AbstractNeedsScan {
         assertTrue(mediaFileProvider.existsAccessibleMediaFile(userName, mediaFile2));
         assertTrue(mediaFileProvider.existsAccessibleMediaFile(userName, mediaFile3));
 
-        List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> folders = musicFolderService
-            .getMusicFoldersForUser(userName, null);
+        List<MusicFolder> folders = musicFolderProvider
+            .findMusicFoldersForUser(userName, null);
 
-        musicFolderService.setMusicFoldersForUser(userName, Collections.emptyList());
+        musicFolderRegistrar.setMusicFoldersForUser(userName, Collections.emptyList());
         assertFalse(mediaFileProvider.existsAccessibleMediaFile(userName, mediaFile1));
         assertFalse(mediaFileProvider.existsAccessibleMediaFile(userName, mediaFile2));
         assertFalse(mediaFileProvider.existsAccessibleMediaFile(userName, mediaFile3));
 
-        musicFolderService
+        musicFolderRegistrar
             .setMusicFoldersForUser(userName,
-                    com.tesshu.jpsonic.persistence.api.entity.MusicFolder.toIdList(folders));
+                    MusicFolder.toIdList(folders));
         assertTrue(mediaFileProvider.existsAccessibleMediaFile(userName, mediaFile1));
         assertTrue(mediaFileProvider.existsAccessibleMediaFile(userName, mediaFile2));
         assertTrue(mediaFileProvider.existsAccessibleMediaFile(userName, mediaFile3));
@@ -154,7 +157,7 @@ class MediaFileProviderTest extends AbstractNeedsScan {
 
     @Test
     public void testFindAlbums() {
-        List<MusicFolder> folders = musicFolderProvider.getGuestFolders();
+        List<MusicFolder> folders = musicFolderProvider.findGuestFolders();
         int count = mediaFileProvider.countAlbums(folders);
         assertEquals(5, count);
         List<MediaFile> files = 
@@ -187,7 +190,7 @@ class MediaFileProviderTest extends AbstractNeedsScan {
 
     @Test
     public void testFindChildrenYearGroupAlbumLongLongTypeArray() {
-        YearMasterCriteria criteria = new YearMasterCriteria(musicFolderProvider.getGuestFolders(),
+        YearMasterCriteria criteria = new YearMasterCriteria(musicFolderProvider.findGuestFolders(),
                 YearInterval.TEN_YEARS,
                 YearMasterScope.ALBUM,
                 YearMasterSort.ASC, MediaFile.Type.MUSIC);
@@ -201,7 +204,7 @@ class MediaFileProviderTest extends AbstractNeedsScan {
         YearGroup yearGroup = yearsEntryEntries.get(0).yearGroup();
         List<YearAlbumEntry> entries =
         albumProvider
-            .findAlbumsByYearGroup(musicFolderProvider.getGuestFolders(),
+            .findAlbumsByYearGroup(musicFolderProvider.findGuestFolders(),
                     yearGroup, 0, Integer.MAX_VALUE);
         assertEquals(1, entries.size());
         YearAlbumEntry yearAlbumEntry = entries.get(0);
@@ -210,7 +213,7 @@ class MediaFileProviderTest extends AbstractNeedsScan {
         
         Album album = albumProvider.requireAlbum(yearAlbumEntry.albumId());
         List<MediaFile> musics = mediaFileProvider
-            .findChildren(musicFolderProvider.getGuestFolders(), yearGroup, album, 0,
+            .findChildren(musicFolderProvider.findGuestFolders(), yearGroup, album, 0,
                     Integer.MAX_VALUE, criteria.types());
         assertEquals(3, musics.size());
         musics.stream().forEach(s ->System.out.println(s));
@@ -224,7 +227,7 @@ class MediaFileProviderTest extends AbstractNeedsScan {
 
     @Test
     public void testFindChildrenAlbumLongLongTypeArray() {
-        List<MusicFolder> folders = musicFolderProvider.getGuestFolders();
+        List<MusicFolder> folders = musicFolderProvider.findGuestFolders();
         int count = albumProvider.countAlbums(folders);
         assertEquals(5, count);
 
@@ -252,7 +255,7 @@ class MediaFileProviderTest extends AbstractNeedsScan {
 
     @Test
     public void testFindChildrenListOfMusicFolderLongLongTypeArray() {
-        List<MusicFolder> folders = musicFolderProvider.getGuestFolders();
+        List<MusicFolder> folders = musicFolderProvider.findGuestFolders();
         int count = mediaFileProvider.countChildren(folders);
         List<MediaFile> files = mediaFileProvider.findChildren(folders, 0, Integer.MAX_VALUE);
         assertEquals(count, files.size());
@@ -288,7 +291,7 @@ class MediaFileProviderTest extends AbstractNeedsScan {
 
     @Test
     public void testFindChildrenListOfMusicFolderMusicIndexLongLongTypeArray() {
-        List<MusicFolder> folders = musicFolderProvider.getGuestFolders();
+        List<MusicFolder> folders = musicFolderProvider.findGuestFolders();
         List<IndexWithCount> indexWithCounts = mediaFileProvider.findIndexWithCounts(folders);
         assertEquals(1, indexWithCounts.size());
         assertEquals("#", indexWithCounts.get(0).index());
@@ -305,7 +308,7 @@ class MediaFileProviderTest extends AbstractNeedsScan {
 
     @Test
     public void testFindIndexedDirectories() {
-        List<MusicFolder> folders = musicFolderProvider.getGuestFolders();
+        List<MusicFolder> folders = musicFolderProvider.findGuestFolders();
         List<MediaFile> files = mediaFileProvider.findIndexedDirectories(folders);
         assertEquals(4, files.size());
 
@@ -317,7 +320,7 @@ class MediaFileProviderTest extends AbstractNeedsScan {
 
     @Test
     public void testFindIndexWithCounts() {
-        List<MusicFolder> folders = musicFolderProvider.getGuestFolders();
+        List<MusicFolder> folders = musicFolderProvider.findGuestFolders();
         List<IndexWithCount> indexWithCounts = mediaFileProvider.findIndexWithCounts(folders);
 
         assertEquals(1, indexWithCounts.size());
@@ -334,7 +337,7 @@ class MediaFileProviderTest extends AbstractNeedsScan {
 
     @Test
     public void testFindNewestAlbums() {
-        List<MusicFolder> folders = musicFolderProvider.getGuestFolders();
+        List<MusicFolder> folders = musicFolderProvider.findGuestFolders();
         int count = mediaFileProvider.countAlbums(folders);
         List<MediaFile> files = mediaFileProvider.findNewestAlbums(folders, 0, Integer.MAX_VALUE);
         assertEquals(count, files.size());
@@ -342,7 +345,7 @@ class MediaFileProviderTest extends AbstractNeedsScan {
 
     @Test
     public void testFindSongs() {
-        List<MusicFolder> folders = musicFolderProvider.getGuestFolders();
+        List<MusicFolder> folders = musicFolderProvider.findGuestFolders();
         int count = mediaFileProvider.countSongs(folders);
         assertEquals(11, count);
         List<MediaFile> songs = mediaFileProvider.findSongs(folders, 0, Integer.MAX_VALUE);
@@ -360,7 +363,7 @@ class MediaFileProviderTest extends AbstractNeedsScan {
 
     @Test
     public void testFindVideos() {
-        List<MusicFolder> folders = musicFolderProvider.getGuestFolders();
+        List<MusicFolder> folders = musicFolderProvider.findGuestFolders();
         int count = mediaFileProvider.countVideos(folders);
         List<MediaFile> videos = mediaFileProvider.findVideos(folders, 0, Integer.MAX_VALUE);
         assertEquals(count, videos.size());
@@ -414,7 +417,7 @@ class MediaFileProviderTest extends AbstractNeedsScan {
 
     @Test
     public void testRequireMediaFileMusicFolder() {
-        List<MusicFolder> folders = musicFolderProvider.getGuestFolders();
+        List<MusicFolder> folders = musicFolderProvider.findGuestFolders();
         assertEquals(2, folders.size());
         MusicFolder musicFolder = folders.get(0);
         MediaFile mediaFile = mediaFileProvider.requireMediaFile(musicFolder);
@@ -429,7 +432,7 @@ class MediaFileProviderTest extends AbstractNeedsScan {
 
     @Test
     public void testFindByYearGroup() {
-        List<MusicFolder> folders = musicFolderProvider.getGuestFolders();
+        List<MusicFolder> folders = musicFolderProvider.findGuestFolders();
         YearGroup yearGroup = new YearGroup(YearInterval.TEN_YEARS, 1990);
         List<MediaFile> musics = mediaFileProvider.findByYearGroup(folders, yearGroup, 0, Integer.MAX_VALUE, MediaFile.Type.MUSIC);
         assertEquals(3, musics.size());
@@ -442,7 +445,7 @@ class MediaFileProviderTest extends AbstractNeedsScan {
 
     @Test
     public void testFindRandomSongsByYear() {
-        List<MusicFolder> folders = musicFolderProvider.getGuestFolders();
+        List<MusicFolder> folders = musicFolderProvider.findGuestFolders();
         YearGroup yearGroup = new YearGroup(YearInterval.TEN_YEARS, 1990);
         List<MediaFile> musics = mediaFileProvider
             .findRandomSongs(folders, 0, Integer.MAX_VALUE, 2000, yearGroup);

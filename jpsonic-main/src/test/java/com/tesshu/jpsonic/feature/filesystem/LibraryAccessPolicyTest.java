@@ -32,54 +32,82 @@ import java.nio.file.Path;
 import java.util.Arrays;
 
 import com.tesshu.jpsonic.domain.model.MediaFile;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.provider.resource.MediaFileProvider;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
+import com.tesshu.jpsonic.infrastructure.filesystem.LibraryAccessPolicy;
 import com.tesshu.jpsonic.infrastructure.filesystem.PathInspector;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import org.junit.Ignore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+@SuppressWarnings("PMD.AvoidDuplicateLiterals")
 class LibraryAccessPolicyTest {
 
     private SettingsFacade settingsFacade;
     private LibraryAccessPolicy service;
     private PathInspector pathInspector;
-    private MusicFolderService musicFolderService;
+    private MusicFolderProvider musicFolderProvider;
     private MediaFileProvider mediaFileProvider;
 
     @BeforeEach
     void setup() {
         settingsFacade = SettingsFacadeBuilder.create().build();
         pathInspector = new PathInspector();
-        musicFolderService = mock(MusicFolderService.class);
+        musicFolderProvider = mock(MusicFolderProvider.class);
         mediaFileProvider = mock(MediaFileProvider.class);
     }
 
     @Ignore
     void init() {
-        service = new LibraryAccessPolicy(settingsFacade, pathInspector, musicFolderService,
+        service = new LibraryAccessPolicy(settingsFacade, pathInspector, musicFolderProvider,
                 mediaFileProvider);
     }
 
     @Test
-    void testIsWriteAllowed() {
+    void testCanWriteCoverArt() {
         settingsFacade = SettingsFacadeBuilder
             .create()
             .withString(SKeys.podcast.folder, "")
             .build();
         init();
-        assertThrows(IllegalArgumentException.class, () -> service.isWriteAllowed(null));
-        assertThrows(IllegalArgumentException.class, () -> service.isWriteAllowed(Path.of("/")));
-        assertFalse(service.isWriteAllowed(Path.of("")));
-        when(musicFolderService.getAllMusicFolders(false, true))
-            .thenReturn(Arrays.asList(new MusicFolder("/test", "test", true, null, false)));
-        assertTrue(service.isWriteAllowed(Path.of("/test/cover.jpg")));
+        assertThrows(IllegalArgumentException.class, () -> service.canWriteCoverArt(null));
+        assertThrows(IllegalArgumentException.class, () -> service.canWriteCoverArt(Path.of("/")));
+        assertFalse(service.canWriteCoverArt(Path.of("")));
+        when(musicFolderProvider.findAllMusicFolders())
+            .thenReturn(Arrays.asList(new MusicFolder(0, "/test", "test", true, null, 0, false)));
+        assertTrue(service.canWriteCoverArt(Path.of("/test/cover.jpg")));
+    }
+
+    @Test
+    void testCanWritePodcastEpisode() {
+        settingsFacade = SettingsFacadeBuilder
+            .create()
+            .withString(SKeys.podcast.folder, "")
+            .build();
+        init();
+
+        assertThrows(IllegalArgumentException.class, () -> service.canWritePodcastEpisode(null));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.canWritePodcastEpisode(Path.of("/")));
+        assertFalse(service.canWritePodcastEpisode(Path.of("")));
+        assertFalse(service.canWritePodcastEpisode(Path.of("/test/cover.jpg")));
+
+        when(musicFolderProvider.findAllMusicFolders())
+            .thenReturn(Arrays.asList(new MusicFolder(0, "/test", "test", true, null, 0, false)));
+        assertFalse(service.canWritePodcastEpisode(Path.of("/test/cover.jpg")));
+
+        settingsFacade = SettingsFacadeBuilder
+            .create()
+            .withString(SKeys.podcast.folder, "/test")
+            .build();
+        init();
+        assertTrue(service.canWritePodcastEpisode(Path.of("/test/cover.jpg")));
     }
 
     @ParameterizedTest(name = "podcast={0}, accessible={1} -> {2}")
@@ -97,7 +125,7 @@ class LibraryAccessPolicyTest {
         SettingsFacade settingsFacade = SettingsFacadeBuilder.create().buildWithDefault();
 
         PathInspector pathInspector = mock(PathInspector.class);
-        MusicFolderService musicFolderService = mock(MusicFolderService.class);
+        MusicFolderProvider musicFolderProvider = mock(MusicFolderProvider.class);
         MediaFileProvider mediaFileProvider = mock(MediaFileProvider.class);
 
         Path path = Path.of("/podcast/episode.mp3");
@@ -109,7 +137,7 @@ class LibraryAccessPolicyTest {
             .thenReturn(accessible);
 
         LibraryAccessPolicy policy = new LibraryAccessPolicy(settingsFacade, pathInspector,
-                musicFolderService, mediaFileProvider);
+                musicFolderProvider, mediaFileProvider);
 
         MediaFile mediaFile = mock(MediaFile.class);
         when(mediaFile.toPath()).thenReturn(path);

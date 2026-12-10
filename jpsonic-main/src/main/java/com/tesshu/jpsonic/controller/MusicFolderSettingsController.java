@@ -29,20 +29,23 @@ import java.util.stream.Collectors;
 
 import com.tesshu.jpsonic.SuppressFBWarnings;
 import com.tesshu.jpsonic.controller.form.MusicFolderSettingsCommand;
+import com.tesshu.jpsonic.domain.event.lifecycle.MusicFolderChangedEvent;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
+import com.tesshu.jpsonic.domain.provider.state.ScannerManager;
+import com.tesshu.jpsonic.domain.registrar.MusicFolderRegistrar;
 import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.infrastructure.filesystem.FileSystemSKeys;
 import com.tesshu.jpsonic.infrastructure.filesystem.RootPathEntryGuard;
-import com.tesshu.jpsonic.infrastructure.scanner.MusicFolderServiceImpl;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.core.entity.User;
 import com.tesshu.jpsonic.persistence.core.entity.UserSettings;
-import com.tesshu.jpsonic.service.MediaScannerService;
 import com.tesshu.jpsonic.service.ShareService;
 import com.tesshu.jpsonic.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.util.ObjectUtils;
@@ -65,25 +68,30 @@ import org.springframework.web.servlet.view.RedirectView;
 public class MusicFolderSettingsController {
 
     private final SettingsFacade settingsFacade;
-    private final MusicFolderServiceImpl musicFolderService;
+    private final MusicFolderProvider musicFolderProvider;
+    private final MusicFolderRegistrar musicFolderRegistrar;
     private final UserService userService;
-    private final MediaScannerService mediaScannerService;
+    private final ScannerManager scannerManager;
     private final ShareService shareService;
     private final OutlineHelpSelector outlineHelpSelector;
     private final DatabaseTime databaseTime;
+    private final ApplicationEventPublisher eventPublisher;
 
     public MusicFolderSettingsController(SettingsFacade settingsFacade,
-            MusicFolderServiceImpl musicFolderService, UserService userService,
-            MediaScannerService mediaScannerService, ShareService shareService,
-            OutlineHelpSelector outlineHelpSelector, DatabaseTime databaseTime) {
+            MusicFolderProvider musicFolderProvider, MusicFolderRegistrar musicFolderRegistrar,
+            UserService userService, ScannerManager mediaScannerService, ShareService shareService,
+            OutlineHelpSelector outlineHelpSelector, DatabaseTime databaseTime,
+            ApplicationEventPublisher eventPublisher) {
         super();
         this.settingsFacade = settingsFacade;
-        this.musicFolderService = musicFolderService;
+        this.musicFolderProvider = musicFolderProvider;
+        this.musicFolderRegistrar = musicFolderRegistrar;
         this.userService = userService;
-        this.mediaScannerService = mediaScannerService;
+        this.scannerManager = mediaScannerService;
         this.shareService = shareService;
         this.outlineHelpSelector = outlineHelpSelector;
         this.databaseTime = databaseTime;
+        this.eventPublisher = eventPublisher;
     }
 
     @ModelAttribute
@@ -95,30 +103,30 @@ public class MusicFolderSettingsController {
             @RequestParam(Attributes.Request.NameConstants.TOAST) Optional<Boolean> toast,
             Model model) {
         if (!ObjectUtils.isEmpty(scanNow)) {
-            musicFolderService.clearMusicFolderCache();
-            mediaScannerService.scanLibrary();
+            eventPublisher.publishEvent(new MusicFolderChangedEvent());
+            scannerManager.scanLibrary();
         }
         if (!ObjectUtils.isEmpty(scanCancel)) {
-            mediaScannerService.tryCancel();
+            scannerManager.requestCancellation();
 
         }
         if (!ObjectUtils.isEmpty(id)) {
-            musicFolderService.updateMusicFolderOrder(databaseTime.now(), id);
+            musicFolderRegistrar.moveFolderOrderUp(databaseTime.now(), id);
         }
 
         MusicFolderSettingsCommand command = new MusicFolderSettingsCommand();
 
         // Specify folder
         command
-            .setMusicFolders(musicFolderService
-                .getAllMusicFolders(true, true)
+            .setMusicFolders(musicFolderProvider
+                .findAllMusicFoldersIncludingNonExisting()
                 .stream()
                 .map(MusicFolderSettingsCommand.MusicFolderInfo::new)
                 .collect(Collectors.toCollection(ArrayList::new)));
         command.setNewMusicFolder(new MusicFolderSettingsCommand.MusicFolderInfo());
 
         // Run a scan
-        mediaScannerService.getLastScanEventType().ifPresent(command::setLastScanEventType);
+        scannerManager.getLastScanEventType().ifPresent(command::setLastScanEventType);
         command
             .setIgnoreFileTimestamps(
                     settingsFacade.get(SKeys.musicFolder.scan.ignoreFileTimestamps));
@@ -144,8 +152,8 @@ public class MusicFolderSettingsController {
             .setShowOutlineHelp(outlineHelpSelector.isShowOutlineHelp(request, user.getUsername()));
         UserSettings userSettings = userService.getUserSettings(user.getUsername());
         command.setOpenDetailSetting(userSettings.isOpenDetailSetting());
-        command.setScanning(mediaScannerService.isScanning());
-        command.setCancel(mediaScannerService.isCancel());
+        command.setScanning(scannerManager.isScanning());
+        command.setCancel(scannerManager.isCancellationRequested());
 
         model.addAttribute(Attributes.Model.Command.VALUE, command);
     }
@@ -155,6 +163,7 @@ public class MusicFolderSettingsController {
         return "musicFolderSettings";
     }
 
+    @SuppressWarnings("PMD.CognitiveComplexity") // TODO
     @PostMapping
     protected ModelAndView post(
             @ModelAttribute(Attributes.Model.Command.VALUE) MusicFolderSettingsCommand command,
@@ -162,7 +171,7 @@ public class MusicFolderSettingsController {
 
         final ModelAndView result = new ModelAndView(
                 new RedirectView(ViewName.MUSIC_FOLDER_SETTINGS.value()));
-        if (mediaScannerService.isScanning()) {
+        if (scannerManager.isScanning()) {
             return result;
         }
 
@@ -172,21 +181,43 @@ public class MusicFolderSettingsController {
         for (MusicFolderSettingsCommand.MusicFolderInfo musicFolderInfo : command
             .getMusicFolders()) {
             if (musicFolderInfo.isDelete()) {
-                musicFolderService.deleteMusicFolder(executed, musicFolderInfo.getId());
+                musicFolderRegistrar.delete(executed, musicFolderInfo.getId());
             } else {
                 toMusicFolder(musicFolderInfo)
-                    .ifPresent(folder -> musicFolderService.updateMusicFolder(executed, folder));
+                    .ifPresent(folder -> musicFolderRegistrar
+                        .updateMusicFolder(executed, musicFolderInfo.getId(),
+                                musicFolderInfo.getPath(), musicFolderInfo.getName(),
+                                musicFolderInfo.isEnabled(), false));
             }
         }
-        toMusicFolder(command.getNewMusicFolder()).ifPresent(newFolder -> {
-            if (musicFolderService
-                .getAllMusicFolders(false, true)
-                .stream()
-                .noneMatch(
-                        oldFolder -> oldFolder.getPathString().equals(newFolder.getPathString()))) {
-                musicFolderService.createMusicFolder(executed, newFolder);
+
+        createMusicFolder: if (command.getNewMusicFolder() != null
+                && StringUtils.isNotBlank(command.getNewMusicFolder().getPath())) {
+
+            Optional<String> validated = RootPathEntryGuard
+                .validateFolderPath(StringUtils.trimToNull(command.getNewMusicFolder().getPath()));
+            if (validated.isEmpty()) {
+                break createMusicFolder;
             }
-        });
+
+            Path newPath = Path.of(validated.get());
+            if (musicFolderProvider
+                .findAllMusicFoldersIncludingNonExisting()
+                .stream()
+                .anyMatch(old -> old.toPath().equals(newPath) || old.toPath().startsWith(newPath)
+                        || newPath.startsWith(old.toPath()))) {
+                break createMusicFolder;
+            }
+
+            String name = StringUtils.trimToNull(command.getNewMusicFolder().getName());
+            if (name == null) {
+                name = newPath.getFileName().toString();
+            }
+
+            musicFolderRegistrar
+                .createMusicFolder(executed, newPath.toString(), name,
+                        command.getNewMusicFolder().isEnabled(), false);
+        }
 
         // Run a scan
         settingsFacade
@@ -219,8 +250,8 @@ public class MusicFolderSettingsController {
         }
 
         Path newPath = Path.of(validated.get());
-        if (musicFolderService
-            .getAllMusicFolders(true, true)
+        if (musicFolderProvider
+            .findAllMusicFoldersIncludingNonExisting()
             .stream()
             .anyMatch(old -> !old.toPath().equals(newPath)
                     && (old.toPath().startsWith(newPath) || newPath.startsWith(old.toPath())))) {

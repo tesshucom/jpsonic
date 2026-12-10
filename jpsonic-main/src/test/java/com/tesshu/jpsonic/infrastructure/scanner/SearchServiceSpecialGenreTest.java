@@ -29,8 +29,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
 
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.param.ShuffleSelectionParam;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

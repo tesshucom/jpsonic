@@ -21,8 +21,8 @@ package com.tesshu.jpsonic.persistence.dialect;
 
 import java.util.List;
 
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.entity.Album;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 
 @FunctionalInterface
 public interface DialectAlbumDao {

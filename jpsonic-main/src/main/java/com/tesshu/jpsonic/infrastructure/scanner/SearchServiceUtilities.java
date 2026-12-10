@@ -29,6 +29,9 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
+import com.tesshu.jpsonic.domain.provider.resource.AlbumProvider;
+import com.tesshu.jpsonic.domain.provider.resource.ArtistProvider;
+import com.tesshu.jpsonic.domain.provider.resource.MediaFileProvider;
 import com.tesshu.jpsonic.infrastructure.search.LegacySearchResult;
 import com.tesshu.jpsonic.persistence.api.entity.Album;
 import com.tesshu.jpsonic.persistence.api.entity.Artist;
@@ -83,26 +86,25 @@ public class SearchServiceUtilities {
     private final ArtistDao artistDao;
     private final AlbumDao albumDao;
 
-    private final Map<IndexType, Function<Integer, Object>> entityFetchers;
+    private final Map<IndexType, Function<Integer, Optional<?>>> entityFetchers;
     private final Map<IndexType, BiConsumer<LegacySearchResult, Integer>> indexTypeActions;
 
-    public SearchServiceUtilities(ArtistDao artistDao, AlbumDao albumDao,
-            MediaFileDao mediaFileDao) {
+    public SearchServiceUtilities(ArtistDao artistDao, AlbumDao albumDao, MediaFileDao mediaFileDao,
+            MediaFileProvider mediaFileProvider, ArtistProvider artistProvider,
+            AlbumProvider albumProvider) {
         super();
         this.artistDao = artistDao;
         this.albumDao = albumDao;
         this.mediaFileDao = mediaFileDao;
 
         // spotless:off
-//        entityFetchers = Map.of(
-//                IndexType.SONG, mediaFileDao::getDomainMediaFile,
-//                IndexType.ALBUM, mediaFileDao::getDomainMediaFile,
-//                IndexType.ARTIST, mediaFileDao::getDomainMediaFile,
-//                IndexType.ARTIST_ID3, artistDao::getDomainArtist,
-//                IndexType.ALBUM_ID3, albumDao::getDomainAlbum);
+        entityFetchers = Map.of(
+                IndexType.SONG, mediaFileProvider::findMediaFile,
+                IndexType.ALBUM, mediaFileProvider::findMediaFile,
+                IndexType.ARTIST, mediaFileProvider::findMediaFile,
+                IndexType.ARTIST_ID3, artistProvider::findArtist,
+                IndexType.ALBUM_ID3, albumProvider::findAlbum);
 
-        entityFetchers = Map.of();
-        
         indexTypeActions = Map.of(
                 IndexType.ARTIST, (dist, id) -> addMediaFileIfAnyMatch(dist.getMediaFiles(), id),
                 IndexType.ALBUM, (dist, id) -> addMediaFileIfAnyMatch(dist.getMediaFiles(), id),
@@ -182,7 +184,7 @@ public class SearchServiceUtilities {
      */
     @Deprecated
     public final void addMediaFileIfAnyMatch(List<MediaFile> dist, Integer id) {
-        addEntityIfPresent(dist, id, mediaFileDao::getMediaFile, m -> m.getId() == id);
+        addEntityIfPresent(dist, id, mediaFileDao::getMediaFile, m -> m.getId() == id); // TODO
     }
 
     /**
@@ -222,8 +224,10 @@ public class SearchServiceUtilities {
      * @return Optional of the cast entity if found.
      */
     private <T> Optional<T> fetchEntity(IndexType indexType, int subjectId, Class<T> expectedType) {
-        Object raw = entityFetchers.getOrDefault(indexType, id -> null).apply(subjectId);
-        return Optional.ofNullable(raw).map(expectedType::cast);
+        return entityFetchers
+            .getOrDefault(indexType, id -> Optional.empty())
+            .apply(subjectId)
+            .map(expectedType::cast);
     }
 
     /**

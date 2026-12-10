@@ -44,7 +44,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import com.tesshu.jpsonic.AbstractNeedsScan;
 import com.tesshu.jpsonic.domain.model.MediaFile;
 import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.model.SearchResult;
@@ -53,6 +52,7 @@ import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.feature.upnp.UPnPSKeys;
 import com.tesshu.jpsonic.feature.upnp.content.ProcId;
 import com.tesshu.jpsonic.feature.upnp.content.UPnPDIDLFactory;
+import com.tesshu.jpsonic.infrastructure.scanner.AbstractNeedsScan;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
@@ -197,7 +197,7 @@ class MediaFileProcTest {
             void testSingleFolder() {
                 when(mediaFileProvider.requireMediaFile(anyInt()))
                     .thenReturn(mfolder1, mfolder2, mfolder3);
-                when(musicFolderProvider.getGuestFolders()).thenReturn(List.of(folder1));
+                when(musicFolderProvider.findGuestFolders()).thenReturn(List.of(folder1));
                 assertEquals(1, proc.getDirectChildren(0, 30).size());
             }
 
@@ -209,7 +209,7 @@ class MediaFileProcTest {
                     .thenReturn(List.of(mfolder1, mfolder2, mfolder3));
                 MusicFolder folder2 = new MusicFolder(0, "path2", "name2", false, null, 0, false);
                 MusicFolder folder3 = new MusicFolder(0, "path3", "name3", false, null, 0, false);
-                when(musicFolderProvider.getGuestFolders())
+                when(musicFolderProvider.findGuestFolders())
                     .thenReturn(List.of(folder1, folder2, folder3));
                 assertEquals(3, proc.getDirectChildren(10, 0).size());
                 assertEquals(3, proc.getDirectChildren(0, 3).size());
@@ -274,7 +274,7 @@ class MediaFileProcTest {
     @Nested
     class IntegrationTest extends AbstractNeedsScan {
 
-        private List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> musicFolders;
+        private List<MusicFolder> musicFolders;
 
         @Autowired
         private MediaFileProc mediaFileProc;
@@ -282,14 +282,14 @@ class MediaFileProcTest {
         private SettingsFacade settingsFacade;
 
         @Override
-        public List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> getMusicFolders() {
+        public List<MusicFolder> getMusicFolders() {
             return musicFolders;
         }
 
         @BeforeEach
         void setup() throws URISyntaxException {
             musicFolders = Arrays
-                .asList(new com.tesshu.jpsonic.persistence.api.entity.MusicFolder(1,
+                .asList(new MusicFolder(1,
                         Path
                             .of(MediaFileProcTest.class
                                 .getResource("/MEDIAS/Sort/Pagination/Artists")

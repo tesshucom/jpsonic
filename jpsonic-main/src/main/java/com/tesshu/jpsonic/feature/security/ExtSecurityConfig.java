@@ -34,14 +34,13 @@ public class ExtSecurityConfig {
     static final String FAILURE_URL = "/login?error=1";
 
     @Bean
-    public JWTRequestParameterProcessingFilter jwtRPPFilter(
-            AuthenticationManager authenticationManager) {
+    JWTRequestParameterProcessingFilter jwtRPPFilter(AuthenticationManager authenticationManager) {
         return new JWTRequestParameterProcessingFilter(authenticationManager, FAILURE_URL);
     }
 
     @SuppressWarnings("PMD.SignatureDeclareThrowsException")
     @Bean
-    public SecurityFilterChain extSecurityFilterChain(HttpSecurity http,
+    SecurityFilterChain extSecurityFilterChain(HttpSecurity http,
             JWTRequestParameterProcessingFilter jwtRPPFilter,
             CsrfSecurityRequestMatcher csrfMatcher) throws Exception {
 

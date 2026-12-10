@@ -22,8 +22,8 @@ package com.tesshu.jpsonic.infrastructure.scanner;
 import java.io.IOException;
 import java.util.List;
 
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.infrastructure.search.criteria.HttpSearchCriteria;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import org.apache.lucene.search.Query;
 import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Component;

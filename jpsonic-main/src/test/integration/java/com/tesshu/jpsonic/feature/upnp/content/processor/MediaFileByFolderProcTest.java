@@ -46,7 +46,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import com.tesshu.jpsonic.AbstractNeedsScan;
 import com.tesshu.jpsonic.domain.model.MediaFile;
 import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.provider.resource.MediaFileProvider;
@@ -54,6 +53,7 @@ import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.feature.upnp.UPnPSKeys;
 import com.tesshu.jpsonic.feature.upnp.content.ProcId;
 import com.tesshu.jpsonic.feature.upnp.content.UPnPDIDLFactory;
+import com.tesshu.jpsonic.infrastructure.scanner.AbstractNeedsScan;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
@@ -218,13 +218,13 @@ class MediaFileByFolderProcTest {
 
             @Test
             void testSingleFolder() {
-                when(musicFolderProvider.getGuestFolders()).thenReturn(List.of(folder1));
+                when(musicFolderProvider.findGuestFolders()).thenReturn(List.of(folder1));
                 assertEquals(3, proc.getDirectChildren(0, 30).size());
             }
 
             @Test
             void testMultiFolder() {
-                when(musicFolderProvider.getGuestFolders()).thenReturn(List.of(folder1, folder1));
+                when(musicFolderProvider.findGuestFolders()).thenReturn(List.of(folder1, folder1));
                 assertEquals(0, proc.getDirectChildren(10, 0).size());
                 assertEquals(2, proc.getDirectChildren(0, 3).size());
                 assertEquals(1, proc.getDirectChildren(1, 3).size());
@@ -267,7 +267,7 @@ class MediaFileByFolderProcTest {
 
             @Test
             void testSingleFolder() {
-                when(musicFolderProvider.getGuestFolders()).thenReturn(List.of(folder1));
+                when(musicFolderProvider.findGuestFolders()).thenReturn(List.of(folder1));
                 assertEquals(0, proc.getDirectChildrenCount());
                 verify(mediaFileProvider, times(1))
                     .countChildren(anyList(), any(new MediaFile.Type[0].getClass()));
@@ -275,7 +275,7 @@ class MediaFileByFolderProcTest {
 
             @Test
             void testMultiFolder() {
-                when(musicFolderProvider.getGuestFolders())
+                when(musicFolderProvider.findGuestFolders())
                     .thenReturn(List.of(folder1, folder2, folder3));
                 assertEquals(0, proc.getDirectChildren(10, 0).size());
                 assertEquals(3, proc.getDirectChildren(0, 3).size());
@@ -344,7 +344,7 @@ class MediaFileByFolderProcTest {
     @Nested
     class IntegrationTest extends AbstractNeedsScan {
 
-        private List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> musicFolders;
+        private List<MusicFolder> musicFolders;
 
         @Autowired
         private MediaFileProvider mediaFileProvider;
@@ -354,7 +354,7 @@ class MediaFileByFolderProcTest {
         private MediaFileByFolderProc mediaFileByFolderProc;
 
         @Override
-        public List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> getMusicFolders() {
+        public List<MusicFolder> getMusicFolders() {
             return musicFolders;
         }
 
@@ -366,12 +366,12 @@ class MediaFileByFolderProcTest {
                     .toURI())
                 .toString();
             musicFolders = Arrays
-                .asList(new com.tesshu.jpsonic.persistence.api.entity.MusicFolder(1, path,
+                .asList(new MusicFolder(1, path,
                         "Artists", true, Instant.now(), 1, false));
 
             MusicFolderProvider musicFolderProvider = mock(MusicFolderProvider.class);
             MusicFolder folder = new MusicFolder(1, path, "Artists", true, Instant.now(), 1, false);
-            when(musicFolderProvider.getGuestFolders()).thenReturn(List.of(folder));
+            when(musicFolderProvider.findGuestFolders()).thenReturn(List.of(folder));
             mediaFileByFolderProc = new MediaFileByFolderProc(musicFolderProvider,
                     mediaFileProvider, settingsFacade, factory);
 
