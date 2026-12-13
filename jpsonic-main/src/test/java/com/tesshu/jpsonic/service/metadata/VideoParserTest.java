@@ -26,10 +26,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
 
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -43,7 +43,7 @@ class VideoParserTest {
             .create()
             .withString(SKeys.general.extension.videoFileTypes, "mp4")
             .build();
-        parser = new VideoParser(settingsFacade, mock(MusicFolderService.class),
+        parser = new VideoParser(settingsFacade, mock(MusicFolderProvider.class),
                 mock(FFprobe.class));
     }
 

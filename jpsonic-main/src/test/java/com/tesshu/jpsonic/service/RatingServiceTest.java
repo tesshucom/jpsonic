@@ -29,9 +29,9 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 
-import com.tesshu.jpsonic.feature.filesystem.LibraryAccessPolicy;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
+import com.tesshu.jpsonic.infrastructure.filesystem.LibraryAccessPolicy;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.repository.RatingDao;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -62,12 +62,14 @@ class RatingServiceTest {
             .when(ratingDao
                 .getHighestRatedAlbums(Mockito.anyInt(), Mockito.anyInt(), Mockito.anyList()))
             .thenReturn(Arrays.asList(albumPath.toString()));
-        Mockito.when(libraryAccessPolicy.isReadAllowed(Mockito.any(Path.class))).thenReturn(true);
+        Mockito
+            .when(libraryAccessPolicy.isInMediaLibrary(Mockito.any(Path.class)))
+            .thenReturn(true);
         MediaFile album = new MediaFile();
         album.setPathString(albumPath.toString());
         Mockito.when(mediaFileService.getMediaFile(albumPath)).thenReturn(album);
 
-        MusicFolder musicFolder = new MusicFolder("path", "Music", true, now(), false);
+        MusicFolder musicFolder = new MusicFolder(0, "path", "Music", true, now(), 0, false);
         List<MusicFolder> musicFolders = Arrays.asList(musicFolder);
         List<MediaFile> highestRatedAlbums = ratingService
             .getHighestRatedAlbums(0, 0, musicFolders);

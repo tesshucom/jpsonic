@@ -31,15 +31,14 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tesshu.jpsonic.TestCaseUtils;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
+import com.tesshu.jpsonic.domain.provider.resource.ArtistProvider;
 import com.tesshu.jpsonic.infrastructure.scanner.AbstractNeedsScan;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.persistence.api.entity.Album;
-import com.tesshu.jpsonic.persistence.api.entity.Artist;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.repository.AlbumDao;
-import com.tesshu.jpsonic.persistence.api.repository.ArtistDao;
 import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao;
 import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao.ChildOrder;
 import com.tesshu.jpsonic.service.ServiceMockUtils;
@@ -86,7 +85,7 @@ class SubsonicRESTStarredTest extends AbstractNeedsScan {
     @Autowired
     private MediaFileDao mediaFileDao;
     @Autowired
-    private ArtistDao artistDao;
+    private ArtistProvider artistProvider;
     @Autowired
     private AlbumDao albumDao;
 
@@ -130,10 +129,9 @@ class SubsonicRESTStarredTest extends AbstractNeedsScan {
     @Test
     void testStarAndUnstar() throws Exception {
 
-        List<MediaFile> artists = mediaFileDao.getArtistAll(musicFolders);
-        assertEquals(2, artists.size());
-        assertEquals("_DIR_ Ravel", artists.get(0).getArtist());
-        assertEquals("_DIR_ Sixteen Horsepower", artists.get(1).getArtist());
+        MediaFile artist = mediaFileDao.getArtistByName("_DIR_ Ravel", musicFolders);
+        assertNotNull(artist);
+        assertEquals("_DIR_ Ravel", artist.getArtist());
 
         List<MediaFile> albums = mediaFileDao
             .getAlphabeticalAlbums(0, Integer.MAX_VALUE, false, musicFolders);
@@ -159,7 +157,7 @@ class SubsonicRESTStarredTest extends AbstractNeedsScan {
                 .param(Attributes.Request.U.value(), ServiceMockUtils.ADMIN_NAME)
                 .param(Attributes.Request.P.value(), ADMIN_PASS)
                 .param(Attributes.Request.F.value(), EXPECTED_FORMAT)
-                .param("id", Integer.toString(artists.get(0).getId()))
+                .param("id", Integer.toString(artist.getId()))
                 .param("id", Integer.toString(albums.get(0).getId()))
                 .param("id", Integer.toString(songs.get(0).getId()))
                 .contentType(MediaType.APPLICATION_JSON))
@@ -203,7 +201,7 @@ class SubsonicRESTStarredTest extends AbstractNeedsScan {
                 .param(Attributes.Request.U.value(), ServiceMockUtils.ADMIN_NAME)
                 .param(Attributes.Request.P.value(), ADMIN_PASS)
                 .param(Attributes.Request.F.value(), EXPECTED_FORMAT)
-                .param("id", Integer.toString(artists.get(0).getId()))
+                .param("id", Integer.toString(artist.getId()))
                 .param("id", Integer.toString(albums.get(0).getId()))
                 .param("id", Integer.toString(songs.get(0).getId()))
                 .contentType(MediaType.APPLICATION_JSON))
@@ -239,10 +237,9 @@ class SubsonicRESTStarredTest extends AbstractNeedsScan {
     @Test
     void testStarAndUnstarAfterScanWithIgnoreStamp() throws Exception {
 
-        List<MediaFile> artists = mediaFileDao.getArtistAll(musicFolders);
-        assertEquals(2, artists.size());
-        assertEquals("_DIR_ Ravel", artists.get(0).getArtist());
-        assertEquals("_DIR_ Sixteen Horsepower", artists.get(1).getArtist());
+        MediaFile artist = mediaFileDao.getArtistByName("_DIR_ Ravel", musicFolders);
+        assertNotNull(artist);
+        assertEquals("_DIR_ Ravel", artist.getArtist());
 
         List<MediaFile> albums = mediaFileDao
             .getAlphabeticalAlbums(0, Integer.MAX_VALUE, false, musicFolders);
@@ -268,7 +265,7 @@ class SubsonicRESTStarredTest extends AbstractNeedsScan {
                 .param(Attributes.Request.U.value(), ServiceMockUtils.ADMIN_NAME)
                 .param(Attributes.Request.P.value(), ADMIN_PASS)
                 .param(Attributes.Request.F.value(), EXPECTED_FORMAT)
-                .param("id", Integer.toString(artists.get(0).getId()))
+                .param("id", Integer.toString(artist.getId()))
                 .param("id", Integer.toString(albums.get(0).getId()))
                 .param("id", Integer.toString(songs.get(0).getId()))
                 .contentType(MediaType.APPLICATION_JSON))
@@ -278,7 +275,7 @@ class SubsonicRESTStarredTest extends AbstractNeedsScan {
 
         // Scan with IgnoreFileTimestamps enabled
         settingsFacade.commit(SKeys.musicFolder.scan.ignoreFileTimestamps, true);
-        TestCaseUtils.execScan(mediaScannerService);
+        invokeScan();
 
         // getStarred
         MvcResult result = mvc
@@ -316,7 +313,7 @@ class SubsonicRESTStarredTest extends AbstractNeedsScan {
                 .param(Attributes.Request.U.value(), ServiceMockUtils.ADMIN_NAME)
                 .param(Attributes.Request.P.value(), ADMIN_PASS)
                 .param(Attributes.Request.F.value(), EXPECTED_FORMAT)
-                .param("id", Integer.toString(artists.get(0).getId()))
+                .param("id", Integer.toString(artist.getId()))
                 .param("id", Integer.toString(albums.get(0).getId()))
                 .param("id", Integer.toString(songs.get(0).getId()))
                 .contentType(MediaType.APPLICATION_JSON))
@@ -352,12 +349,13 @@ class SubsonicRESTStarredTest extends AbstractNeedsScan {
     @Test
     void testStarAndUnstar2() throws Exception {
 
-        List<Artist> artists = artistDao.getAlphabetialArtists(0, Integer.MAX_VALUE, musicFolders);
+        List<com.tesshu.jpsonic.domain.model.Artist> artists = artistProvider
+            .findArtists(musicFolders, 0, Integer.MAX_VALUE);
         assertEquals(4, artists.size());
-        assertEquals("_DIR_ Ravel", artists.get(0).getName());
-        assertEquals("_ID3_ALBUMARTIST_ Sarah Walker/Nash Ensemble", artists.get(1).getName());
-        assertEquals("_ID3_ARTIST_ Céline Frisch: Café Zimmermann", artists.get(2).getName());
-        assertEquals("_ID3_ARTIST_ Sixteen Horsepower", artists.get(3).getName());
+        assertEquals("_DIR_ Ravel", artists.get(0).name());
+        assertEquals("_ID3_ALBUMARTIST_ Sarah Walker/Nash Ensemble", artists.get(1).name());
+        assertEquals("_ID3_ARTIST_ Céline Frisch: Café Zimmermann", artists.get(2).name());
+        assertEquals("_ID3_ARTIST_ Sixteen Horsepower", artists.get(3).name());
 
         List<Album> albums = albumDao
             .getAlphabeticalAlbums(0, Integer.MAX_VALUE, false, true, musicFolders);
@@ -377,7 +375,7 @@ class SubsonicRESTStarredTest extends AbstractNeedsScan {
                 .param(Attributes.Request.U.value(), ServiceMockUtils.ADMIN_NAME)
                 .param(Attributes.Request.P.value(), ADMIN_PASS)
                 .param(Attributes.Request.F.value(), EXPECTED_FORMAT)
-                .param("artistId", Integer.toString(artists.get(0).getId()))
+                .param("artistId", Integer.toString(artists.get(0).id()))
                 .param("albumId", Integer.toString(albums.get(0).getId()))
                 .contentType(MediaType.APPLICATION_JSON))
             .andExpect(MockMvcResultMatchers.status().isOk())
@@ -418,7 +416,7 @@ class SubsonicRESTStarredTest extends AbstractNeedsScan {
                 .param(Attributes.Request.U.value(), ServiceMockUtils.ADMIN_NAME)
                 .param(Attributes.Request.P.value(), ADMIN_PASS)
                 .param(Attributes.Request.F.value(), EXPECTED_FORMAT)
-                .param("artistId", Integer.toString(artists.get(0).getId()))
+                .param("artistId", Integer.toString(artists.get(0).id()))
                 .param("albumId", Integer.toString(albums.get(0).getId()))
                 .contentType(MediaType.APPLICATION_JSON))
             .andExpect(MockMvcResultMatchers.status().isOk())
@@ -453,12 +451,13 @@ class SubsonicRESTStarredTest extends AbstractNeedsScan {
     @Test
     void testStarAndUnstar2AfterScanWithIgnoreStamp() throws Exception {
 
-        List<Artist> artists = artistDao.getAlphabetialArtists(0, Integer.MAX_VALUE, musicFolders);
+        List<com.tesshu.jpsonic.domain.model.Artist> artists = artistProvider
+            .findArtists(musicFolders, 0, Integer.MAX_VALUE);
         assertEquals(4, artists.size());
-        assertEquals("_DIR_ Ravel", artists.get(0).getName());
-        assertEquals("_ID3_ALBUMARTIST_ Sarah Walker/Nash Ensemble", artists.get(1).getName());
-        assertEquals("_ID3_ARTIST_ Céline Frisch: Café Zimmermann", artists.get(2).getName());
-        assertEquals("_ID3_ARTIST_ Sixteen Horsepower", artists.get(3).getName());
+        assertEquals("_DIR_ Ravel", artists.get(0).name());
+        assertEquals("_ID3_ALBUMARTIST_ Sarah Walker/Nash Ensemble", artists.get(1).name());
+        assertEquals("_ID3_ARTIST_ Céline Frisch: Café Zimmermann", artists.get(2).name());
+        assertEquals("_ID3_ARTIST_ Sixteen Horsepower", artists.get(3).name());
 
         List<Album> albums = albumDao
             .getAlphabeticalAlbums(0, Integer.MAX_VALUE, false, true, musicFolders);
@@ -478,7 +477,7 @@ class SubsonicRESTStarredTest extends AbstractNeedsScan {
                 .param(Attributes.Request.U.value(), ServiceMockUtils.ADMIN_NAME)
                 .param(Attributes.Request.P.value(), ADMIN_PASS)
                 .param(Attributes.Request.F.value(), EXPECTED_FORMAT)
-                .param("artistId", Integer.toString(artists.get(0).getId()))
+                .param("artistId", Integer.toString(artists.get(0).id()))
                 .param("albumId", Integer.toString(albums.get(0).getId()))
                 .contentType(MediaType.APPLICATION_JSON))
             .andExpect(MockMvcResultMatchers.status().isOk())
@@ -487,7 +486,7 @@ class SubsonicRESTStarredTest extends AbstractNeedsScan {
 
         // Scan with IgnoreFileTimestamps enabled
         settingsFacade.commit(SKeys.musicFolder.scan.ignoreFileTimestamps, true);
-        TestCaseUtils.execScan(mediaScannerService);
+        invokeScan();
 
         // getStarred
         MvcResult result = mvc

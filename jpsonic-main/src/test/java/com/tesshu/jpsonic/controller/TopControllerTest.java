@@ -34,22 +34,22 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.ExecutionException;
 
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.model.MusicFolderContent;
 import com.tesshu.jpsonic.domain.provider.resource.MediaFileProvider;
 import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.domain.provider.resource.MusicIndexProvider;
 import com.tesshu.jpsonic.domain.provider.resource.ServerLocaleProvider;
 import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
+import com.tesshu.jpsonic.domain.registrar.MusicFolderRegistrar;
 import com.tesshu.jpsonic.feature.i18n.AirsonicLocaleResolver;
 import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.infrastructure.locale.ServerLocaleManager;
 import com.tesshu.jpsonic.infrastructure.metadata.BuildInfoProvider;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.core.entity.UserSettings;
 import com.tesshu.jpsonic.service.InternetRadioService;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.ServiceMockUtils;
 import com.tesshu.jpsonic.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
@@ -69,7 +69,7 @@ import org.springframework.web.servlet.ModelAndView;
 @SuppressWarnings("PMD.TooManyStaticImports")
 class TopControllerTest {
 
-    private MusicFolderService musicFolderService;
+    private MusicFolderProvider musicFolderProvider;
     private ScannerStateProvider scannerState;
     private UserService userService;
     private TopController controller;
@@ -79,15 +79,15 @@ class TopControllerTest {
     @BeforeEach
     @SuppressWarnings("unchecked")
     void setup() throws ExecutionException {
-        musicFolderService = mock(MusicFolderService.class);
+        musicFolderProvider = mock(MusicFolderProvider.class);
         scannerState = mock(ScannerStateProvider.class);
         MusicIndexProvider musicIndexProvider = mock(MusicIndexProvider.class);
 
         SettingsFacade settingsFacade = SettingsFacadeBuilder.create().buildWithDefault();
         ServerLocaleProvider serverLocaleProvider = new ServerLocaleManager(settingsFacade);
         userService = mock(UserService.class);
-        UserSettings userSettings = new UserService(null, musicFolderService,
-                DatabaseTimeTestUtils::now)
+        UserSettings userSettings = new UserService(null, musicFolderProvider,
+                mock(MusicFolderRegistrar.class), DatabaseTimeTestUtils::now)
             .createDefaultSmartphoneUserSettings(ServiceMockUtils.ADMIN_NAME);
         Mockito
             .when(userService.getUserSettings(ServiceMockUtils.ADMIN_NAME))
@@ -99,10 +99,11 @@ class TopControllerTest {
         Mockito
             .when(musicIndexProvider.findMusicFolderContent(Mockito.nullable(List.class)))
             .thenReturn(new MusicFolderContent(new TreeMap<>(), Collections.emptyList()));
-        controller = new TopController(settingsFacade, musicFolderService, userService,
-                scannerState, mock(MusicFolderProvider.class), musicIndexProvider,
-                mock(MediaFileProvider.class), mock(BuildInfoProvider.class),
-                mock(InternetRadioService.class), airsonicLocaleResolver);
+
+        controller = new TopController(settingsFacade, userService, scannerState,
+                musicFolderProvider, musicIndexProvider, mock(MediaFileProvider.class),
+                mock(BuildInfoProvider.class), mock(InternetRadioService.class),
+                airsonicLocaleResolver);
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
@@ -157,7 +158,7 @@ class TopControllerTest {
                             .toString(),
                         "MEDIAS", true, now(), 1, false));
             Mockito
-                .when(musicFolderService.getMusicFoldersForUser(Mockito.anyString()))
+                .when(musicFolderProvider.findMusicFoldersForUser(Mockito.anyString()))
                 .thenReturn(musicFolders);
 
             MockHttpServletRequest request = mock(MockHttpServletRequest.class);
@@ -177,7 +178,7 @@ class TopControllerTest {
                             .toString(),
                         "MEDIAS", true, now(), 1, false));
             Mockito
-                .when(musicFolderService.getMusicFoldersForUser(Mockito.anyString()))
+                .when(musicFolderProvider.findMusicFoldersForUser(Mockito.anyString()))
                 .thenReturn(musicFolders);
             Mockito
                 .when(userService.getSelectedMusicFolder(Mockito.anyString()))

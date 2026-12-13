@@ -24,7 +24,7 @@ package com.tesshu.jpsonic.persistence.param;
 import java.time.Instant;
 import java.util.List;
 
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 
 /**
  * Defines criteria used when generating random playlists.

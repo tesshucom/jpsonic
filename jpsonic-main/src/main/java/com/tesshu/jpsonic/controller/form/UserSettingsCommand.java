@@ -24,8 +24,8 @@ package com.tesshu.jpsonic.controller.form;
 import java.util.List;
 
 import com.tesshu.jpsonic.controller.UserSettingsController;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.model.TranscodingDefinition.BitRateLimit;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.core.entity.User;
 
 /**

@@ -24,8 +24,8 @@ package com.tesshu.jpsonic.service.metadata;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Service;
 
@@ -39,11 +39,11 @@ import org.springframework.stereotype.Service;
 @Order(200)
 public class DefaultParser extends MetaDataParser {
 
-    private final MusicFolderService musicFolderService;
+    private final MusicFolderProvider musicFolderProvider;
 
-    public DefaultParser(MusicFolderService musicFolderService) {
+    public DefaultParser(MusicFolderProvider musicFolderProvider) {
         super();
-        this.musicFolderService = musicFolderService;
+        this.musicFolderProvider = musicFolderProvider;
     }
 
     /**
@@ -88,8 +88,8 @@ public class DefaultParser extends MetaDataParser {
     }
 
     @Override
-    protected MusicFolderService getMusicFolderService() {
-        return musicFolderService;
+    protected MusicFolderProvider getMusicFolderProvider() {
+        return musicFolderProvider;
     }
 
     /**

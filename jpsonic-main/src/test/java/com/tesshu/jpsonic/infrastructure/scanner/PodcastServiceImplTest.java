@@ -19,12 +19,13 @@
 
 package com.tesshu.jpsonic.infrastructure.scanner;
 
-import static com.tesshu.jpsonic.service.ServiceMockUtils.mock;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.io.File;
 import java.net.URISyntaxException;
@@ -34,19 +35,27 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 
-import com.tesshu.jpsonic.feature.filesystem.LibraryAccessPolicy;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
+import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
+import com.tesshu.jpsonic.infrastructure.filesystem.LibraryAccessPolicy;
 import com.tesshu.jpsonic.infrastructure.filesystem.ScanningExclusionPolicy;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
 import com.tesshu.jpsonic.persistence.api.entity.PodcastChannel;
 import com.tesshu.jpsonic.persistence.api.entity.PodcastEpisode;
+import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao;
+import com.tesshu.jpsonic.persistence.api.repository.PodcastDao;
 import com.tesshu.jpsonic.service.MediaFileService;
+import com.tesshu.jpsonic.service.metadata.MetaDataParserFactory;
 import org.junit.Ignore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
 @SuppressWarnings({ "PMD.TooManyStaticImports", "PMD.AvoidDuplicateLiterals" })
 class PodcastServiceImplTest {
@@ -63,13 +72,19 @@ class PodcastServiceImplTest {
 
     @Ignore
     void init() {
+        DatabaseTime databaseTime = DatabaseTimeTestUtils.createDatabaseTime();
         libraryAccessPolicy = mock(LibraryAccessPolicy.class);
-        MediaFileService mediaFlieService = new MediaFileService(settingsFacade,
-                new ScanningExclusionPolicy(settingsFacade), null, mock(LibraryAccessPolicy.class),
-                null, null, null);
-        podcastService = new PodcastServiceImpl(null, settingsFacade, libraryAccessPolicy,
-                mediaFlieService, mock(WritableMediaFileService.class), null, null, null, null,
-                null);
+        MediaFileRecordStore mediaFileRecordStore = new MediaFileRecordStore(
+                mock(MediaFileRecordDao.class), mock(ScannerStateProvider.class),
+                mock(MusicFolderProvider.class), mock(AlbumRecordDao.class), settingsFacade,
+                libraryAccessPolicy, mock(ScanningExclusionPolicy.class), mock(Indexer.class),
+                mock(MusicIndexProviderImpl.class), databaseTime, mock(MediaFileParser.class));
+        podcastService = new PodcastServiceImpl(mock(PodcastDao.class), settingsFacade,
+                libraryAccessPolicy, mock(MediaFileService.class), mock(MediaFileDao.class),
+                mock(MetaDataParserFactory.class), mock(ThreadPoolTaskExecutor.class),
+                mock(ThreadPoolTaskExecutor.class), mock(ScannerStateServiceImpl.class),
+                mock(IndexManager.class), DatabaseTimeTestUtils.createDatabaseTime(),
+                mock(MediaFileBackwardCompatibility.class), mediaFileRecordStore);
     }
 
     private ZonedDateTime toJST(String date) {
@@ -180,8 +195,7 @@ class PodcastServiceImplTest {
                 .withString(SKeys.podcast.folder, podcastFolder.toString())
                 .build();
             init();
-            Mockito
-                .when(libraryAccessPolicy.isWriteAllowed(Mockito.any(Path.class)))
+            when(libraryAccessPolicy.canWritePodcastEpisode(Mockito.any(Path.class)))
                 .thenReturn(true);
 
             final String channelTitle = "chTitle";
@@ -236,8 +250,7 @@ class PodcastServiceImplTest {
                 .withString(SKeys.podcast.folder, podcastFolder.toString())
                 .build();
             init();
-            Mockito
-                .when(libraryAccessPolicy.isWriteAllowed(Mockito.any(Path.class)))
+            when(libraryAccessPolicy.canWritePodcastEpisode(Mockito.any(Path.class)))
                 .thenReturn(true);
 
             final String channelTitle = "chTitleIf...";
@@ -257,6 +270,7 @@ class PodcastServiceImplTest {
                     null, publishDate, null, null, null, null, null);
             String fileName = "chTitleIf-." + " - " + pubDateStr + " - " + epId + " - "
                     + "epTitleIf" + ".mp3";
+
             assertEquals(podcastFolder.toString() + File.separator + "chTitleIf" + File.separator
                     + fileName, podcastService.getFile(channel, episode).toString());
 
@@ -289,8 +303,7 @@ class PodcastServiceImplTest {
                 .withString(SKeys.podcast.folder, podcastFolder.toString())
                 .build();
             init();
-            Mockito
-                .when(libraryAccessPolicy.isWriteAllowed(Mockito.any(Path.class)))
+            when(libraryAccessPolicy.canWritePodcastEpisode(Mockito.any(Path.class)))
                 .thenReturn(true);
 
             final String channelTitle = "chTitle";

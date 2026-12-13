@@ -37,16 +37,12 @@ import static org.mockito.Mockito.when;
 import java.lang.annotation.Documented;
 import java.time.Instant;
 
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.system.IndexScheme;
 import com.tesshu.jpsonic.infrastructure.language.JapaneseReadingUtils;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
-import com.tesshu.jpsonic.persistence.api.entity.Album;
-import com.tesshu.jpsonic.persistence.api.entity.Artist;
-import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
-import com.tesshu.jpsonic.persistence.api.entity.MediaFile.MediaType;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.repository.MusicFolderTestDataUtils;
 import org.apache.lucene.document.Document;
 import org.apache.lucene.index.Term;
@@ -81,7 +77,7 @@ class DocumentFactoryTest {
             .thenReturn(1L);
     }
 
-    private Document indexAndCapture(MediaFile mediaFile) {
+    private Document indexAndCapture(MediaFileRecord mediaFile) {
         indexer.index(mediaFile);
         verify(indexManager, atLeastOnce())
             .updateDocument(any(IndexType.class), any(Term.class), documentCaptor.capture());
@@ -90,12 +86,12 @@ class DocumentFactoryTest {
 
     @Test
     void testCreateArtistDocument() {
-        MediaFile artist = new MediaFile();
+        MediaFileRecord artist = new MediaFileRecord();
         artist.setId(1);
         artist.setArtist("artist");
         artist.setArtistSort("artistSort");
         artist.setFolder("folder");
-        artist.setMediaType(MediaType.DIRECTORY);
+        artist.setMediaType(MediaFileRecord.Type.DIRECTORY);
 
         Document document = indexAndCapture(artist);
 
@@ -107,8 +103,8 @@ class DocumentFactoryTest {
 
         clearInvocations(indexManager);
 
-        MediaFile mediaFile = new MediaFile();
-        mediaFile.setMediaType(MediaType.DIRECTORY);
+        MediaFileRecord mediaFile = new MediaFileRecord();
+        mediaFile.setMediaType(MediaFileRecord.Type.DIRECTORY);
         mediaFile.setFolder("folder");
 
         document = indexAndCapture(mediaFile);
@@ -120,15 +116,15 @@ class DocumentFactoryTest {
 
         clearInvocations(indexManager);
 
-        MediaFile file = new MediaFile();
-        file.setMediaType(MediaType.DIRECTORY);
+        MediaFileRecord file = new MediaFileRecord();
+        file.setMediaType(MediaFileRecord.Type.DIRECTORY);
 
         assertThrows(IllegalArgumentException.class, () -> indexer.index(file));
     }
 
     @Test
     void testCreateAlbumId3Document() {
-        Album album = new Album();
+        AlbumRecord album = new AlbumRecord();
         album.setId(1);
         album.setName("name");
         album.setNameSort("nameSort");
@@ -157,12 +153,12 @@ class DocumentFactoryTest {
         assertEquals("genre", genreDocument.get(SearchIndexFields.genreKey.value()));
         assertEquals("genre", genreDocument.get(SearchIndexFields.genre.value()));
 
-        assertThrows(NullPointerException.class, () -> indexer.index(new Album()));
+        assertThrows(NullPointerException.class, () -> indexer.index(new AlbumRecord()));
     }
 
     @Test
     void testCreateArtistId3Document() {
-        Artist artist = new Artist();
+        ArtistRecord artist = new ArtistRecord();
         artist.setId(1);
         artist.setName("name");
         artist.setSort("sort");
@@ -187,7 +183,7 @@ class DocumentFactoryTest {
 
         clearInvocations(indexManager);
 
-        indexer.index(new Artist(), musicFolder);
+        indexer.index(new ArtistRecord(), musicFolder);
 
         verify(indexManager)
             .updateDocument(eq(IndexType.ARTIST_ID3), any(Term.class), documentCaptor.capture());
@@ -199,18 +195,18 @@ class DocumentFactoryTest {
         assertNull(document.get(SearchIndexFields.artistReading.value()));
         assertEquals("100", document.get(SearchIndexFields.folderId.value()));
 
-        assertThrows(NullPointerException.class, () -> indexer.index(new Artist(), null));
+        assertThrows(NullPointerException.class, () -> indexer.index(new ArtistRecord(), null));
     }
 
     @Test
     void testCreateSongDocument() {
-        MediaFile song = new MediaFile();
+        MediaFileRecord song = new MediaFileRecord();
         song.setId(1);
         song.setArtist("artist");
         song.setArtistSort("artistSort");
         song.setTitle("title");
         song.setTitleSort("titleSort");
-        song.setMediaType(MediaType.MUSIC);
+        song.setMediaType(MediaFileRecord.Type.MUSIC);
         song.setGenre("genre");
         song.setYear(2000);
         song.setFolder("folder");
@@ -244,8 +240,8 @@ class DocumentFactoryTest {
 
         clearInvocations(indexManager);
 
-        MediaFile emptySong = new MediaFile();
-        emptySong.setMediaType(MediaType.MUSIC);
+        MediaFileRecord emptySong = new MediaFileRecord();
+        emptySong.setMediaType(MediaFileRecord.Type.MUSIC);
         emptySong.setFolder("folder");
 
         document = indexAndCapture(emptySong);
@@ -262,19 +258,19 @@ class DocumentFactoryTest {
 
         clearInvocations(indexManager);
 
-        MediaFile missingFolder = new MediaFile();
-        missingFolder.setMediaType(MediaType.MUSIC);
+        MediaFileRecord missingFolder = new MediaFileRecord();
+        missingFolder.setMediaType(MediaFileRecord.Type.MUSIC);
 
         assertThrows(IllegalArgumentException.class, () -> indexer.index(missingFolder));
 
-        MediaFile missingMediaType = new MediaFile();
-        assertThrows(NullPointerException.class, () -> indexer.index(missingMediaType));
+        MediaFileRecord missingMediaFileRecord = new MediaFileRecord();
+        assertThrows(NullPointerException.class, () -> indexer.index(missingMediaFileRecord));
 
         clearInvocations(indexManager);
 
-        MediaFile podcast = new MediaFile();
+        MediaFileRecord podcast = new MediaFileRecord();
         podcast.setFolder("folder");
-        podcast.setMediaType(MediaType.PODCAST);
+        podcast.setMediaType(MediaFileRecord.Type.PODCAST);
         podcast.setGenre("genre");
 
         document = indexAndCapture(podcast);
@@ -329,14 +325,14 @@ class DocumentFactoryTest {
     @Nested
     class AcceptReadingTest {
 
-        private MediaFile createSong() {
-            MediaFile song = new MediaFile();
+        private MediaFileRecord createSong() {
+            MediaFileRecord song = new MediaFileRecord();
             song.setId(1);
             song.setArtist("artist");
             song.setArtistSort("artistSort");
             song.setTitle("title");
             song.setTitleSort("titleSort");
-            song.setMediaType(MediaType.MUSIC);
+            song.setMediaType(MediaFileRecord.Type.MUSIC);
             song.setGenre("genre");
             song.setYear(2000);
             song.setFolder("folder");
@@ -348,7 +344,7 @@ class DocumentFactoryTest {
         @ReadingDecisions.Conditions.Value.Null
         @Test
         void c01() {
-            MediaFile song = createSong();
+            MediaFileRecord song = createSong();
             song.setArtist(null);
             song.setComposer(null);
 
@@ -367,7 +363,7 @@ class DocumentFactoryTest {
         @ReadingDecisions.Conditions.Value.NotNull.EqSort
         @Test
         void c02() {
-            MediaFile song = createSong();
+            MediaFileRecord song = createSong();
             song.setArtist("Artist");
             song.setArtistSort("Artist");
             song.setComposer("composer.value()");
@@ -389,7 +385,7 @@ class DocumentFactoryTest {
         @ReadingDecisions.Conditions.Value.NotNull.NotJapanese
         @Test
         void c03() {
-            MediaFile song = createSong();
+            MediaFileRecord song = createSong();
 
             indexer.index(song);
 
@@ -408,7 +404,7 @@ class DocumentFactoryTest {
         @ReadingDecisions.Conditions.Value.NotNull.Japanese
         @Test
         void c04() {
-            MediaFile song = createSong();
+            MediaFileRecord song = createSong();
             song.setArtist("アーティスト");
             song.setArtistSort("あーてぃすと");
             song.setComposer("作曲者");
@@ -439,7 +435,7 @@ class DocumentFactoryTest {
                     new JapaneseReadingUtils(settingsFacade));
             indexer = new Indexer(documentFactory, indexManager);
 
-            MediaFile song = createSong();
+            MediaFileRecord song = createSong();
 
             indexer.index(song);
 
@@ -468,7 +464,7 @@ class DocumentFactoryTest {
                     new JapaneseReadingUtils(settingsFacade));
             indexer = new Indexer(documentFactory, indexManager);
 
-            MediaFile song = createSong();
+            MediaFileRecord song = createSong();
             song.setArtist("アーティスト");
             song.setArtistReading("analyzed artist-reading-value");
             song.setArtistSort("あーてぃすと");
@@ -506,7 +502,7 @@ class DocumentFactoryTest {
                     new JapaneseReadingUtils(settingsFacade));
             indexer = new Indexer(documentFactory, indexManager);
 
-            MediaFile song = createSong();
+            MediaFileRecord song = createSong();
             song.setArtist("アーティスト");
             song.setArtistSort("あーてぃすと");
             song.setArtistReading("analyzed artist-reading-value");
@@ -544,7 +540,7 @@ class DocumentFactoryTest {
                     new JapaneseReadingUtils(settingsFacade));
             indexer = new Indexer(documentFactory, indexManager);
 
-            MediaFile song = createSong();
+            MediaFileRecord song = createSong();
 
             indexer.index(song);
 
@@ -573,7 +569,7 @@ class DocumentFactoryTest {
                     new JapaneseReadingUtils(settingsFacade));
             indexer = new Indexer(documentFactory, indexManager);
 
-            MediaFile song = createSong();
+            MediaFileRecord song = createSong();
             song.setArtist("アーティスト");
             song.setArtistSort("あーてぃすと");
             song.setComposer("さっきょくしゃ");

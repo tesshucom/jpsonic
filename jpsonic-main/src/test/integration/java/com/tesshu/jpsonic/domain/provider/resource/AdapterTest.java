@@ -24,16 +24,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.List;
 
-import com.tesshu.jpsonic.AbstractNeedsScan;
 import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.model.Player;
 import com.tesshu.jpsonic.domain.model.TranscodingDefinition;
 import com.tesshu.jpsonic.domain.model.TranscodingDefinition.BitRateLimit;
 import com.tesshu.jpsonic.domain.model.User;
 import com.tesshu.jpsonic.domain.model.UserSettings;
-import com.tesshu.jpsonic.domain.registrar.UserRegister;
+import com.tesshu.jpsonic.domain.registrar.UserRegistrar;
 import com.tesshu.jpsonic.feature.crypt.upnp.StreamPayload;
 import com.tesshu.jpsonic.feature.crypt.upnp.StreamPayload.StreamType;
+import com.tesshu.jpsonic.infrastructure.scanner.AbstractNeedsScan;
 import com.tesshu.jpsonic.feature.crypt.upnp.UpnpPayloadCodec;
 import com.tesshu.jpsonic.persistence.NeedsDB;
 import com.tesshu.jpsonic.persistence.api.entity.Transcoding;
@@ -64,7 +64,7 @@ class AdapterTest extends AbstractNeedsScan {
     @Autowired
     private UserProvider userProvider;
     @Autowired
-    private UserRegister userRegister;
+    private UserRegistrar userRegister;
     @Autowired
     private PlayerDao playerDao;
     @Autowired
@@ -139,7 +139,7 @@ class AdapterTest extends AbstractNeedsScan {
 
     @Test
     void testMusicFolderProvider() {
-        List<MusicFolder> folders = musicFolderProvider.getGuestFolders();
+        List<MusicFolder> folders = musicFolderProvider.findGuestFolders();
         assertEquals(2, folders.size());
         MusicFolder musicFolder = folders.get(0);
         int id = musicFolder.id();

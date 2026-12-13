@@ -32,13 +32,14 @@ import java.util.concurrent.ExecutionException;
 
 import com.tesshu.jpsonic.controller.form.UserSettingsCommand;
 import com.tesshu.jpsonic.domain.model.TranscodingDefinition.BitRateLimit;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
+import com.tesshu.jpsonic.domain.registrar.MusicFolderRegistrar;
 import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
 import com.tesshu.jpsonic.persistence.api.entity.Player;
 import com.tesshu.jpsonic.persistence.core.entity.User;
 import com.tesshu.jpsonic.persistence.core.entity.UserSettings;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.PlayerService;
 import com.tesshu.jpsonic.service.ServiceMockUtils;
 import com.tesshu.jpsonic.service.ShareService;
@@ -61,7 +62,7 @@ import org.springframework.web.servlet.ModelAndView;
 class UserSettingsControllerTest {
 
     private UserService userService;
-    private MusicFolderService musicFolderService;
+    private MusicFolderRegistrar musicFolderRegistrar;
     private PlayerService playerService;
     private UserSettingsController controller;
     private MockMvc mockMvc;
@@ -69,11 +70,13 @@ class UserSettingsControllerTest {
     @BeforeEach
     void setup() throws ExecutionException {
         userService = mock(UserService.class);
-        musicFolderService = mock(MusicFolderService.class);
+        MusicFolderProvider musicFolderProvider = mock(MusicFolderProvider.class);
+        musicFolderRegistrar = mock(MusicFolderRegistrar.class);
         playerService = mock(PlayerService.class);
         SettingsFacade settingsFacade = SettingsFacadeBuilder.create().build();
-        controller = new UserSettingsController(settingsFacade, musicFolderService, userService,
-                mock(TranscodingService.class), mock(ShareService.class), playerService,
+        controller = new UserSettingsController(settingsFacade, musicFolderProvider,
+                musicFolderRegistrar, userService, mock(TranscodingService.class),
+                mock(ShareService.class), playerService,
                 DatabaseTimeTestUtils.createDatabaseTime());
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
@@ -187,7 +190,7 @@ class UserSettingsControllerTest {
             ArgumentCaptor<List<Integer>> idsCaptor = ArgumentCaptor.forClass(List.class);
             Mockito
                 .doNothing()
-                .when(musicFolderService)
+                .when(musicFolderRegistrar)
                 .setMusicFoldersForUser(anyString(), idsCaptor.capture());
 
             controller.updateUser(command);

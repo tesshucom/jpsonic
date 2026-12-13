@@ -32,11 +32,12 @@ import com.tesshu.jpsonic.MusicFolderTestDataUtils;
 import com.tesshu.jpsonic.NeedsScan;
 import com.tesshu.jpsonic.TestCaseUtils;
 import com.tesshu.jpsonic.domain.provider.resource.ScanLogProvider;
+import com.tesshu.jpsonic.domain.provider.state.ScannerManager;
+import com.tesshu.jpsonic.domain.registrar.MusicFolderRegistrar;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.persistence.NeedsDB;
-import com.tesshu.jpsonic.persistence.api.repository.MusicFolderDao;
 import com.tesshu.jpsonic.persistence.base.DaoHelper;
-import com.tesshu.jpsonic.service.MediaScannerService;
 import com.tesshu.jpsonic.service.ServiceMockUtils;
 import com.tesshu.jpsonic.service.UserService;
 import jakarta.annotation.PostConstruct;
@@ -71,11 +72,11 @@ public abstract class AbstractNeedsScan implements NeedsScan {
     @Autowired
     protected DaoHelper daoHelper;
     @Autowired
-    protected MusicFolderDao musicFolderDao;
+    protected MusicFolderRegistrar musicFolderRegistrar;
+    @Autowired
+    protected DatabaseTime databaseTime;
     @Autowired
     protected SettingsFacade settingsFacade;
-    @Autowired
-    protected MusicFolderServiceImpl musicFolderService;
     @Autowired
     protected UserService userService;
     @Autowired
@@ -98,12 +99,12 @@ public abstract class AbstractNeedsScan implements NeedsScan {
 
     private final ThreadPoolTaskExecutor scanExecutor = ServiceMockUtils.mockNoAsyncTaskExecutor();
 
-    protected MediaScannerService mediaScannerService;
+    protected ScannerManager scannerManager;
 
     @PostConstruct
     public void init() {
-        mediaScannerService = new MediaScannerServiceImpl(settingsFacade, scannerStateService,
-                preScanProc, directoryScanProc, fileMetaProc, id3MetaProc, postScanProc, scanHelper,
+        scannerManager = new ScannerManagerImpl(settingsFacade, scannerStateService, preScanProc,
+                directoryScanProc, fileMetaProc, id3MetaProc, postScanProc, scanHelper,
                 scanLogProvider, scanExecutor);
     }
 
@@ -169,8 +170,12 @@ public abstract class AbstractNeedsScan implements NeedsScan {
             }
         } else {
             DATA_BASE_POPULATED.set(true);
-            getMusicFolders().forEach(musicFolderDao::createMusicFolder);
-            musicFolderService.clearMusicFolderCache();
+            getMusicFolders().forEach(folder -> {
+                musicFolderRegistrar
+                    .createMusicFolder(databaseTime.now(), folder.pathString(), folder.name(),
+                            folder.enabled(), folder.archived());
+            });
+
             try {
                 // Await time to avoid scan failure.
                 for (int i = 0; i < 5; i++) {
@@ -184,7 +189,7 @@ public abstract class AbstractNeedsScan implements NeedsScan {
                 LOG.debug("Pre-processing of scan was called.");
             }
 
-            TestCaseUtils.execScan(mediaScannerService);
+            invokeScan();
 
             if (!isEmpty(afterscan) && afterscan.get() && LOG.isDebugEnabled()) {
                 LOG.debug("Post-processing of scan was called.");
@@ -225,5 +230,9 @@ public abstract class AbstractNeedsScan implements NeedsScan {
             LOG.debug("--- *********************** ---");
         }
 
+    }
+
+    protected void invokeScan() {
+        scannerManager.scanLibrary();
     }
 }

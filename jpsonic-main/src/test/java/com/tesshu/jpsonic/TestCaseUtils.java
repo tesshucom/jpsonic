@@ -29,9 +29,9 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import com.tesshu.jpsonic.controller.JAXBWriter;
+import com.tesshu.jpsonic.domain.provider.state.ScannerManager;
 import com.tesshu.jpsonic.infrastructure.filesystem.FileOperations;
 import com.tesshu.jpsonic.persistence.base.DaoHelper;
-import com.tesshu.jpsonic.service.MediaScannerService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -120,10 +120,10 @@ public final class TestCaseUtils {
     /**
      * Scans the music library * @param mediaScannerService
      */
-    public static void execScan(MediaScannerService mediaScannerService) {
-        mediaScannerService.scanLibrary();
+    public static void execScan(ScannerManager scannerManager) {
+        scannerManager.scanLibrary();
 
-        while (mediaScannerService.isScanning()) {
+        while (scannerManager.isScanning()) {
             try {
                 Thread.sleep(1000);
             } catch (InterruptedException e) {

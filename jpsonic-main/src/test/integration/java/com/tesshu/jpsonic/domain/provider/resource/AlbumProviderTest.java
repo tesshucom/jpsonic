@@ -24,13 +24,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.List;
 
-import com.tesshu.jpsonic.AbstractNeedsScan;
 import com.tesshu.jpsonic.domain.model.Album;
 import com.tesshu.jpsonic.domain.model.Artist;
 import com.tesshu.jpsonic.domain.model.summary.YearAlbumEntry;
 import com.tesshu.jpsonic.domain.policy.RuntimeOrderPolicy;
 import com.tesshu.jpsonic.domain.provider.master.YearGroup;
 import com.tesshu.jpsonic.domain.provider.master.YearInterval;
+import com.tesshu.jpsonic.infrastructure.scanner.AbstractNeedsScan;
 import com.tesshu.jpsonic.persistence.NeedsDB;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,16 +57,16 @@ public class AlbumProviderTest extends AbstractNeedsScan {
 
     @Test
     public void testCountAlbums() {
-        assertEquals(5, albumProvider.countAlbums(musicFolderProvider.getGuestFolders()));
+        assertEquals(5, albumProvider.countAlbums(musicFolderProvider.findGuestFolders()));
     }
 
     @Test
     public void testFindAlbumsListOfMusicFolderAlbumSortOrderLongLong() {
         List<Album> albums = 
         albumProvider
-            .findAlbums(musicFolderProvider.getGuestFolders(),
+            .findAlbums(musicFolderProvider.findGuestFolders(),
                     RuntimeOrderPolicy.AlbumSortOrder.DEFAULT, 0, Integer.MAX_VALUE);
-        int count = albumProvider.countAlbums(musicFolderProvider.getGuestFolders());
+        int count = albumProvider.countAlbums(musicFolderProvider.findGuestFolders());
         assertEquals(5, count);
         assertEquals(count, albums.size());
         assertEquals("_ID3_ALBUM_ Bach: Goldberg Variations, Canons [Disc 1]", albums.get(0).name());
@@ -77,7 +77,7 @@ public class AlbumProviderTest extends AbstractNeedsScan {
 
         albums = 
                 albumProvider
-                    .findAlbums(musicFolderProvider.getGuestFolders(),
+                    .findAlbums(musicFolderProvider.findGuestFolders(),
                             RuntimeOrderPolicy.AlbumSortOrder.BY_ARTIST_AND_ALBUM, 0, Integer.MAX_VALUE);
         assertEquals("Complete Piano Works", albums.get(0).name());
         assertEquals("_ID3_ALBUM_ Ravel - Chamber Music With Voice", albums.get(1).name());
@@ -93,33 +93,33 @@ public class AlbumProviderTest extends AbstractNeedsScan {
         
         assertThatExceptionOfType(IllegalArgumentException.class)
             .isThrownBy(() -> albumProvider
-                .findAlbums(musicFolderProvider.getGuestFolders(),
+                .findAlbums(musicFolderProvider.findGuestFolders(),
                         RuntimeOrderPolicy.AlbumSortOrder.YEAR, 0, Integer.MAX_VALUE));
     }
 
     @Test
     public void testFindChildren() {
-        int count = artistProvider.countArtists(musicFolderProvider.getGuestFolders());
+        int count = artistProvider.countArtists(musicFolderProvider.findGuestFolders());
         assertEquals(5, count);
 
         Artist artist = artistProvider
-            .findArtists(musicFolderProvider.getGuestFolders(), 0, count)
+            .findArtists(musicFolderProvider.findGuestFolders(), 0, count)
             .get(0);
         assertEquals("_DIR_ Ravel", artist.name());
 
         List<Album> albums = albumProvider
-            .findChildren(musicFolderProvider.getGuestFolders(), artist,
+            .findChildren(musicFolderProvider.findGuestFolders(), artist,
                     RuntimeOrderPolicy.AlbumSortOrder.DEFAULT, 0, Integer.MAX_VALUE);
         assertEquals(1, albums.size());
 
         albums = albumProvider
-            .findChildren(musicFolderProvider.getGuestFolders(), artist,
+            .findChildren(musicFolderProvider.findGuestFolders(), artist,
                     RuntimeOrderPolicy.AlbumSortOrder.YEAR, 0, Integer.MAX_VALUE);
         assertEquals(1, albums.size());
 
         assertThatExceptionOfType(IllegalArgumentException.class)
             .isThrownBy(() -> albumProvider
-                .findChildren(musicFolderProvider.getGuestFolders(), artist,
+                .findChildren(musicFolderProvider.findGuestFolders(), artist,
                         RuntimeOrderPolicy.AlbumSortOrder.BY_ARTIST_AND_ALBUM, 0,
                         Integer.MAX_VALUE));
     }
@@ -127,16 +127,16 @@ public class AlbumProviderTest extends AbstractNeedsScan {
     @Test
     public void testFindNewestAlbums() {
         List<Album> albums = albumProvider
-            .findNewestAlbums(musicFolderProvider.getGuestFolders(), 0, Integer.MAX_VALUE);
+            .findNewestAlbums(musicFolderProvider.findGuestFolders(), 0, Integer.MAX_VALUE);
         assertEquals(5, albums.size());
     }
 
     @Test
     public void testRequireAlbum() {
         List<Album> albums = albumProvider
-            .findAlbums(musicFolderProvider.getGuestFolders(),
+            .findAlbums(musicFolderProvider.findGuestFolders(),
                     RuntimeOrderPolicy.AlbumSortOrder.DEFAULT, 0, Integer.MAX_VALUE);
-        int count = albumProvider.countAlbums(musicFolderProvider.getGuestFolders());
+        int count = albumProvider.countAlbums(musicFolderProvider.findGuestFolders());
         assertEquals(5, count);
         assertEquals(count, albums.size());
         assertEquals("_ID3_ALBUM_ Bach: Goldberg Variations, Canons [Disc 1]",
@@ -162,62 +162,62 @@ public class AlbumProviderTest extends AbstractNeedsScan {
         // 2005 _ID3_ALBUM_ Chrome Hoof
         YearGroup yearGroup = new YearGroup(YearInterval.TEN_YEARS, 1990);
         List<YearAlbumEntry> entries = albumProvider
-            .findAlbumsByYearGroup(musicFolderProvider.getGuestFolders(), yearGroup, 0,
+            .findAlbumsByYearGroup(musicFolderProvider.findGuestFolders(), yearGroup, 0,
                     Integer.MAX_VALUE);
         assertEquals(1, entries.size());
         entries = albumProvider
-                .findAlbumsByYearGroup(musicFolderProvider.getGuestFolders(), yearGroup, 0,
+                .findAlbumsByYearGroup(musicFolderProvider.findGuestFolders(), yearGroup, 0,
                         Integer.MAX_VALUE);
             assertEquals(1, entries.size()); // cashe
 
         yearGroup = new YearGroup(YearInterval.TEN_YEARS, 2000);
         entries = albumProvider
-            .findAlbumsByYearGroup(musicFolderProvider.getGuestFolders(), yearGroup, 0,
+            .findAlbumsByYearGroup(musicFolderProvider.findGuestFolders(), yearGroup, 0,
                     Integer.MAX_VALUE);
         assertEquals(2, entries.size());
 
         yearGroup = new YearGroup(YearInterval.FIVE_YEARS, 1995);
         entries = albumProvider
-            .findAlbumsByYearGroup(musicFolderProvider.getGuestFolders(), yearGroup, 0,
+            .findAlbumsByYearGroup(musicFolderProvider.findGuestFolders(), yearGroup, 0,
                     Integer.MAX_VALUE);
         assertEquals(1, entries.size());
 
         yearGroup = new YearGroup(YearInterval.FIVE_YEARS, 2000);
         entries = albumProvider
-            .findAlbumsByYearGroup(musicFolderProvider.getGuestFolders(), yearGroup, 0,
+            .findAlbumsByYearGroup(musicFolderProvider.findGuestFolders(), yearGroup, 0,
                     Integer.MAX_VALUE);
         assertEquals(2, entries.size());
 
         yearGroup = new YearGroup(YearInterval.FIVE_YEARS, 2005);
         entries = albumProvider
-            .findAlbumsByYearGroup(musicFolderProvider.getGuestFolders(), yearGroup, 0,
+            .findAlbumsByYearGroup(musicFolderProvider.findGuestFolders(), yearGroup, 0,
                     Integer.MAX_VALUE);
         assertEquals(1, entries.size());
         
         yearGroup = new YearGroup(YearInterval.YEAR, 1996);
         entries = albumProvider
-            .findAlbumsByYearGroup(musicFolderProvider.getGuestFolders(), yearGroup, 0,
+            .findAlbumsByYearGroup(musicFolderProvider.findGuestFolders(), yearGroup, 0,
                     Integer.MAX_VALUE);
         assertEquals(1, entries.size());
         yearGroup = new YearGroup(YearInterval.YEAR, 2001);
         entries = albumProvider
-            .findAlbumsByYearGroup(musicFolderProvider.getGuestFolders(), yearGroup, 0,
+            .findAlbumsByYearGroup(musicFolderProvider.findGuestFolders(), yearGroup, 0,
                     Integer.MAX_VALUE);
         assertEquals(1, entries.size());
         yearGroup = new YearGroup(YearInterval.YEAR, 2004);
         entries = albumProvider
-            .findAlbumsByYearGroup(musicFolderProvider.getGuestFolders(), yearGroup, 0,
+            .findAlbumsByYearGroup(musicFolderProvider.findGuestFolders(), yearGroup, 0,
                     Integer.MAX_VALUE);
         assertEquals(1, entries.size());
         yearGroup = new YearGroup(YearInterval.YEAR, 2005);
         entries = albumProvider
-            .findAlbumsByYearGroup(musicFolderProvider.getGuestFolders(), yearGroup, 0,
+            .findAlbumsByYearGroup(musicFolderProvider.findGuestFolders(), yearGroup, 0,
                     Integer.MAX_VALUE);
         assertEquals(1, entries.size());
 
         yearGroup = new YearGroup(YearInterval.UNDEFINED, 0);
         entries = albumProvider
-            .findAlbumsByYearGroup(musicFolderProvider.getGuestFolders(), yearGroup, 0,
+            .findAlbumsByYearGroup(musicFolderProvider.findGuestFolders(), yearGroup, 0,
                     Integer.MAX_VALUE);
         assertEquals(2, entries.size());
     }
@@ -228,7 +228,7 @@ public class AlbumProviderTest extends AbstractNeedsScan {
     public void testCountYearAlbumEntry() {
         YearGroup yearGroup = new YearGroup(YearInterval.TEN_YEARS, 1990);
         List<YearAlbumEntry> entries = albumProvider
-            .findAlbumsByYearGroup(musicFolderProvider.getGuestFolders(), yearGroup, 0,
+            .findAlbumsByYearGroup(musicFolderProvider.findGuestFolders(), yearGroup, 0,
                     Integer.MAX_VALUE);
         assertEquals(1, entries.size());
 
@@ -239,13 +239,13 @@ public class AlbumProviderTest extends AbstractNeedsScan {
     public void testCountAlbumsByYearGroup() {
         YearGroup yearGroup = new YearGroup(YearInterval.TEN_YEARS, 1990);
         List<YearAlbumEntry> entries = albumProvider
-            .findAlbumsByYearGroup(musicFolderProvider.getGuestFolders(), yearGroup, 0,
+            .findAlbumsByYearGroup(musicFolderProvider.findGuestFolders(), yearGroup, 0,
                     Integer.MAX_VALUE);
         assertEquals(1, entries.size());
         
         YearAlbumEntry entry = entries.get(0);
         int count = albumProvider
-            .countChildren(musicFolderProvider.getGuestFolders(), yearGroup,
+            .countChildren(musicFolderProvider.findGuestFolders(), yearGroup,
                     entry.artistName().orElse(null), entry.albumName());
         assertEquals(3, count);
     }
@@ -263,13 +263,13 @@ public class AlbumProviderTest extends AbstractNeedsScan {
         
         YearGroup yearGroup = new YearGroup(YearInterval.TEN_YEARS, 1990);
         List<Album> albums = albumProvider
-            .findLegacyAlbumsByYearGroup(musicFolderProvider.getGuestFolders(), yearGroup, 0,
+            .findLegacyAlbumsByYearGroup(musicFolderProvider.findGuestFolders(), yearGroup, 0,
                     Integer.MAX_VALUE);
         assertEquals(1, albums.size());
         
         yearGroup = new YearGroup(YearInterval.TEN_YEARS, 2000);
         albums = albumProvider
-            .findLegacyAlbumsByYearGroup(musicFolderProvider.getGuestFolders(), yearGroup, 0,
+            .findLegacyAlbumsByYearGroup(musicFolderProvider.findGuestFolders(), yearGroup, 0,
                     Integer.MAX_VALUE);
         assertEquals(2, albums.size());
     }

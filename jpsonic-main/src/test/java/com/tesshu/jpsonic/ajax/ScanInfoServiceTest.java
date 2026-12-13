@@ -25,12 +25,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.util.Arrays;
 import java.util.Optional;
 
+import com.tesshu.jpsonic.domain.provider.state.ScannerManager;
+import com.tesshu.jpsonic.domain.provider.state.ScannerManager.ScanPhaseInfo;
 import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
 import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
-import com.tesshu.jpsonic.infrastructure.scanner.MediaScannerServiceImpl;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.persistence.api.entity.Player;
-import com.tesshu.jpsonic.service.MediaScannerService.ScanPhaseInfo;
 import com.tesshu.jpsonic.service.ServiceMockUtils;
 import com.tesshu.jpsonic.service.StatusService;
 import com.tesshu.jpsonic.service.StatusService.PlayStatus;
@@ -41,7 +41,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 
 class ScanInfoServiceTest {
 
-    private MediaScannerServiceImpl mediaScannerService;
+    private ScannerManager scannerManager;
     private ScanInfoService scanInfoService;
 
     @BeforeEach
@@ -54,9 +54,8 @@ class ScanInfoServiceTest {
         PlayStatus playStatus = new PlayStatus(file, player, DatabaseTimeTestUtils.now(),
                 DatabaseTimeTestUtils::now);
         Mockito.when(statusService.getPlayStatuses()).thenReturn(Arrays.asList(playStatus));
-        mediaScannerService = mock(MediaScannerServiceImpl.class);
-        scanInfoService = new ScanInfoService(mock(ScannerStateProvider.class),
-                mediaScannerService);
+        scannerManager = mock(ScannerManager.class);
+        scanInfoService = new ScanInfoService(mock(ScannerStateProvider.class), scannerManager);
     }
 
     @WithMockUser(username = ServiceMockUtils.ADMIN_NAME)
@@ -65,7 +64,7 @@ class ScanInfoServiceTest {
         assertEquals(-1, scanInfoService.getScanningStatus().getPhase());
 
         ScanPhaseInfo info = new ScanPhaseInfo(0, 10, "phaseName", 1);
-        Mockito.when(mediaScannerService.getScanPhaseInfo()).thenReturn(Optional.of(info));
+        Mockito.when(scannerManager.getCurrentScanPhaseInfo()).thenReturn(Optional.of(info));
         assertEquals(0, scanInfoService.getScanningStatus().getPhase());
     }
 }

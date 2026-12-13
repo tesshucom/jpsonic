@@ -23,10 +23,10 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
+import com.tesshu.jpsonic.domain.model.MediaFile;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
-import com.tesshu.jpsonic.persistence.api.entity.MediaFile.MediaType;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.param.ShuffleSelectionParam;
 import jakarta.annotation.Nonnull;
 import org.apache.lucene.index.Term;
@@ -72,7 +72,7 @@ class LegacyQueryFactory {
         BooleanQuery.Builder builder = new BooleanQuery.Builder();
         folders
             .stream()
-            .map(folder -> isId3 ? folder.getId().toString() : folder.getPathString())
+            .map(folder -> isId3 ? Integer.toString(folder.id()) : folder.pathString())
             .map(value -> new TermQuery(new Term(field, value)))
             .forEach(query -> builder.add(query, BooleanClause.Occur.SHOULD));
         return builder.build();
@@ -111,7 +111,7 @@ class LegacyQueryFactory {
         BooleanQuery.Builder query = new BooleanQuery.Builder();
 
         query
-            .add(new TermQuery(new Term(MEDIA_TYPE, MediaType.MUSIC.name())),
+            .add(new TermQuery(new Term(MEDIA_TYPE, MediaFile.Type.MUSIC.name())),
                     BooleanClause.Occur.MUST);
 
         if (criteria.getGenres() != null && !criteria.getGenres().isEmpty()) {

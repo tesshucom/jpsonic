@@ -27,10 +27,11 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import java.util.regex.Pattern;
 
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.domain.provider.resource.ServerLocaleProvider;
-import com.tesshu.jpsonic.feature.filesystem.LibraryAccessPolicy;
 import com.tesshu.jpsonic.feature.i18n.AirsonicLocaleResolver;
 import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
+import com.tesshu.jpsonic.infrastructure.filesystem.LibraryAccessPolicy;
 import com.tesshu.jpsonic.infrastructure.locale.ServerLocaleManager;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
@@ -39,7 +40,6 @@ import com.tesshu.jpsonic.persistence.api.entity.Player;
 import com.tesshu.jpsonic.persistence.api.entity.Playlist;
 import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao;
 import com.tesshu.jpsonic.service.MediaFileService;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.PlayerService;
 import com.tesshu.jpsonic.service.ServiceMockUtils;
 import com.tesshu.jpsonic.service.UserService;
@@ -66,7 +66,7 @@ class PlaylistServiceTest {
                 serverLocaleProvider);
         deligate = mock(com.tesshu.jpsonic.service.PlaylistService.class);
         playerService = mock(PlayerService.class);
-        playlistService = new PlaylistService(mock(MusicFolderService.class),
+        playlistService = new PlaylistService(mock(MusicFolderProvider.class),
                 mock(LibraryAccessPolicy.class), userService, mock(MediaFileService.class),
                 deligate, mock(MediaFileDao.class), playerService, airsonicLocaleResolver,
                 AjaxMockUtils.mock(AjaxHelper.class), DatabaseTimeTestUtils.createDatabaseTime());

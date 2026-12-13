@@ -53,6 +53,7 @@ import com.tesshu.jpsonic.domain.type.CoverArtType;
 import com.tesshu.jpsonic.infrastructure.bootstrap.LoggingExceptionResolver;
 import com.tesshu.jpsonic.infrastructure.concurrent.ConcurrentUtils;
 import com.tesshu.jpsonic.infrastructure.core.EnvironmentProvider;
+import com.tesshu.jpsonic.infrastructure.filesystem.EmbeddedArtworkFormatPolicy;
 import com.tesshu.jpsonic.infrastructure.filesystem.FileOperations;
 import com.tesshu.jpsonic.infrastructure.filesystem.MediaTypeDetector;
 import com.tesshu.jpsonic.infrastructure.filesystem.PathInspector;
@@ -401,7 +402,7 @@ public class CoverArtController {
     @NonNull
     Pair<InputStream, String> getImageInputStreamWithType(Path path) throws ExecutionException {
 
-        if (!ParserUtils.isEmbeddedArtworkApplicable(path)) {
+        if (!EmbeddedArtworkFormatPolicy.isEmbeddedArtworkApplicable(path)) {
             InputStream is;
             try {
                 is = Files.newInputStream(path);

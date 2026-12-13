@@ -26,11 +26,7 @@ import static org.apache.commons.lang3.StringUtils.trimToNull;
 import static org.springframework.util.ObjectUtils.isEmpty;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.SortedSet;
 import java.util.TreeSet;
@@ -39,12 +35,11 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.tesshu.jpsonic.SuppressFBWarnings;
-import com.tesshu.jpsonic.infrastructure.filesystem.PathInspector;
+import com.tesshu.jpsonic.infrastructure.filesystem.EmbeddedArtworkFormatPolicy;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import org.apache.commons.lang3.StringUtils;
 import org.jaudiotagger.audio.AudioFile;
 import org.jaudiotagger.audio.AudioFileIO;
-import org.jaudiotagger.audio.SupportedFileFormat;
 import org.jaudiotagger.audio.exceptions.CannotReadException;
 import org.jaudiotagger.audio.exceptions.InvalidAudioFrameException;
 import org.jaudiotagger.audio.exceptions.ReadOnlyFileException;
@@ -68,26 +63,6 @@ public final class ParserUtils {
     private static final Pattern TRACK_NO_PATTERN = Pattern.compile("(\\d+)/\\d+");
     private static final Pattern YEAR_NO_PATTERN = Pattern.compile("(\\d{4}).*");
     private static final Logger LOG = LoggerFactory.getLogger(ParserUtils.class);
-
-    // @see AudioFileIO#prepareReadersAndWriters
-    // MP4: with FFmpegParser
-    // M4P: Not supported by ffmpeg
-    // RA: Not published in document
-    // RM: Not published in document
-    // DFF: Headers can be read, but tags cannot be read
-    private static final List<String> IMG_APPLICABLES = Arrays
-        .asList(SupportedFileFormat.OGG.getFilesuffix(), //
-                SupportedFileFormat.OGA.getFilesuffix(), //
-                SupportedFileFormat.FLAC.getFilesuffix(), //
-                SupportedFileFormat.MP3.getFilesuffix(), //
-                SupportedFileFormat.M4A.getFilesuffix(), //
-                SupportedFileFormat.M4B.getFilesuffix(), //
-                SupportedFileFormat.WAV.getFilesuffix(), // Depends on chunk format
-                SupportedFileFormat.WMA.getFilesuffix(), //
-                SupportedFileFormat.AIF.getFilesuffix(), //
-                SupportedFileFormat.AIFC.getFilesuffix(), //
-                SupportedFileFormat.AIFF.getFilesuffix(), //
-                SupportedFileFormat.DSF.getFilesuffix()); //
 
     static {
         try {
@@ -183,26 +158,9 @@ public final class ParserUtils {
         return StringUtils.defaultIfBlank(mediaFile.getFolder(), "root");
     }
 
-    /**
-     * Returns whether the embedded artwork is in an available format. There is no
-     * guarantee that the artwork is actually embedded.
-     */
-    public static boolean isEmbeddedArtworkApplicable(Path path) {
-        if (Files.isDirectory(path)) {
-            return false;
-        }
-        Path fileName = path.getFileName();
-        if (fileName == null) {
-            return false;
-        }
-        String extension = PathInspector.getExtension(fileName);
-        return PathInspector.getExtension(fileName) != null
-                && IMG_APPLICABLES.contains(extension.toLowerCase(Locale.ENGLISH));
-    }
-
     public static Optional<Artwork> getEmbeddedArtwork(Path path) {
 
-        if (!isEmbeddedArtworkApplicable(path)) {
+        if (!EmbeddedArtworkFormatPolicy.isEmbeddedArtworkApplicable(path)) {
             return Optional.empty();
         }
 

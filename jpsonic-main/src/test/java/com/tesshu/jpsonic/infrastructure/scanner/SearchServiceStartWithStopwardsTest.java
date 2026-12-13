@@ -29,10 +29,10 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
 
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.infrastructure.search.LegacySearch;
 import com.tesshu.jpsonic.infrastructure.search.LegacySearchResult;
 import com.tesshu.jpsonic.infrastructure.search.criteria.HttpSearchCriteria;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

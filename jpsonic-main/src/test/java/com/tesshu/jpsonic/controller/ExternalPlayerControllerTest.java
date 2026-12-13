@@ -30,13 +30,13 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 
+import com.tesshu.jpsonic.domain.model.MusicFolder;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.entity.Share;
 import com.tesshu.jpsonic.service.JWTSecurityService;
 import com.tesshu.jpsonic.service.MediaFileService;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.PlayerService;
 import com.tesshu.jpsonic.service.ShareService;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,18 +52,18 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 class ExternalPlayerControllerTest {
 
-    private MusicFolderService musicFolderService;
+    private MusicFolderProvider musicFolderProvider;
     private ShareService shareService;
     private JWTSecurityService jwtSecurityService;
     private MockMvc mockMvc;
 
     @BeforeEach
     void setup() throws ExecutionException {
-        musicFolderService = mock(MusicFolderService.class);
+        musicFolderProvider = mock(MusicFolderProvider.class);
         shareService = mock(ShareService.class);
         jwtSecurityService = mock(JWTSecurityService.class);
         mockMvc = MockMvcBuilders
-            .standaloneSetup(new ExternalPlayerController(musicFolderService,
+            .standaloneSetup(new ExternalPlayerController(musicFolderProvider,
                     mock(PlayerService.class), shareService, mock(MediaFileService.class),
                     jwtSecurityService, DatabaseTimeTestUtils.createDatabaseTime()))
             .build();
@@ -91,10 +91,10 @@ class ExternalPlayerControllerTest {
         mediaFile.setPathString(path.toString());
         List<MediaFile> mediaFiles = Arrays.asList(mediaFile);
 
-        MusicFolder folder = new MusicFolder("", "", true, expires, false);
+        MusicFolder folder = new MusicFolder(0, "", "", true, expires, 0, false);
         List<MusicFolder> folders = Arrays.asList(folder);
         Mockito
-            .when(musicFolderService.getMusicFoldersForUser(Mockito.anyString()))
+            .when(musicFolderProvider.findMusicFoldersForUser(Mockito.anyString()))
             .thenReturn(folders);
         Mockito.when(shareService.getSharedFiles(shareId, folders)).thenReturn(mediaFiles);
 

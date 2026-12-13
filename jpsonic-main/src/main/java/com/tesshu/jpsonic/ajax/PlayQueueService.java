@@ -21,9 +21,9 @@
 
 package com.tesshu.jpsonic.ajax;
 
-import static com.tesshu.jpsonic.infrastructure.comparator.JpsonicComparators.OrderBy.ALBUM;
-import static com.tesshu.jpsonic.infrastructure.comparator.JpsonicComparators.OrderBy.ARTIST;
-import static com.tesshu.jpsonic.infrastructure.comparator.JpsonicComparators.OrderBy.TRACK;
+import static com.tesshu.jpsonic.infrastructure.scanner.ExternalComparators.OrderBy.ALBUM;
+import static com.tesshu.jpsonic.infrastructure.scanner.ExternalComparators.OrderBy.ARTIST;
+import static com.tesshu.jpsonic.infrastructure.scanner.ExternalComparators.OrderBy.TRACK;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -35,14 +35,15 @@ import java.util.concurrent.ExecutionException;
 import java.util.stream.Collectors;
 
 import com.tesshu.jpsonic.controller.ViewName;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.domain.system.PodcastStatus;
-import com.tesshu.jpsonic.infrastructure.comparator.JpsonicComparators;
 import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.infrastructure.filesystem.MediaTypeDetector;
+import com.tesshu.jpsonic.infrastructure.scanner.ExternalComparators;
 import com.tesshu.jpsonic.infrastructure.scanner.MediaSearchProvider;
 import com.tesshu.jpsonic.persistence.api.entity.InternetRadio;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.entity.PlayQueue;
 import com.tesshu.jpsonic.persistence.api.entity.Player;
 import com.tesshu.jpsonic.persistence.api.entity.PodcastEpisode;
@@ -55,7 +56,6 @@ import com.tesshu.jpsonic.service.InternetRadioService.InternetRadioSource;
 import com.tesshu.jpsonic.service.JWTSecurityService;
 import com.tesshu.jpsonic.service.LastFmService;
 import com.tesshu.jpsonic.service.MediaFileService;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.NetworkUtils;
 import com.tesshu.jpsonic.service.PlayerService;
 import com.tesshu.jpsonic.service.PlaylistService;
@@ -79,10 +79,10 @@ import org.springframework.web.servlet.support.RequestContextUtils;
 @SuppressWarnings("PMD.UseVarargs") // Don't use varargs in Ajax
 public class PlayQueueService {
 
-    private final MusicFolderService musicFolderService;
+    private final MusicFolderProvider musicFolderProvider;
     private final UserService userService;
     private final PlayerService playerService;
-    private final JpsonicComparators comparators;
+    private final ExternalComparators comparators;
     private final MediaFileService mediaFileService;
     private final LastFmService lastFmService;
     private final MediaSearchProvider mediaSearchProvider;
@@ -97,8 +97,8 @@ public class PlayQueueService {
     private final AjaxHelper ajaxHelper;
     private final DatabaseTime databaseTime;
 
-    public PlayQueueService(MusicFolderService musicFolderService, UserService userService,
-            PlayerService playerService, JpsonicComparators comparators,
+    public PlayQueueService(MusicFolderProvider musicFolderProvider, UserService userService,
+            PlayerService playerService, ExternalComparators externalComparators,
             MediaFileService mediaFileService, LastFmService lastFmService,
             MediaSearchProvider mediaSearchProvider, RatingService ratingService,
             PodcastService podcastService, PlaylistService playlistService,
@@ -106,10 +106,10 @@ public class PlayQueueService {
             JWTSecurityService jwtSecurityService, InternetRadioService internetRadioService,
             AjaxHelper ajaxHelper, DatabaseTime databaseTime) {
         super();
-        this.musicFolderService = musicFolderService;
+        this.musicFolderProvider = musicFolderProvider;
         this.userService = userService;
         this.playerService = playerService;
-        this.comparators = comparators;
+        this.comparators = externalComparators;
         this.mediaFileService = mediaFileService;
         this.lastFmService = lastFmService;
         this.mediaSearchProvider = mediaSearchProvider;
@@ -311,7 +311,7 @@ public class PlayQueueService {
             throws ServletRequestBindingException {
         String username = resolveUsername();
         boolean queueFollowingSongs = userService.getUserSettings(username).isQueueFollowingSongs();
-        List<MusicFolder> musicFolders = musicFolderService.getMusicFoldersForUser(username);
+        List<MusicFolder> musicFolders = musicFolderProvider.findMusicFoldersForUser(username);
         List<MediaFile> files = lastFmService
             .getTopSongs(mediaFileService.getMediaFileStrict(id), 50, musicFolders);
         if (!files.isEmpty() && startIndex != null) {
@@ -388,7 +388,7 @@ public class PlayQueueService {
 
     public PlayQueueInfo playStarred() throws ServletRequestBindingException {
         String username = resolveUsername();
-        List<MusicFolder> musicFolders = musicFolderService.getMusicFoldersForUser(username);
+        List<MusicFolder> musicFolders = musicFolderProvider.findMusicFoldersForUser(username);
         List<MediaFile> files = mediaFileDao
             .getStarredFiles(0, Integer.MAX_VALUE, username, musicFolders);
         Player player = resolvePlayer();
@@ -399,9 +399,9 @@ public class PlayQueueService {
             String decade) throws ServletRequestBindingException {
         String username = resolveUsername();
         MusicFolder selectedMusicFolder = userService.getSelectedMusicFolder(username);
-        List<MusicFolder> musicFolders = musicFolderService
-            .getMusicFoldersForUser(username,
-                    selectedMusicFolder == null ? null : selectedMusicFolder.getId());
+        List<MusicFolder> musicFolders = musicFolderProvider
+            .findMusicFoldersForUser(username,
+                    selectedMusicFolder == null ? null : selectedMusicFolder.id());
         List<MediaFile> albums;
         if ("highest".equals(albumListType)) {
             albums = ratingService.getHighestRatedAlbums(offset, count, musicFolders);
@@ -466,8 +466,8 @@ public class PlayQueueService {
 
     public PlayQueueInfo playSimilar(int id, int count) throws ServletRequestBindingException {
         MediaFile artist = mediaFileService.getMediaFileStrict(id);
-        List<MusicFolder> musicFolders = musicFolderService
-            .getMusicFoldersForUser(resolveUsername());
+        List<MusicFolder> musicFolders = musicFolderProvider
+            .findMusicFoldersForUser(resolveUsername());
         List<MediaFile> similarSongs = lastFmService.getSimilarSongs(artist, count, musicFolders);
         Player player = resolvePlayer();
         player.getPlayQueue().addFiles(false, similarSongs);

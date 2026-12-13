@@ -24,11 +24,11 @@ package com.tesshu.jpsonic.service.metadata;
 import java.nio.file.Path;
 import java.util.Locale;
 
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.infrastructure.filesystem.PathInspector;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Service;
 
@@ -42,14 +42,14 @@ import org.springframework.stereotype.Service;
 public class VideoParser extends MetaDataParser {
 
     private final SettingsFacade settingsFacade;
-    private final MusicFolderService musicFolderService;
+    private final MusicFolderProvider musicFolderProvider;
     private final FFprobe ffprobe;
 
-    public VideoParser(SettingsFacade settingsFacade, MusicFolderService musicFolderService,
+    public VideoParser(SettingsFacade settingsFacade, MusicFolderProvider musicFolderProvider,
             FFprobe ffprobe) {
         super();
         this.settingsFacade = settingsFacade;
-        this.musicFolderService = musicFolderService;
+        this.musicFolderProvider = musicFolderProvider;
         this.ffprobe = ffprobe;
     }
 
@@ -87,8 +87,8 @@ public class VideoParser extends MetaDataParser {
     }
 
     @Override
-    protected MusicFolderService getMusicFolderService() {
-        return musicFolderService;
+    protected MusicFolderProvider getMusicFolderProvider() {
+        return musicFolderProvider;
     }
 
     @Override

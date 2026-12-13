@@ -26,11 +26,11 @@ import java.io.IOException;
 import java.util.List;
 
 import com.tesshu.jpsonic.TestCaseUtils;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.infrastructure.scanner.AbstractNeedsScan;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.persistence.api.entity.Album;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -69,7 +69,7 @@ class AlbumDaoCreatedPersistenceTest extends AbstractNeedsScan {
         assertEquals(4, albums.size());
 
         // Run a scan
-        TestCaseUtils.execScan(mediaScannerService);
+        TestCaseUtils.execScan(scannerManager);
 
         List<Album> scanedAlbums = albumDao.getNewestAlbums(0, Integer.MAX_VALUE, folders);
         assertEquals(4, scanedAlbums.size());
@@ -80,7 +80,7 @@ class AlbumDaoCreatedPersistenceTest extends AbstractNeedsScan {
 
         // Scan with IgnoreFileTimestamps enabled
         settingsFacade.commit(SKeys.musicFolder.scan.ignoreFileTimestamps, true);
-        TestCaseUtils.execScan(mediaScannerService);
+        TestCaseUtils.execScan(scannerManager);
 
         /*
          * Nothing changes. album#created comes from file#changed. (The Newest in ID3

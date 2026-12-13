@@ -26,9 +26,9 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.tesshu.jpsonic.feature.filesystem.LibraryAccessPolicy;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
+import com.tesshu.jpsonic.infrastructure.filesystem.LibraryAccessPolicy;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.repository.RatingDao;
 import org.springframework.stereotype.Service;
 
@@ -67,7 +67,7 @@ public class RatingService {
         List<MediaFile> result = new ArrayList<>();
         for (String highestRated : highestRateds) {
             Path path = Path.of(highestRated);
-            if (Files.exists(path) && libraryAccessPolicy.isReadAllowed(path)) {
+            if (Files.exists(path) && libraryAccessPolicy.isInMediaLibrary(path)) {
                 result.add(mediaFileService.getMediaFile(path));
             }
         }

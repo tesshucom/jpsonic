@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 import java.time.Instant;
 import java.util.List;
@@ -32,6 +33,8 @@ import java.util.Locale;
 import java.util.concurrent.ExecutionException;
 
 import com.tesshu.jpsonic.domain.model.TranscodingDefinition.BitRateLimit;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
+import com.tesshu.jpsonic.domain.registrar.MusicFolderRegistrar;
 import com.tesshu.jpsonic.domain.system.AvatarScheme;
 import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.persistence.NeedsDB;
@@ -43,7 +46,6 @@ import com.tesshu.jpsonic.service.UserService;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -202,7 +204,8 @@ class UserDaoTest {
     @Test
     void testCreateDefaultUserSettingsWithNonExist() throws ExecutionException {
         assertNull(userDao.getUserSettings("sindre"), "Error in getUserSettings.");
-        UserService mockService = new UserService(Mockito.mock(UserDao.class), null,
+        UserService mockService = new UserService(mock(UserDao.class),
+                mock(MusicFolderProvider.class), mock(MusicFolderRegistrar.class),
                 DatabaseTimeTestUtils.createDatabaseTime());
         UserSettings userSettings = mockService.getUserSettings("sindre");
         Assertions
@@ -215,7 +218,8 @@ class UserDaoTest {
         userDao.createUser(new User("sindre", "secret", null));
         assertNull(userDao.getUserSettings("sindre"), "Error in getUserSettings.");
 
-        UserService mockService = new UserService(Mockito.mock(UserDao.class), null,
+        UserService mockService = new UserService(mock(UserDao.class),
+                mock(MusicFolderProvider.class), mock(MusicFolderRegistrar.class),
                 DatabaseTimeTestUtils.createDatabaseTime());
         userDao.updateUserSettings(mockService.getUserSettings("sindre"));
 

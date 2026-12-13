@@ -23,7 +23,7 @@ package com.tesshu.jpsonic.controller;
 
 import java.util.List;
 
-import com.tesshu.jpsonic.feature.filesystem.LibraryAccessPolicy;
+import com.tesshu.jpsonic.infrastructure.filesystem.LibraryAccessPolicy;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.persistence.api.entity.Player;
 import com.tesshu.jpsonic.service.MediaFileService;
@@ -85,7 +85,7 @@ public class NowPlayingController {
     @Nullable
     MediaFile getNowPlayingFile(@NonNull Player player) {
         List<TransferStatus> statuses = statusService.getStreamStatusesForPlayer(player);
-        return statuses.isEmpty() || !libraryAccessPolicy.isReadAllowed(statuses.get(0).toPath())
+        return statuses.isEmpty() || !libraryAccessPolicy.isInMediaLibrary(statuses.get(0).toPath())
                 ? null
                 : mediaFileService.getMediaFile(statuses.get(0).toPath());
     }

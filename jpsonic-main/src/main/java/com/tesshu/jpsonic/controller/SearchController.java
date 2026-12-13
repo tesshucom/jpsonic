@@ -25,6 +25,8 @@ import java.io.IOException;
 import java.util.List;
 
 import com.tesshu.jpsonic.controller.form.SearchCommand;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.infrastructure.scanner.HttpSearchCriteriaDirector;
 import com.tesshu.jpsonic.infrastructure.scanner.IndexType;
 import com.tesshu.jpsonic.infrastructure.search.LegacySearch;
@@ -32,10 +34,8 @@ import com.tesshu.jpsonic.infrastructure.search.LegacySearchResult;
 import com.tesshu.jpsonic.infrastructure.search.criteria.HttpSearchCriteria;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.core.entity.User;
 import com.tesshu.jpsonic.persistence.core.entity.UserSettings;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.PlayerService;
 import com.tesshu.jpsonic.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -61,18 +61,18 @@ public class SearchController {
     private static final int MATCH_COUNT = 25;
 
     private final SettingsFacade settingsFacade;
-    private final MusicFolderService musicFolderService;
+    private final MusicFolderProvider musicFolderProvider;
     private final UserService userService;
     private final PlayerService playerService;
     private final LegacySearch legacySearch;
     private final HttpSearchCriteriaDirector director;
 
-    public SearchController(SettingsFacade settingsFacade, MusicFolderService musicFolderService,
+    public SearchController(SettingsFacade settingsFacade, MusicFolderProvider musicFolderProvider,
             UserService userService, PlayerService playerService, LegacySearch legacySearch,
             HttpSearchCriteriaDirector director) {
         super();
         this.settingsFacade = settingsFacade;
-        this.musicFolderService = musicFolderService;
+        this.musicFolderProvider = musicFolderProvider;
         this.userService = userService;
         this.playerService = playerService;
         this.legacySearch = legacySearch;
@@ -102,8 +102,8 @@ public class SearchController {
         command.setGenreVisible(userSettings.getMainVisibility().isGenreVisible());
         command.setSimpleDisplay(userSettings.isSimpleDisplay());
 
-        List<MusicFolder> musicFolders = musicFolderService
-            .getMusicFoldersForUser(user.getUsername());
+        List<MusicFolder> musicFolders = musicFolderProvider
+            .findMusicFoldersForUser(user.getUsername());
         String query = StringUtils.trimToNull(command.getQuery());
 
         if (query != null) {

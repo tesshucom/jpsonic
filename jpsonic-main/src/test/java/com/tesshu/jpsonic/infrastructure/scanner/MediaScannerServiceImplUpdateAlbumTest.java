@@ -28,9 +28,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.entity.Album;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.repository.AlbumDao;
 import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao;
 import org.junit.jupiter.api.BeforeEach;
@@ -81,7 +81,7 @@ class MediaScannerServiceImplUpdateAlbumTest extends AbstractNeedsScan {
         // LIFO
         List<MusicFolder> folder = getMusicFolders()
             .stream()
-            .filter(f -> "alphaBeticalProps".equals(f.getName()))
+            .filter(f -> "alphaBeticalProps".equals(f.name()))
             .collect(Collectors.toList());
         assertEquals(1, folder.size());
         List<MediaFile> albums = mediaFileDao
@@ -119,7 +119,7 @@ class MediaScannerServiceImplUpdateAlbumTest extends AbstractNeedsScan {
         // Null
         folder = getMusicFolders()
             .stream()
-            .filter(f -> "noTagFirstChild".equals(f.getName()))
+            .filter(f -> "noTagFirstChild".equals(f.name()))
             .collect(Collectors.toList());
         albums = mediaFileDao.getAlphabeticalAlbums(0, Integer.MAX_VALUE, false, folder);
         assertEquals(1, albums.size());
@@ -152,7 +152,7 @@ class MediaScannerServiceImplUpdateAlbumTest extends AbstractNeedsScan {
         // Reverse
         folder = getMusicFolders()
             .stream()
-            .filter(f -> "fileAndPropsNameInReverse".equals(f.getName()))
+            .filter(f -> "fileAndPropsNameInReverse".equals(f.name()))
             .collect(Collectors.toList());
         albums = mediaFileDao.getAlphabeticalAlbums(0, Integer.MAX_VALUE, false, folder);
         assertEquals(1, albums.size());

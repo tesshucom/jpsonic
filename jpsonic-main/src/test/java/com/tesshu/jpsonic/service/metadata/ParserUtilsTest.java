@@ -29,6 +29,7 @@ import java.net.URISyntaxException;
 import java.nio.file.Path;
 import java.util.Optional;
 
+import com.tesshu.jpsonic.infrastructure.filesystem.EmbeddedArtworkFormatPolicy;
 import org.jaudiotagger.tag.images.Artwork;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -111,37 +112,37 @@ class ParserUtilsTest {
     @Test
     void isEmbeddedArtworkApplicableTest() throws URISyntaxException {
 
-        assertFalse(ParserUtils
+        assertFalse(EmbeddedArtworkFormatPolicy
             .isEmbeddedArtworkApplicable(createPath("/MEDIAS/Metadata/tagger3/testdata")));
 
         // (Data formats for which no test resources currently exist are omitted)
-        assertTrue(ParserUtils
+        assertTrue(EmbeddedArtworkFormatPolicy
             .isEmbeddedArtworkApplicable(createPath("/MEDIAS/Metadata/tagger3/testdata/test.ogg")));
         // oga
-        assertTrue(ParserUtils
+        assertTrue(EmbeddedArtworkFormatPolicy
             .isEmbeddedArtworkApplicable(
                     createPath("/MEDIAS/Metadata/tagger3/testdata/test.flac")));
-        assertTrue(ParserUtils
+        assertTrue(EmbeddedArtworkFormatPolicy
             .isEmbeddedArtworkApplicable(createPath("/MEDIAS/Metadata/tagger3/testdata/01.mp3")));
-        assertTrue(ParserUtils
+        assertTrue(EmbeddedArtworkFormatPolicy
             .isEmbeddedArtworkApplicable(createPath("/MEDIAS/Metadata/tagger3/testdata/test.m4a")));
         // m4b
-        assertTrue(ParserUtils
+        assertTrue(EmbeddedArtworkFormatPolicy
             .isEmbeddedArtworkApplicable(
                     createPath("/MEDIAS/Metadata/tagger3/testdata/test123.wav")));
-        assertTrue(ParserUtils
+        assertTrue(EmbeddedArtworkFormatPolicy
             .isEmbeddedArtworkApplicable(
                     createPath("/MEDIAS/Metadata/tagger3/testdata/test1.wma")));
-        assertTrue(ParserUtils
+        assertTrue(EmbeddedArtworkFormatPolicy
             .isEmbeddedArtworkApplicable(
                     createPath("/MEDIAS/Metadata/tagger3/testdata/test138.aiff")));
         // aifc
         // aiff
-        assertTrue(ParserUtils
+        assertTrue(EmbeddedArtworkFormatPolicy
             .isEmbeddedArtworkApplicable(
                     createPath("/MEDIAS/Metadata/tagger3/testdata/test122.dsf")));
 
-        assertFalse(ParserUtils
+        assertFalse(EmbeddedArtworkFormatPolicy
             .isEmbeddedArtworkApplicable(createPath("/MEDIAS/Metadata/tagger3/dummy/empty.opus")));
     }
 

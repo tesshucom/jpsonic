@@ -21,9 +21,9 @@ package com.tesshu.jpsonic.persistence.dialect;
 
 import java.util.List;
 
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.infrastructure.db.DatabaseConfiguration.ProfileNameConstants;
 import com.tesshu.jpsonic.persistence.api.entity.Album;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.base.TemplateWrapper;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;

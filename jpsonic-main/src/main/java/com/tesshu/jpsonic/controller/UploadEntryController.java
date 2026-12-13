@@ -22,11 +22,11 @@ package com.tesshu.jpsonic.controller;
 import java.nio.file.Path;
 import java.util.List;
 
+import com.tesshu.jpsonic.domain.model.MusicFolder;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
 import com.tesshu.jpsonic.infrastructure.collection.util.LegacyMap;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.core.entity.User;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Controller;
@@ -38,14 +38,14 @@ import org.springframework.web.servlet.ModelAndView;
 @RequestMapping({ "/uploadEntry", "/uploadEntry.view" })
 public class UploadEntryController {
 
-    private final MusicFolderService musicFolderService;
+    private final MusicFolderProvider musicFolderProvider;
     private final UserService userService;
     private final ScannerStateProvider scannerStateProvider;
 
-    public UploadEntryController(MusicFolderService musicFolderService, UserService userService,
+    public UploadEntryController(MusicFolderProvider musicFolderProvider, UserService userService,
             ScannerStateProvider scannerStateProvider) {
         super();
-        this.musicFolderService = musicFolderService;
+        this.musicFolderProvider = musicFolderProvider;
         this.userService = userService;
         this.scannerStateProvider = scannerStateProvider;
     }
@@ -56,10 +56,10 @@ public class UploadEntryController {
         User user = userService.getCurrentUserStrict(request);
 
         String uploadDirectory = null;
-        List<MusicFolder> musicFolders = musicFolderService
-            .getMusicFoldersForUser(user.getUsername());
+        List<MusicFolder> musicFolders = musicFolderProvider
+            .findMusicFoldersForUser(user.getUsername());
         if (!musicFolders.isEmpty()) {
-            uploadDirectory = Path.of(musicFolders.get(0).getPathString(), "Incoming").toString();
+            uploadDirectory = Path.of(musicFolders.get(0).pathString(), "Incoming").toString();
         }
 
         ModelAndView result = new ModelAndView();

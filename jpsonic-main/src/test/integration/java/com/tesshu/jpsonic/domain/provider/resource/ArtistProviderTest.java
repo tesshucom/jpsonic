@@ -25,9 +25,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.List;
 
-import com.tesshu.jpsonic.AbstractNeedsScan;
 import com.tesshu.jpsonic.domain.model.Artist;
 import com.tesshu.jpsonic.domain.model.IndexWithCount;
+import com.tesshu.jpsonic.infrastructure.scanner.AbstractNeedsScan;
 import com.tesshu.jpsonic.persistence.NeedsDB;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -52,28 +52,28 @@ class ArtistProviderTest extends AbstractNeedsScan {
 
     @Test
     void testCountArtistsListOfMusicFolder() {
-        assertEquals(5, artistProvider.countArtists(musicFolderProvider.getGuestFolders()));
+        assertEquals(5, artistProvider.countArtists(musicFolderProvider.findGuestFolders()));
     }
 
     @Test
     void testCountArtistsListOfMusicFolderString() {
         assertEquals(1,
                 artistProvider
-                    .countChildren(musicFolderProvider.getGuestFolders(),
+                    .countChildren(musicFolderProvider.findGuestFolders(),
                             "_ID3_ALBUMARTIST_ Sarah Walker/Nash Ensemble"));
     }
 
     @Test
     void testCountMudicIndexes() {
-        assertEquals(1, artistProvider.countMudicIndexes(musicFolderProvider.getGuestFolders()));
+        assertEquals(1, artistProvider.countMudicIndexes(musicFolderProvider.findGuestFolders()));
     }
 
     @Test
     void testFindArtistsListOfMusicFolderLongLong() {
-        int count = artistProvider.countArtists(musicFolderProvider.getGuestFolders());
+        int count = artistProvider.countArtists(musicFolderProvider.findGuestFolders());
         assertEquals(5, count);
         List<Artist> artists = artistProvider
-            .findArtists(musicFolderProvider.getGuestFolders(), 0, Integer.MAX_VALUE);
+            .findArtists(musicFolderProvider.findGuestFolders(), 0, Integer.MAX_VALUE);
         assertEquals(5, artists.size());
         assertEquals("_DIR_ Ravel", artists.get(0).name());
         assertEquals("_ID3_ALBUMARTIST_ Sarah Walker/Nash Ensemble", artists.get(1).name());
@@ -81,16 +81,16 @@ class ArtistProviderTest extends AbstractNeedsScan {
         assertEquals("_ID3_ARTIST_ Chrome Hoof", artists.get(3).name());
         assertEquals("_ID3_ARTIST_ Sixteen Horsepower", artists.get(4).name());
         artists = artistProvider
-                .findArtists(musicFolderProvider.getGuestFolders(), 1, 1);
+                .findArtists(musicFolderProvider.findGuestFolders(), 1, 1);
         assertEquals("_ID3_ALBUMARTIST_ Sarah Walker/Nash Ensemble", artists.get(0).name());
     }
 
     @Test
     void testFindArtistsListOfMusicFolderMusicIndexLongLong() {
         List<IndexWithCount> indexWithCounts = artistProvider
-            .findIndexWithCounts(musicFolderProvider.getGuestFolders());
+            .findIndexWithCounts(musicFolderProvider.findGuestFolders());
         List<Artist> artists = artistProvider
-            .findArtists(musicFolderProvider.getGuestFolders(), indexWithCounts.get(0).index(), 0,
+            .findArtists(musicFolderProvider.findGuestFolders(), indexWithCounts.get(0).index(), 0,
                     Integer.MAX_VALUE);
         assertEquals(1, indexWithCounts.size());
         assertEquals("#", indexWithCounts.get(0).index());
@@ -102,13 +102,13 @@ class ArtistProviderTest extends AbstractNeedsScan {
         assertEquals("_ID3_ARTIST_ Chrome Hoof", artists.get(3).name());
         assertEquals("_ID3_ARTIST_ Sixteen Horsepower", artists.get(4).name());
         artists = artistProvider
-                .findArtists(musicFolderProvider.getGuestFolders(), 1, 1);
+                .findArtists(musicFolderProvider.findGuestFolders(), 1, 1);
         assertEquals("_ID3_ALBUMARTIST_ Sarah Walker/Nash Ensemble", artists.get(0).name());
     }
 
     @Test
     void testFindIndexWithCounts() {
-        List<IndexWithCount> indexWithCounts = artistProvider.findIndexWithCounts(musicFolderProvider.getGuestFolders());
+        List<IndexWithCount> indexWithCounts = artistProvider.findIndexWithCounts(musicFolderProvider.findGuestFolders());
         assertEquals(1, indexWithCounts.size());
         assertEquals("#", indexWithCounts.get(0).index());
         assertEquals(5, indexWithCounts.get(0).count());

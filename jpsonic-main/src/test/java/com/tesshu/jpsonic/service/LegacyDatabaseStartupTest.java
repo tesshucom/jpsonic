@@ -38,9 +38,9 @@ import java.util.Enumeration;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.infrastructure.filesystem.FileOperations;
 import com.tesshu.jpsonic.persistence.NeedsDB;
-import com.tesshu.jpsonic.persistence.api.repository.MusicFolderDao;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -59,7 +59,7 @@ class LegacyDatabaseStartupTest {
     private static final Logger LOG = LoggerFactory.getLogger(LegacyDatabaseStartupTest.class);
 
     @Autowired
-    private MusicFolderDao musicFolderDao;
+    private MusicFolderProvider musicFolderProvider;
 
     @BeforeAll
     static void beforeAll() throws IOException {
@@ -71,7 +71,7 @@ class LegacyDatabaseStartupTest {
 
     @Test
     void testStartup() {
-        assertEquals(1, musicFolderDao.getAllMusicFolders().size());
+        assertEquals(1, musicFolderProvider.findAllMusicFolders().size());
     }
 
     private static boolean copyFile(final Path toCopy, final Path destFile) {

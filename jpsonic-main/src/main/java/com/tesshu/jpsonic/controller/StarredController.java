@@ -24,15 +24,15 @@ package com.tesshu.jpsonic.controller;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.tesshu.jpsonic.domain.model.MusicFolder;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.domain.system.CoverArtScheme;
 import com.tesshu.jpsonic.infrastructure.collection.util.LegacyMap;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao;
 import com.tesshu.jpsonic.persistence.core.entity.User;
 import com.tesshu.jpsonic.persistence.core.entity.UserSettings;
 import com.tesshu.jpsonic.service.MediaFileService;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.PlayerService;
 import com.tesshu.jpsonic.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -52,18 +52,18 @@ import org.springframework.web.servlet.ModelAndView;
 @RequestMapping({ "/starred", "/starred.view" })
 public class StarredController {
 
-    private final MusicFolderService musicFolderService;
+    private final MusicFolderProvider musicFolderProvider;
     private final UserService userService;
     private final PlayerService playerService;
     private final MediaFileDao mediaFileDao;
     private final MediaFileService mediaFileService;
     private final ViewAsListSelector viewSelector;
 
-    public StarredController(MusicFolderService musicFolderService, UserService userService,
+    public StarredController(MusicFolderProvider musicFolderProvider, UserService userService,
             PlayerService playerService, MediaFileDao mediaFileDao,
             MediaFileService mediaFileService, ViewAsListSelector viewSelector) {
         super();
-        this.musicFolderService = musicFolderService;
+        this.musicFolderProvider = musicFolderProvider;
         this.userService = userService;
         this.playerService = playerService;
         this.mediaFileDao = mediaFileDao;
@@ -77,7 +77,7 @@ public class StarredController {
 
         User user = userService.getCurrentUserStrict(request);
         String username = user.getUsername();
-        List<MusicFolder> musicFolders = musicFolderService.getMusicFoldersForUser(username);
+        List<MusicFolder> musicFolders = musicFolderProvider.findMusicFoldersForUser(username);
 
         List<MediaFile> artists = mediaFileDao
             .getStarredDirectories(0, Integer.MAX_VALUE, username, musicFolders);

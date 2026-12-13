@@ -49,7 +49,6 @@ import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.service.MediaFileService;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.RatingService;
 import com.tesshu.jpsonic.service.ServiceMockUtils;
 import com.tesshu.jpsonic.service.UserService;
@@ -79,10 +78,10 @@ class HomeControllerTest {
         SettingsFacade settingsFacade = SettingsFacadeBuilder.create().build();
         mockMvc = MockMvcBuilders
             .standaloneSetup(new HomeController(settingsFacade, mock(UserService.class),
-                    mock(MusicFolderService.class), mock(ScannerStateProvider.class),
-                    mock(RatingService.class), mock(MediaFileService.class),
-                    mock(MediaSearchProvider.class), mock(GenreMasterProvider.class),
-                    mock(MusicFolderProvider.class), mock(MusicIndexProvider.class)))
+                    mock(ScannerStateProvider.class), mock(RatingService.class),
+                    mock(MediaFileService.class), mock(MediaSearchProvider.class),
+                    mock(GenreMasterProvider.class), mock(MusicFolderProvider.class),
+                    mock(MusicIndexProvider.class)))
             .build();
     }
 
@@ -122,9 +121,8 @@ class HomeControllerTest {
             SettingsFacade settingsFacade = SettingsFacadeBuilder.create().build();
             UserService userService = mock(UserService.class);
             ScannerStateProvider scannerStateProvider = mock(ScannerStateProvider.class);
-            controller = new HomeController(settingsFacade, userService,
-                    mock(MusicFolderService.class), scannerStateProvider, ratingService,
-                    mediaFileService, mediaSearchProvider, genreMasterProvider,
+            controller = new HomeController(settingsFacade, userService, scannerStateProvider,
+                    ratingService, mediaFileService, mediaSearchProvider, genreMasterProvider,
                     mock(MusicFolderProvider.class), musicIndexProvider);
         }
 

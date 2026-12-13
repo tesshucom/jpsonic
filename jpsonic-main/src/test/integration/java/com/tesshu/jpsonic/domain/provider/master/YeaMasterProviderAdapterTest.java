@@ -4,12 +4,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
 
-import com.tesshu.jpsonic.AbstractNeedsScan;
 import com.tesshu.jpsonic.domain.model.MediaFile;
 import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.provider.master.YearMasterCriteria.YearMasterScope;
 import com.tesshu.jpsonic.domain.provider.master.YearMasterCriteria.YearMasterSort;
 import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
+import com.tesshu.jpsonic.infrastructure.scanner.AbstractNeedsScan;
 import com.tesshu.jpsonic.persistence.NeedsDB;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,7 +34,7 @@ public class YeaMasterProviderAdapterTest extends AbstractNeedsScan {
 
     @Test
     public void testFindLegacyYearsEntries() {
-        List<MusicFolder> folders = musicFolderProvider.getGuestFolders();
+        List<MusicFolder> folders = musicFolderProvider.findGuestFolders();
         YearInterval interval = YearInterval.TEN_YEARS;
         YearMasterSort sort = YearMasterSort.ASC;
         List<YearsEntry> entries = yeaMasterProvider
@@ -58,7 +58,7 @@ public class YeaMasterProviderAdapterTest extends AbstractNeedsScan {
 
     @Test
     public void testFindYearsEntries() {
-        List<MusicFolder> folders = musicFolderProvider.getGuestFolders();
+        List<MusicFolder> folders = musicFolderProvider.findGuestFolders();
         YearInterval interval = YearInterval.TEN_YEARS;
         YearMasterScope scope = YearMasterScope.SONG;
         YearMasterSort sort = YearMasterSort.ASC;
@@ -106,7 +106,7 @@ public class YeaMasterProviderAdapterTest extends AbstractNeedsScan {
 
     @Test
     public void testCountYearsEntries() {
-        List<MusicFolder> folders = musicFolderProvider.getGuestFolders();
+        List<MusicFolder> folders = musicFolderProvider.findGuestFolders();
         YearInterval interval = YearInterval.TEN_YEARS;
         YearMasterScope scope = YearMasterScope.SONG;
         YearMasterSort sort = YearMasterSort.ASC;
@@ -125,7 +125,7 @@ public class YeaMasterProviderAdapterTest extends AbstractNeedsScan {
 
     @Test
     public void testCountLegacyYearsEntries() {
-        List<MusicFolder> folders = musicFolderProvider.getGuestFolders();
+        List<MusicFolder> folders = musicFolderProvider.findGuestFolders();
         YearInterval interval = YearInterval.TEN_YEARS;
         YearMasterSort sort = YearMasterSort.ASC;
 

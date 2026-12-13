@@ -31,10 +31,10 @@ import java.util.List;
 import java.util.concurrent.ExecutionException;
 
 import com.tesshu.jpsonic.domain.language.StringUtil;
-import com.tesshu.jpsonic.feature.filesystem.LibraryAccessPolicy;
 import com.tesshu.jpsonic.infrastructure.concurrent.ConcurrentUtils;
 import com.tesshu.jpsonic.infrastructure.filesystem.FileOperations;
-import com.tesshu.jpsonic.infrastructure.scanner.WritableMediaFileService;
+import com.tesshu.jpsonic.infrastructure.filesystem.LibraryAccessPolicy;
+import com.tesshu.jpsonic.infrastructure.scanner.MediaFileBackwardCompatibility;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.service.LastFmService;
 import com.tesshu.jpsonic.service.LastFmService.LastFmCoverArt;
@@ -64,17 +64,17 @@ public class CoverArtService {
 
     private final LibraryAccessPolicy libraryAccessPolicy;
     private final MediaFileService mediaFileService;
-    private final WritableMediaFileService writableMediaFileService;
     private final LastFmService lastFmService;
+    private final MediaFileBackwardCompatibility mediaFileBackwardCompatibility;
 
     public CoverArtService(LibraryAccessPolicy libraryAccessPolicy,
-            MediaFileService mediaFileService, WritableMediaFileService writableMediaFileService,
-            LastFmService lastFmService) {
+            MediaFileService mediaFileService, LastFmService lastFmService,
+            MediaFileBackwardCompatibility mediaFileBackwardCompatibility) {
         super();
         this.libraryAccessPolicy = libraryAccessPolicy;
         this.mediaFileService = mediaFileService;
-        this.writableMediaFileService = writableMediaFileService;
         this.lastFmService = lastFmService;
+        this.mediaFileBackwardCompatibility = mediaFileBackwardCompatibility;
     }
 
     public List<LastFmCoverArt> searchCoverArt(String artist, String album) {
@@ -111,7 +111,7 @@ public class CoverArtService {
 
         // Check permissions.
         Path newCoverFile = Path.of(pathString, "cover." + suffix);
-        if (!libraryAccessPolicy.isWriteAllowed(newCoverFile)) {
+        if (!libraryAccessPolicy.canWriteCoverArt(newCoverFile)) {
             throw new ExecutionException(new GeneralSecurityException("Permission denied: "
                     + StringEscapeUtils.escapeHtml4(newCoverFile.toString())));
         }
@@ -139,7 +139,7 @@ public class CoverArtService {
                 MediaFile dir = mediaFileService.getMediaFileStrict(pathString);
 
                 // Refresh database.
-                writableMediaFileService.refreshCoverArt(dir);
+                mediaFileBackwardCompatibility.refreshCoverArt(dir.getId());
                 dir = mediaFileService.getMediaFileStrict(dir.getId());
 
                 // Rename existing cover files if new cover file is not the preferred.
@@ -171,7 +171,7 @@ public class CoverArtService {
             }
             if (renamed) {
                 // Must refresh again.
-                writableMediaFileService.refreshCoverArt(dir);
+                mediaFileBackwardCompatibility.refreshCoverArt(dir.getId());
                 dir = mediaFileService.getMediaFileStrict(dir.getId());
             }
         }
@@ -197,6 +197,6 @@ public class CoverArtService {
     }
 
     private boolean isMediaFile(Path path) {
-        return mediaFileService.includeMediaFile(path);
+        return mediaFileBackwardCompatibility.includeMediaFile(path);
     }
 }

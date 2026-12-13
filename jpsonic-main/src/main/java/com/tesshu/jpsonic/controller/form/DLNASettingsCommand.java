@@ -22,6 +22,7 @@ package com.tesshu.jpsonic.controller.form;
 import java.util.List;
 import java.util.Map;
 
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.model.TranscodingDefinition.BitRateLimit;
 import com.tesshu.jpsonic.domain.provider.master.YearInterval;
 import com.tesshu.jpsonic.domain.provider.master.YearMasterCriteria.YearMasterSort;
@@ -33,7 +34,6 @@ import com.tesshu.jpsonic.feature.crypt.upnp.UpnpCryptSettingsForm;
 import com.tesshu.jpsonic.infrastructure.menu.MenuItemData;
 import com.tesshu.jpsonic.infrastructure.menu.MenuItemManager.MenuItemWithDefaultName;
 import com.tesshu.jpsonic.infrastructure.search.UPnPSearchMethod;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.entity.Transcoding;
 
 public class DLNASettingsCommand extends SettingsPageCommons implements UpnpCryptSettingsForm {

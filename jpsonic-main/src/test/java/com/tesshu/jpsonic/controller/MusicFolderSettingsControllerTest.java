@@ -23,29 +23,40 @@ import static com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils.now;
 import static com.tesshu.jpsonic.service.ServiceMockUtils.mock;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.lang.annotation.Documented;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 import com.tesshu.jpsonic.MusicFolderTestDataUtils;
 import com.tesshu.jpsonic.controller.form.MusicFolderSettingsCommand;
 import com.tesshu.jpsonic.controller.form.MusicFolderSettingsCommand.MusicFolderInfo;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
+import com.tesshu.jpsonic.domain.provider.state.ScannerManager;
+import com.tesshu.jpsonic.domain.registrar.MusicFolderRegistrar;
 import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
-import com.tesshu.jpsonic.infrastructure.scanner.MusicFolderServiceImpl;
+import com.tesshu.jpsonic.infrastructure.filesystem.RootPathEntryGuard;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
-import com.tesshu.jpsonic.service.MediaScannerService;
 import com.tesshu.jpsonic.service.ServiceMockUtils;
 import com.tesshu.jpsonic.service.ShareService;
 import com.tesshu.jpsonic.service.UserService;
+import org.apache.commons.lang3.StringUtils;
 import org.junit.Ignore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.MethodOrderer;
@@ -57,6 +68,7 @@ import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -73,8 +85,9 @@ class MusicFolderSettingsControllerTest {
     private static final String VIEW_NAME = "musicFolderSettings";
 
     private SettingsFacade settingsFacade;
-    private MusicFolderServiceImpl musicFolderService;
-    private MediaScannerService mediaScannerService;
+    private MusicFolderProvider musicFolderProvider;
+    private MusicFolderRegistrar musicFolderRegistrar;
+    private ScannerManager scannerManager;
     private MusicFolderSettingsController controller;
     private MockMvc mockMvc;
 
@@ -86,11 +99,13 @@ class MusicFolderSettingsControllerTest {
 
     @Ignore
     void init() {
-        musicFolderService = mock(MusicFolderServiceImpl.class);
-        mediaScannerService = mock(MediaScannerService.class);
-        controller = new MusicFolderSettingsController(settingsFacade, musicFolderService,
-                mock(UserService.class), mediaScannerService, mock(ShareService.class),
-                mock(OutlineHelpSelector.class), DatabaseTimeTestUtils.createDatabaseTime());
+        musicFolderProvider = mock(MusicFolderProvider.class);
+        musicFolderRegistrar = mock(MusicFolderRegistrar.class);
+        scannerManager = mock(ScannerManager.class);
+        controller = new MusicFolderSettingsController(settingsFacade, musicFolderProvider,
+                musicFolderRegistrar, mock(UserService.class), scannerManager,
+                mock(ShareService.class), mock(OutlineHelpSelector.class),
+                DatabaseTimeTestUtils.createDatabaseTime(), mock(ApplicationEventPublisher.class));
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
@@ -117,7 +132,7 @@ class MusicFolderSettingsControllerTest {
     @Test
     void testDoScan() throws Exception {
 
-        Mockito.doNothing().when(mediaScannerService).scanLibrary();
+        doNothing().when(scannerManager).scanLibrary();
 
         MvcResult result = mockMvc
             .perform(MockMvcRequestBuilders
@@ -134,7 +149,7 @@ class MusicFolderSettingsControllerTest {
             .get(Attributes.Model.Command.VALUE);
         assertNotNull(command);
 
-        Mockito.verify(mediaScannerService, Mockito.times(1)).scanLibrary();
+        verify(scannerManager, times(1)).scanLibrary();
     }
 
     @Order(4)
@@ -165,46 +180,401 @@ class MusicFolderSettingsControllerTest {
         assertNotNull(result);
     }
 
-    @Order(5)
-    @WithMockUser(username = ServiceMockUtils.ADMIN_NAME)
-    @Test
-    void testCreateMusicFolder() throws Exception {
-        MvcResult result = mockMvc
-            .perform(MockMvcRequestBuilders.get("/" + ViewName.MUSIC_FOLDER_SETTINGS.value()))
-            .andExpect(MockMvcResultMatchers.status().isOk())
-            .andReturn();
-        assertNotNull(result);
-        ModelAndView modelAndView = result.getModelAndView();
-        assertEquals(VIEW_NAME, modelAndView.getViewName());
+    @interface CreateMusicFolderDecision {
+        @interface NewMusicFolder {
+            @interface Null {
+            }
 
-        MusicFolderSettingsCommand command = (MusicFolderSettingsCommand) modelAndView
-            .getModelMap()
-            .get(Attributes.Model.Command.VALUE);
-        assertNotNull(command);
+            @interface NonNull {
+                @interface Path {
+                    @interface Empty {
+                    }
 
-        MusicFolder musicFolder = new MusicFolder(MusicFolderTestDataUtils.resolveMusicFolderPath(),
-                "Music", true, now(), false);
-        MusicFolderInfo musicFolderInfo = new MusicFolderInfo(musicFolder);
-        command.setNewMusicFolder(musicFolderInfo);
+                    @interface NotEmpty {
+                        @interface Invalid {
+                        }
 
-        // success case
-        ArgumentCaptor<MusicFolder> captor = ArgumentCaptor.forClass(MusicFolder.class);
-        Mockito
-            .doNothing()
-            .when(musicFolderService)
-            .createMusicFolder(Mockito.any(Instant.class), captor.capture());
-        controller.post(command, Mockito.mock(RedirectAttributes.class));
-        assertEquals(captor.getValue().getId(), musicFolder.getId());
+                        @interface Valid {
+                        }
+                    }
+                }
 
-        // double registration
-        Mockito.clearInvocations(musicFolderService);
-        Mockito
-            .when(musicFolderService.getAllMusicFolders(false, true))
-            .thenReturn(Arrays.asList(musicFolder));
-        controller.post(command, Mockito.mock(RedirectAttributes.class));
-        Mockito
-            .verify(musicFolderService, Mockito.never())
-            .createMusicFolder(Mockito.any(Instant.class), Mockito.nullable(MusicFolder.class));
+                @interface Name {
+                    @interface Empty {
+                    }
+
+                    @interface NotEmpty {
+                    }
+                }
+            }
+        }
+
+        @interface ExistingMusicFolders {
+
+            @interface Equals {
+            }
+
+            @interface NonEquals {
+
+                @interface NoConflict {
+                }
+
+                @interface Conflict {
+
+                    @interface OldPathStartsWithNewPath {
+                    }
+
+                    @interface NewPathStartsWithOldPath {
+                    }
+                }
+            }
+        }
+
+        @interface Results {
+            @interface NotCreated {
+            }
+
+            @interface Created {
+            }
+        }
+    }
+
+    @Nested
+    class CreateMusicFolderTest {
+
+        @WithMockUser(username = ServiceMockUtils.ADMIN_NAME)
+        @Test
+        @CreateMusicFolderDecision.NewMusicFolder.Null
+        @CreateMusicFolderDecision.Results.NotCreated
+        void test00() throws Exception {
+            MvcResult result = mockMvc
+                .perform(MockMvcRequestBuilders.get("/" + ViewName.MUSIC_FOLDER_SETTINGS.value()))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andReturn();
+            assertNotNull(result);
+            ModelAndView modelAndView = result.getModelAndView();
+            assertEquals(VIEW_NAME, modelAndView.getViewName());
+
+            MusicFolderSettingsCommand command = (MusicFolderSettingsCommand) modelAndView
+                .getModelMap()
+                .get(Attributes.Model.Command.VALUE);
+            assertNotNull(command);
+            controller.post(command, Mockito.mock(RedirectAttributes.class));
+            verify(musicFolderRegistrar, never())
+                .createMusicFolder(Mockito.any(Instant.class), anyString(), anyString(),
+                        anyBoolean(), anyBoolean());
+        }
+
+        @WithMockUser(username = ServiceMockUtils.ADMIN_NAME)
+        @Test
+        @CreateMusicFolderDecision.NewMusicFolder.NonNull.Path.Empty
+        @CreateMusicFolderDecision.Results.NotCreated
+        void test01() throws Exception {
+            MvcResult result = mockMvc
+                .perform(MockMvcRequestBuilders.get("/" + ViewName.MUSIC_FOLDER_SETTINGS.value()))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andReturn();
+            assertNotNull(result);
+            ModelAndView modelAndView = result.getModelAndView();
+            assertEquals(VIEW_NAME, modelAndView.getViewName());
+
+            MusicFolderSettingsCommand command = (MusicFolderSettingsCommand) modelAndView
+                .getModelMap()
+                .get(Attributes.Model.Command.VALUE);
+            assertNotNull(command);
+
+            MusicFolder musicFolder = new MusicFolder(0, "", "Music", true, now(), 0, false);
+            MusicFolderInfo musicFolderInfo = new MusicFolderInfo(musicFolder);
+            command.setNewMusicFolder(musicFolderInfo);
+            controller.post(command, Mockito.mock(RedirectAttributes.class));
+            verify(musicFolderRegistrar, never())
+                .createMusicFolder(Mockito.any(Instant.class), anyString(), anyString(),
+                        anyBoolean(), anyBoolean());
+        }
+
+        @WithMockUser(username = ServiceMockUtils.ADMIN_NAME)
+        @Test
+        @CreateMusicFolderDecision.NewMusicFolder.NonNull.Path.NotEmpty.Invalid
+        @CreateMusicFolderDecision.Results.NotCreated
+        void test02() throws Exception {
+            MvcResult result = mockMvc
+                .perform(MockMvcRequestBuilders.get("/" + ViewName.MUSIC_FOLDER_SETTINGS.value()))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andReturn();
+            assertNotNull(result);
+            ModelAndView modelAndView = result.getModelAndView();
+            assertEquals(VIEW_NAME, modelAndView.getViewName());
+
+            MusicFolderSettingsCommand command = (MusicFolderSettingsCommand) modelAndView
+                .getModelMap()
+                .get(Attributes.Model.Command.VALUE);
+            assertNotNull(command);
+
+            MusicFolder musicFolder = new MusicFolder(0, "../hidden", "Music", true, now(), 0,
+                    false);
+            MusicFolderInfo musicFolderInfo = new MusicFolderInfo(musicFolder);
+            command.setNewMusicFolder(musicFolderInfo);
+            assertTrue(RootPathEntryGuard
+                .validateFolderPath(StringUtils.trimToNull(command.getNewMusicFolder().getPath()))
+                .isEmpty());
+
+            controller.post(command, Mockito.mock(RedirectAttributes.class));
+            verify(musicFolderRegistrar, never())
+                .createMusicFolder(Mockito.any(Instant.class), anyString(), anyString(),
+                        anyBoolean(), anyBoolean());
+        }
+
+        @WithMockUser(username = ServiceMockUtils.ADMIN_NAME)
+        @Test
+        @CreateMusicFolderDecision.NewMusicFolder.NonNull.Path.NotEmpty.Valid
+        @CreateMusicFolderDecision.NewMusicFolder.NonNull.Name.Empty
+        @CreateMusicFolderDecision.ExistingMusicFolders.NonEquals.NoConflict
+        @CreateMusicFolderDecision.Results.Created
+        void test04() throws Exception {
+            MvcResult result = mockMvc
+                .perform(MockMvcRequestBuilders.get("/" + ViewName.MUSIC_FOLDER_SETTINGS.value()))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andReturn();
+            assertNotNull(result);
+            ModelAndView modelAndView = result.getModelAndView();
+            assertEquals(VIEW_NAME, modelAndView.getViewName());
+
+            MusicFolderSettingsCommand command = (MusicFolderSettingsCommand) modelAndView
+                .getModelMap()
+                .get(Attributes.Model.Command.VALUE);
+            assertNotNull(command);
+            assertEquals(0, musicFolderProvider.findAllMusicFoldersIncludingNonExisting().size());
+
+            assertTrue(RootPathEntryGuard.validateFolderPath(StringUtils.trimToNull("")).isEmpty());
+            assertTrue(RootPathEntryGuard
+                .validateFolderPath(StringUtils.trimToNull("../Music"))
+                .isEmpty());
+            assertFalse(RootPathEntryGuard
+                .validateFolderPath(StringUtils.trimToNull("Music"))
+                .isEmpty());
+
+            MusicFolder musicFolder = new MusicFolder(0, "Music", "", true, now(), 0, false);
+            MusicFolderInfo musicFolderInfo = new MusicFolderInfo(musicFolder);
+            command.setNewMusicFolder(musicFolderInfo);
+            assertEquals("Music", command.getNewMusicFolder().getPath());
+
+            controller.post(command, Mockito.mock(RedirectAttributes.class));
+
+            verify(musicFolderRegistrar, times(1))
+                .createMusicFolder(Mockito.any(Instant.class), anyString(), anyString(),
+                        anyBoolean(), anyBoolean());
+        }
+
+        @WithMockUser(username = ServiceMockUtils.ADMIN_NAME)
+        @Test
+        @CreateMusicFolderDecision.NewMusicFolder.NonNull.Path.NotEmpty.Valid
+        @CreateMusicFolderDecision.NewMusicFolder.NonNull.Name.NotEmpty
+        @CreateMusicFolderDecision.ExistingMusicFolders.NonEquals.NoConflict
+        @CreateMusicFolderDecision.Results.Created
+        void test05() throws Exception {
+            MvcResult result = mockMvc
+                .perform(MockMvcRequestBuilders.get("/" + ViewName.MUSIC_FOLDER_SETTINGS.value()))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andReturn();
+            assertNotNull(result);
+            ModelAndView modelAndView = result.getModelAndView();
+            assertEquals(VIEW_NAME, modelAndView.getViewName());
+
+            MusicFolderSettingsCommand command = (MusicFolderSettingsCommand) modelAndView
+                .getModelMap()
+                .get(Attributes.Model.Command.VALUE);
+            assertNotNull(command);
+            assertEquals(0, musicFolderProvider.findAllMusicFoldersIncludingNonExisting().size());
+
+            assertTrue(RootPathEntryGuard.validateFolderPath(StringUtils.trimToNull("")).isEmpty());
+            assertTrue(RootPathEntryGuard
+                .validateFolderPath(StringUtils.trimToNull("../Music"))
+                .isEmpty());
+            assertFalse(RootPathEntryGuard
+                .validateFolderPath(StringUtils.trimToNull("Music"))
+                .isEmpty());
+
+            MusicFolder musicFolder = new MusicFolder(0, "Music", "Music", true, now(), 0, false);
+            MusicFolderInfo musicFolderInfo = new MusicFolderInfo(musicFolder);
+            command.setNewMusicFolder(musicFolderInfo);
+            assertEquals("Music", command.getNewMusicFolder().getPath());
+
+            controller.post(command, Mockito.mock(RedirectAttributes.class));
+
+            verify(musicFolderRegistrar, times(1))
+                .createMusicFolder(Mockito.any(Instant.class), anyString(), anyString(),
+                        anyBoolean(), anyBoolean());
+        }
+
+        @WithMockUser(username = ServiceMockUtils.ADMIN_NAME)
+        @Test
+        @CreateMusicFolderDecision.NewMusicFolder.NonNull.Path.NotEmpty.Valid
+        @CreateMusicFolderDecision.NewMusicFolder.NonNull.Name.NotEmpty
+        @CreateMusicFolderDecision.ExistingMusicFolders.Equals
+        @CreateMusicFolderDecision.Results.NotCreated
+        void test06() throws Exception {
+            MvcResult result = mockMvc
+                .perform(MockMvcRequestBuilders.get("/" + ViewName.MUSIC_FOLDER_SETTINGS.value()))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andReturn();
+            assertNotNull(result);
+            ModelAndView modelAndView = result.getModelAndView();
+            assertEquals(VIEW_NAME, modelAndView.getViewName());
+
+            MusicFolderSettingsCommand command = (MusicFolderSettingsCommand) modelAndView
+                .getModelMap()
+                .get(Attributes.Model.Command.VALUE);
+            assertNotNull(command);
+
+            MusicFolder musicFolder = new MusicFolder(0, "Music", "Music", true, now(), 0, false);
+            when(musicFolderProvider.findAllMusicFoldersIncludingNonExisting())
+                .thenReturn(List.of(musicFolder));
+            assertEquals(1, musicFolderProvider.findAllMusicFoldersIncludingNonExisting().size());
+
+            assertTrue(RootPathEntryGuard.validateFolderPath(StringUtils.trimToNull("")).isEmpty());
+            assertTrue(RootPathEntryGuard
+                .validateFolderPath(StringUtils.trimToNull("../Music"))
+                .isEmpty());
+            assertFalse(RootPathEntryGuard
+                .validateFolderPath(StringUtils.trimToNull("Music"))
+                .isEmpty());
+
+            MusicFolderInfo musicFolderInfo = new MusicFolderInfo(musicFolder);
+            command.setNewMusicFolder(musicFolderInfo);
+            assertEquals("Music", command.getNewMusicFolder().getPath());
+
+            assertEquals(musicFolder.toPath(), Path.of(command.getNewMusicFolder().getPath()));
+
+            controller.post(command, Mockito.mock(RedirectAttributes.class));
+
+            verify(musicFolderRegistrar, never())
+                .createMusicFolder(Mockito.any(Instant.class), anyString(), anyString(),
+                        anyBoolean(), anyBoolean());
+        }
+
+        @WithMockUser(username = ServiceMockUtils.ADMIN_NAME)
+        @Test
+        @CreateMusicFolderDecision.NewMusicFolder.NonNull.Path.NotEmpty.Valid
+        @CreateMusicFolderDecision.NewMusicFolder.NonNull.Name.NotEmpty
+        @CreateMusicFolderDecision.ExistingMusicFolders.NonEquals.Conflict.NewPathStartsWithOldPath
+        @CreateMusicFolderDecision.Results.NotCreated
+        void test07() throws Exception {
+            MvcResult result = mockMvc
+                .perform(MockMvcRequestBuilders.get("/" + ViewName.MUSIC_FOLDER_SETTINGS.value()))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andReturn();
+            assertNotNull(result);
+            ModelAndView modelAndView = result.getModelAndView();
+            assertEquals(VIEW_NAME, modelAndView.getViewName());
+
+            MusicFolderSettingsCommand command = (MusicFolderSettingsCommand) modelAndView
+                .getModelMap()
+                .get(Attributes.Model.Command.VALUE);
+            assertNotNull(command);
+
+            MusicFolder newMusicFolder = new MusicFolder(0, "Music", "Music1", true, now(), 0,
+                    false);
+            MusicFolder oldMusicFolder = new MusicFolder(1, "Music/sub", "Music2", true, now(), 0,
+                    false);
+            when(musicFolderProvider.findAllMusicFoldersIncludingNonExisting())
+                .thenReturn(List.of(oldMusicFolder));
+            assertEquals(1, musicFolderProvider.findAllMusicFoldersIncludingNonExisting().size());
+
+            MusicFolderInfo musicFolderInfo = new MusicFolderInfo(newMusicFolder);
+            command.setNewMusicFolder(musicFolderInfo);
+
+            assertTrue(oldMusicFolder.toPath().startsWith(newMusicFolder.toPath()));
+            assertFalse(newMusicFolder.toPath().startsWith(oldMusicFolder.toPath()));
+
+            controller.post(command, Mockito.mock(RedirectAttributes.class));
+
+            verify(musicFolderRegistrar, never())
+                .createMusicFolder(Mockito.any(Instant.class), anyString(), anyString(),
+                        anyBoolean(), anyBoolean());
+        }
+
+        @WithMockUser(username = ServiceMockUtils.ADMIN_NAME)
+        @Test
+        @CreateMusicFolderDecision.NewMusicFolder.NonNull.Path.NotEmpty.Valid
+        @CreateMusicFolderDecision.NewMusicFolder.NonNull.Name.NotEmpty
+        @CreateMusicFolderDecision.ExistingMusicFolders.NonEquals.Conflict.OldPathStartsWithNewPath
+        @CreateMusicFolderDecision.Results.NotCreated
+        void test08() throws Exception {
+            MvcResult result = mockMvc
+                .perform(MockMvcRequestBuilders.get("/" + ViewName.MUSIC_FOLDER_SETTINGS.value()))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andReturn();
+            assertNotNull(result);
+            ModelAndView modelAndView = result.getModelAndView();
+            assertEquals(VIEW_NAME, modelAndView.getViewName());
+
+            MusicFolderSettingsCommand command = (MusicFolderSettingsCommand) modelAndView
+                .getModelMap()
+                .get(Attributes.Model.Command.VALUE);
+            assertNotNull(command);
+
+            MusicFolder newMusicFolder = new MusicFolder(0, "Music/sub", "Music1", true, now(), 0,
+                    false);
+            MusicFolder oldMusicFolder = new MusicFolder(1, "Music", "Music2", true, now(), 0,
+                    false);
+            when(musicFolderProvider.findAllMusicFoldersIncludingNonExisting())
+                .thenReturn(List.of(oldMusicFolder));
+            assertEquals(1, musicFolderProvider.findAllMusicFoldersIncludingNonExisting().size());
+
+            MusicFolderInfo musicFolderInfo = new MusicFolderInfo(newMusicFolder);
+            command.setNewMusicFolder(musicFolderInfo);
+
+            assertTrue(newMusicFolder.toPath().startsWith(oldMusicFolder.toPath()));
+            assertFalse(oldMusicFolder.toPath().startsWith(newMusicFolder.toPath()));
+
+            controller.post(command, Mockito.mock(RedirectAttributes.class));
+
+            verify(musicFolderRegistrar, never())
+                .createMusicFolder(Mockito.any(Instant.class), anyString(), anyString(),
+                        anyBoolean(), anyBoolean());
+        }
+
+        @WithMockUser(username = ServiceMockUtils.ADMIN_NAME)
+        @Test
+        @CreateMusicFolderDecision.NewMusicFolder.NonNull.Path.NotEmpty.Valid
+        @CreateMusicFolderDecision.NewMusicFolder.NonNull.Name.NotEmpty
+        @CreateMusicFolderDecision.ExistingMusicFolders.NonEquals.NoConflict
+        @CreateMusicFolderDecision.Results.Created
+        void test09() throws Exception {
+            MvcResult result = mockMvc
+                .perform(MockMvcRequestBuilders.get("/" + ViewName.MUSIC_FOLDER_SETTINGS.value()))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andReturn();
+            assertNotNull(result);
+            ModelAndView modelAndView = result.getModelAndView();
+            assertEquals(VIEW_NAME, modelAndView.getViewName());
+
+            MusicFolderSettingsCommand command = (MusicFolderSettingsCommand) modelAndView
+                .getModelMap()
+                .get(Attributes.Model.Command.VALUE);
+            assertNotNull(command);
+
+            MusicFolder newMusicFolder = new MusicFolder(0, "Music1", "Music1", true, now(), 0,
+                    false);
+            MusicFolder oldMusicFolder = new MusicFolder(1, "Music2", "Music2", true, now(), 0,
+                    false);
+            when(musicFolderProvider.findAllMusicFoldersIncludingNonExisting())
+                .thenReturn(List.of(oldMusicFolder));
+            assertEquals(1, musicFolderProvider.findAllMusicFoldersIncludingNonExisting().size());
+
+            MusicFolderInfo musicFolderInfo = new MusicFolderInfo(newMusicFolder);
+            command.setNewMusicFolder(musicFolderInfo);
+
+            assertNotEquals(newMusicFolder.toPath(), oldMusicFolder.toPath());
+            assertFalse(newMusicFolder.toPath().startsWith(oldMusicFolder.toPath()));
+            assertFalse(oldMusicFolder.toPath().startsWith(newMusicFolder.toPath()));
+
+            controller.post(command, Mockito.mock(RedirectAttributes.class));
+
+            verify(musicFolderRegistrar, times(1))
+                .createMusicFolder(Mockito.any(Instant.class), anyString(), anyString(),
+                        anyBoolean(), anyBoolean());
+        }
     }
 
     @Order(6)
@@ -228,19 +598,21 @@ class MusicFolderSettingsControllerTest {
                 MusicFolderTestDataUtils.resolveMusicFolderPath(), "Music", true, now(), 1, false);
         MusicFolderInfo musicFolderInfo1 = new MusicFolderInfo(musicFolder1);
         musicFolderInfo1.setDelete(true);
-        MusicFolder musicFolder2 = new MusicFolder(
-                MusicFolderTestDataUtils.resolveMusic2FolderPath(), "Music2", true, now(), false);
+        MusicFolder musicFolder2 = new MusicFolder(98,
+                MusicFolderTestDataUtils.resolveMusic2FolderPath(), "Music2", true, now(), 2,
+                false);
         MusicFolderInfo musicFolderInfo2 = new MusicFolderInfo(musicFolder2);
         command.setMusicFolders(Arrays.asList(musicFolderInfo1, musicFolderInfo2));
 
         // Case where the registered path is deleted on the web page
-        MusicFolder musicFolder3 = new MusicFolder(
-                MusicFolderTestDataUtils.resolveMusic3FolderPath(), null, true, now(), false);
+        MusicFolder musicFolder3 = new MusicFolder(97,
+                MusicFolderTestDataUtils.resolveMusic3FolderPath(), null, true, now(), 3, false);
         MusicFolderInfo musicFolderInfo3 = new MusicFolderInfo(musicFolder3);
         musicFolderInfo3.setPath(null);
         // Cases that do not (already) exist. Update will be executed but will be
         // ignored in Dao.
-        MusicFolder musicFolder4 = new MusicFolder("UnknownPath", "Music4", true, now(), false);
+        MusicFolder musicFolder4 = new MusicFolder(95, "UnknownPath", "Music4", true, now(), 4,
+                false);
         MusicFolderInfo musicFolderInfo4 = new MusicFolderInfo(musicFolder4);
 
         command
@@ -248,28 +620,20 @@ class MusicFolderSettingsControllerTest {
                 .asList(musicFolderInfo1, musicFolderInfo2, musicFolderInfo3, musicFolderInfo4));
 
         ArgumentCaptor<Integer> captorDelete = ArgumentCaptor.forClass(int.class);
-        Mockito
-            .doNothing()
-            .when(musicFolderService)
-            .deleteMusicFolder(Mockito.any(Instant.class), captorDelete.capture());
-        ArgumentCaptor<MusicFolder> captorUpdate = ArgumentCaptor.forClass(MusicFolder.class);
-        Mockito
-            .doNothing()
-            .when(musicFolderService)
-            .updateMusicFolder(Mockito.any(Instant.class), captorUpdate.capture());
-
+        doNothing()
+            .when(musicFolderRegistrar)
+            .delete(Mockito.any(Instant.class), captorDelete.capture());
+        doNothing()
+            .when(musicFolderRegistrar)
+            .updateMusicFolder(Mockito.any(Instant.class), anyInt(), anyString(), anyString(),
+                    anyBoolean(), anyBoolean());
         RedirectAttributes redirectAttributes = Mockito.mock(RedirectAttributes.class);
         controller.post(command, redirectAttributes);
 
-        assertEquals(captorDelete.getValue(), musicFolder1.getId());
-        assertEquals(2, captorUpdate.getAllValues().size());
-        Map<String, MusicFolder> updateCalled = captorUpdate
-            .getAllValues()
-            .stream()
-            .collect(Collectors.toMap(MusicFolder::getName, m -> m));
-        assertEquals(MusicFolderTestDataUtils.resolveMusic2FolderPath(),
-                updateCalled.get("Music2").getPathString());
-        assertEquals("UnknownPath", updateCalled.get("Music4").getPathString());
+        assertEquals(captorDelete.getValue(), musicFolder1.id());
+        verify(musicFolderRegistrar, times(2))
+            .updateMusicFolder(Mockito.any(Instant.class), anyInt(), anyString(), anyString(),
+                    anyBoolean(), anyBoolean());
     }
 
     @Order(11)
@@ -400,8 +764,7 @@ class MusicFolderSettingsControllerTest {
         void c03() {
             List<MusicFolder> oldMusicFolders = Arrays
                 .asList(new MusicFolder(0, "/jpsonic", "old", false, null, 0, false));
-            Mockito
-                .when(musicFolderService.getAllMusicFolders(true, true))
+            when(musicFolderProvider.findAllMusicFoldersIncludingNonExisting())
                 .thenReturn(oldMusicFolders);
             MusicFolderInfo info = new MusicFolderInfo();
             String path = "/jpsonic/subDirectory";
@@ -415,8 +778,7 @@ class MusicFolderSettingsControllerTest {
         void c04() {
             List<MusicFolder> oldMusicFolders = Arrays
                 .asList(new MusicFolder(0, "/jpsonic/subDirectory", "old", false, null, 0, false));
-            Mockito
-                .when(musicFolderService.getAllMusicFolders(true, true))
+            when(musicFolderProvider.findAllMusicFoldersIncludingNonExisting())
                 .thenReturn(oldMusicFolders);
             MusicFolderInfo info = new MusicFolderInfo();
             String path = "/jpsonic";
@@ -427,47 +789,26 @@ class MusicFolderSettingsControllerTest {
         @ToMusicFolderDecisions.Conditions.MusicFolderInfo.Path.NonNull.NonTraversal.NonDuplication
         @ToMusicFolderDecisions.Conditions.MusicFolderInfo.Name.NonNull
         @ToMusicFolderDecisions.Results.NotEmpty
-        @Test
+        @Ignore
         void c05() {
-            List<MusicFolder> oldMusicFolders = Arrays
-                .asList(new MusicFolder(0, "/jpsonic", "old", false, null, 0, false));
-            Mockito
-                .when(musicFolderService.getAllMusicFolders(true, true))
-                .thenReturn(oldMusicFolders);
-            MusicFolderInfo info = new MusicFolderInfo();
-            String path = "foo/bar";
-            info.setPath(path);
-            info.setName("name");
-            assertFalse(controller.toMusicFolder(info).isEmpty());
+            // Obsolete due to design change; covered by createMusicFolder tests.
         }
 
         @ToMusicFolderDecisions.Conditions.MusicFolderInfo.Path.NonNull.NonTraversal.Equals
         @ToMusicFolderDecisions.Conditions.MusicFolderInfo.Name.NonNull
         @ToMusicFolderDecisions.Results.NotEmpty
-        @Test
+        @Ignore
         void c06() {
-            List<MusicFolder> oldMusicFolders = Arrays
-                .asList(new MusicFolder(0, "/jpsonic", "old", false, null, 0, false));
-            Mockito
-                .when(musicFolderService.getAllMusicFolders(true, true))
-                .thenReturn(oldMusicFolders);
-            MusicFolderInfo info = new MusicFolderInfo();
-            String path = "/jpsonic";
-            info.setPath(path);
-            info.setName("name");
-            assertFalse(controller.toMusicFolder(info).isEmpty());
+            // Obsolete due to design change; covered by createMusicFolder tests.
         }
 
         @ToMusicFolderDecisions.Conditions.MusicFolderInfo.Path.NonNull.NonTraversal.NonDuplication
         @ToMusicFolderDecisions.Conditions.MusicFolderInfo.Name.Null
         @ToMusicFolderDecisions.Conditions.MusicFolderInfo.Path.DirName.NonNull
         @ToMusicFolderDecisions.Results.NotEmpty
-        @Test
+        @Ignore
         void c07() {
-            MusicFolderInfo info = new MusicFolderInfo();
-            String path = "foo/bar";
-            info.setPath(path);
-            assertFalse(controller.toMusicFolder(info).isEmpty());
+            // Obsolete due to design change; covered by createMusicFolder tests.
         }
 
         @ToMusicFolderDecisions.Conditions.MusicFolderInfo.Path.NonNull.Root

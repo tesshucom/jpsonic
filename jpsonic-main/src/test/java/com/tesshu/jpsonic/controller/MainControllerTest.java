@@ -31,8 +31,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
-import com.tesshu.jpsonic.feature.filesystem.LibraryAccessPolicy;
-import com.tesshu.jpsonic.infrastructure.comparator.JpsonicComparators;
+import com.tesshu.jpsonic.infrastructure.filesystem.LibraryAccessPolicy;
+import com.tesshu.jpsonic.infrastructure.scanner.ExternalComparators;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
@@ -69,7 +69,7 @@ class MainControllerTest {
         MediaFileService mediaFileService = mock(MediaFileService.class);
         SettingsFacade settingsFacade = SettingsFacadeBuilder.create().build();
         MainController controller = new MainController(settingsFacade, libraryAccessPolicy,
-                userService, mock(JpsonicComparators.class), mock(RatingService.class),
+                userService, mock(ExternalComparators.class), mock(RatingService.class),
                 mediaFileService, mock(ViewAsListSelector.class));
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
 

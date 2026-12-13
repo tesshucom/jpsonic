@@ -29,12 +29,13 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 
-import com.tesshu.jpsonic.AbstractNeedsScan;
 import com.tesshu.jpsonic.domain.model.Album;
 import com.tesshu.jpsonic.domain.model.MediaFile;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.model.SearchResult;
 import com.tesshu.jpsonic.feature.upnp.UPnPSKeys;
 import com.tesshu.jpsonic.infrastructure.language.I18nSKeys;
+import com.tesshu.jpsonic.infrastructure.scanner.AbstractNeedsScan;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -50,8 +51,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 @SpringBootTest
 class AlbumId3ProcTest extends AbstractNeedsScan {
 
-    private static final List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> MUSIC_FOLDERS = Arrays
-        .asList(new com.tesshu.jpsonic.persistence.api.entity.MusicFolder(1,
+    private static final List<MusicFolder> MUSIC_FOLDERS = Arrays
+        .asList(new MusicFolder(1,
                 resolveBaseMediaPath("Sort/Pagination/Albums"), "Albums", true, Instant.now(), 1,
                 false));
 
@@ -60,7 +61,7 @@ class AlbumId3ProcTest extends AbstractNeedsScan {
     private AlbumId3Proc proc;
 
     @Override
-    public List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> getMusicFolders() {
+    public List<MusicFolder> getMusicFolders() {
         return MUSIC_FOLDERS;
     }
 

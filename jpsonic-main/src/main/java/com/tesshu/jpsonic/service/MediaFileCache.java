@@ -22,14 +22,22 @@ package com.tesshu.jpsonic.service;
 import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import com.tesshu.jpsonic.domain.event.lifecycle.ScanFinishedEvent;
+import com.tesshu.jpsonic.domain.event.lifecycle.ScanStartedEvent;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import net.sf.ehcache.Ehcache;
 import net.sf.ehcache.Element;
 import net.sf.ehcache.Status;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
+/**
+ * @deprecated The cache is unlikely to provide meaningful reuse in most usage
+ *             scenarios, while adding architectural complexity.
+ */
+@Deprecated
 @Component
 public class MediaFileCache {
 
@@ -77,5 +85,15 @@ public class MediaFileCache {
     public boolean remove(Path path) {
         return mediaFileMemoryCache.getStatus() == Status.STATUS_ALIVE
                 && mediaFileMemoryCache.remove(path);
+    }
+
+    @EventListener
+    void onScanStartedEvent(ScanStartedEvent e) {
+        setEnabled(false);
+    }
+
+    @EventListener
+    void onScanFinishedEvent(ScanFinishedEvent e) {
+        setEnabled(true);
     }
 }

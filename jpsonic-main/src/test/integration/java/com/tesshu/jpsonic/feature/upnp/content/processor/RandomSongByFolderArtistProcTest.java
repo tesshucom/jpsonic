@@ -34,7 +34,6 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 
-import com.tesshu.jpsonic.AbstractNeedsScan;
 import com.tesshu.jpsonic.domain.model.Artist;
 import com.tesshu.jpsonic.domain.model.MediaFile;
 import com.tesshu.jpsonic.domain.model.MusicFolder;
@@ -47,6 +46,7 @@ import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.domain.provider.resource.PlayerProvider;
 import com.tesshu.jpsonic.domain.provider.resource.TranscodingProvider;
 import com.tesshu.jpsonic.domain.provider.resource.UserProvider;
+import com.tesshu.jpsonic.domain.registrar.MusicFolderRegistrar;
 import com.tesshu.jpsonic.feature.crypt.upnp.UpnpPayloadCodec;
 import com.tesshu.jpsonic.feature.transcoding.TranscodingParametersPlanner;
 import com.tesshu.jpsonic.feature.upnp.UPnPSKeys;
@@ -57,7 +57,8 @@ import com.tesshu.jpsonic.feature.upnp.content.processor.composite.FolderOrFArti
 import com.tesshu.jpsonic.feature.upnp.content.processor.logic.FolderOrArtistLogic;
 import com.tesshu.jpsonic.infrastructure.core.EnvironmentProvider;
 import com.tesshu.jpsonic.infrastructure.core.NeedsHome;
-import com.tesshu.jpsonic.infrastructure.scanner.MusicFolderServiceImpl;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
+import com.tesshu.jpsonic.infrastructure.scanner.AbstractNeedsScan;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
@@ -187,36 +188,38 @@ class RandomSongByFolderArtistProcTest {
     @Nested
     class IntegrationTest extends AbstractNeedsScan {
 
-        private static final List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> MUSIC_FOLDERS = Arrays
-            .asList(new com.tesshu.jpsonic.persistence.api.entity.MusicFolder(1,
+        private static final List<MusicFolder> MUSIC_FOLDERS = Arrays
+            .asList(new MusicFolder(1,
                     resolveBaseMediaPath("Sort/Pagination/Artists"), "Artists", true, Instant.now(),
                     1, false));
 
         @Autowired
-        private MusicFolderServiceImpl musicFolderService;
-
+        private MusicFolderProvider musicFolderProvider;
+        @Autowired
+        private MusicFolderRegistrar musicFolderRegistrar;
         @Autowired
         private RandomSongByFolderArtistProc proc;
-
         @Autowired
         private SettingsFacade settingsFacade;
+        @Autowired
+        private DatabaseTime databaseTime;
 
         @Override
-        public List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> getMusicFolders() {
+        public List<MusicFolder> getMusicFolders() {
             return MUSIC_FOLDERS;
         }
 
         @BeforeEach
         void setup() {
             settingsFacade.commit(SKeys.general.sort.albumsByYear, false);
-            musicFolderService
-                .getAllMusicFolders()
+            musicFolderProvider
+                .findAllMusicFolders()
                 .stream()
                 .filter(mf -> mf
-                    .getPathString()
+                    .pathString()
                     .equals(EnvironmentProvider.getInstance().getDefaultMusicFolder()))
                 .findFirst()
-                .ifPresent(mf -> musicFolderService.deleteMusicFolder(Instant.now(), mf.getId()));
+                .ifPresent(mf -> musicFolderRegistrar.delete(databaseTime.now(), mf.id()));
             populateDatabaseOnlyOnce();
         }
 

@@ -70,6 +70,8 @@
         <!-- Prefer concise tests over mechanically splitting every control-flow path. -->
         <exclude name="ControlFlowInTest" />
 
+        <!-- Labels do not inherently make control flow complex. They should not be used with complex control flow. -->
+        <exclude name="LabeledStatement" />
     </rule>
 
     <rule ref="category/java/codestyle.xml/TooManyStaticImports">

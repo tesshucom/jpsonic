@@ -37,7 +37,6 @@ import com.tesshu.jpsonic.infrastructure.menu.MenuItemManager.MenuItemWithDefaul
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.persistence.NeedsDB;
 import com.tesshu.jpsonic.persistence.base.TemplateWrapper;
-import com.tesshu.jpsonic.persistence.core.repository.MenuItemDaoImpl;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -57,7 +56,7 @@ class MenuItemManagerTest {
     @Autowired
     private SettingsFacade settingsFacade;
     @Autowired
-    MenuItemDaoImpl menuItemDao;
+    MenuItemDao menuItemDao;
     @Autowired
     private MenuItemManager menuItemManager;
     @Autowired

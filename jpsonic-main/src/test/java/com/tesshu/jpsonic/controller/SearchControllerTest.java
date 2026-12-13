@@ -26,11 +26,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import java.util.concurrent.ExecutionException;
 
 import com.tesshu.jpsonic.controller.form.SearchCommand;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.infrastructure.scanner.HttpSearchCriteriaDirector;
 import com.tesshu.jpsonic.infrastructure.search.LegacySearch;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.PlayerService;
 import com.tesshu.jpsonic.service.ServiceMockUtils;
 import com.tesshu.jpsonic.service.UserService;
@@ -52,7 +52,7 @@ class SearchControllerTest {
     void setup() throws ExecutionException {
         SettingsFacade settingsFacade = SettingsFacadeBuilder.create().build();
         mockMvc = MockMvcBuilders
-            .standaloneSetup(new SearchController(settingsFacade, mock(MusicFolderService.class),
+            .standaloneSetup(new SearchController(settingsFacade, mock(MusicFolderProvider.class),
                     mock(UserService.class), mock(PlayerService.class), mock(LegacySearch.class),
                     mock(HttpSearchCriteriaDirector.class)))
             .build();

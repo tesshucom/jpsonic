@@ -33,9 +33,9 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 
+import com.tesshu.jpsonic.domain.model.MusicFolder;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -49,12 +49,12 @@ import org.mockito.Mockito;
 @SuppressWarnings({ "PMD.AvoidDuplicateLiterals", "PMD.TooManyStaticImports" })
 class MetaDataParserTest {
 
-    private MusicFolderService musicFolderService;
+    private MusicFolderProvider musicFolderProvider;
     private MetaDataParser parser;
 
     @BeforeEach
     void setUp() {
-        musicFolderService = mock(MusicFolderService.class);
+        musicFolderProvider = mock(MusicFolderProvider.class);
 
         parser = new MetaDataParser() {
             @Override
@@ -73,8 +73,8 @@ class MetaDataParserTest {
             }
 
             @Override
-            protected MusicFolderService getMusicFolderService() {
-                return musicFolderService;
+            protected MusicFolderProvider getMusicFolderProvider() {
+                return musicFolderProvider;
             }
 
             @Override
@@ -118,8 +118,8 @@ class MetaDataParserTest {
                 }
 
                 @Override
-                protected MusicFolderService getMusicFolderService() {
-                    return musicFolderService;
+                protected MusicFolderProvider getMusicFolderProvider() {
+                    return musicFolderProvider;
                 }
 
                 @Override
@@ -131,7 +131,7 @@ class MetaDataParserTest {
 
         @Test
         void testWithEmptyMeta() throws URISyntaxException {
-            MusicParser musicParser = new MusicParser(musicFolderService);
+            MusicParser musicParser = new MusicParser(musicFolderProvider);
             Path blankData = Path
                 .of(MetaDataParserTest.class
                     .getResource("/MEDIAS/Metadata/tagger3/blank/blank.flac")
@@ -243,8 +243,8 @@ class MetaDataParserTest {
         assertEquals("artist", parser.guessArtist(Path.of("/MusicFolder/artist/album/song.mp3")));
 
         List<MusicFolder> musicFolders = Arrays
-            .asList(new MusicFolder("/MusicFolder", "MusicFolder", true, null, false));
-        Mockito.when(musicFolderService.getAllMusicFolders(false, true)).thenReturn(musicFolders);
+            .asList(new MusicFolder(0, "/MusicFolder", "MusicFolder", true, null, 0, false));
+        Mockito.when(musicFolderProvider.findAllMusicFolders()).thenReturn(musicFolders);
         assertThrows(IllegalArgumentException.class, () -> parser.guessArtist(Path.of("/")));
         assertThrows(IllegalArgumentException.class,
                 () -> parser.guessArtist(Path.of("/song.mp3")));
@@ -267,8 +267,8 @@ class MetaDataParserTest {
                 parser.guessAlbum(Path.of("/MusicFolder/artist/album/song.mp3"), "artist"));
 
         List<MusicFolder> musicFolders = Arrays
-            .asList(new MusicFolder("/MusicFolder", "MusicFolder", true, null, false));
-        Mockito.when(musicFolderService.getAllMusicFolders(false, true)).thenReturn(musicFolders);
+            .asList(new MusicFolder(0, "/MusicFolder", "MusicFolder", true, null, 0, false));
+        Mockito.when(musicFolderProvider.findAllMusicFolders()).thenReturn(musicFolders);
         assertThrows(IllegalArgumentException.class,
                 () -> parser.guessAlbum(Path.of("/"), "artist"));
         assertEquals("", parser.guessAlbum(Path.of("/song.mp3"), "artist"));
@@ -296,8 +296,8 @@ class MetaDataParserTest {
         assertFalse(parser.isRoot(Path.of("/MusicFolder")));
         assertFalse(parser.isRoot(Path.of("/")));
         List<MusicFolder> musicFolders = Arrays
-            .asList(new MusicFolder("/MusicFolder", "MusicFolder", true, null, false));
-        Mockito.when(musicFolderService.getAllMusicFolders(false, true)).thenReturn(musicFolders);
+            .asList(new MusicFolder(0, "/MusicFolder", "MusicFolder", true, null, 0, false));
+        Mockito.when(musicFolderProvider.findAllMusicFolders()).thenReturn(musicFolders);
         assertFalse(parser.isRoot(Path.of("/MusicFolder/artist")));
         assertTrue(parser.isRoot(Path.of("/MusicFolder")));
         assertFalse(parser.isRoot(Path.of("/")));

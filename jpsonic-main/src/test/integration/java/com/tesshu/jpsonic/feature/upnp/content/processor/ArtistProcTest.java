@@ -31,12 +31,13 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import com.tesshu.jpsonic.AbstractNeedsScan;
 import com.tesshu.jpsonic.domain.model.Album;
 import com.tesshu.jpsonic.domain.model.Artist;
 import com.tesshu.jpsonic.domain.model.MediaFile;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.model.SearchResult;
 import com.tesshu.jpsonic.feature.upnp.UPnPSKeys;
+import com.tesshu.jpsonic.infrastructure.scanner.AbstractNeedsScan;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,10 +52,9 @@ import org.springframework.beans.factory.annotation.Qualifier;
 
 class ArtistProcTest extends AbstractNeedsScan {
 
-    private static final List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> MUSIC_FOLDERS = Arrays
-        .asList(new com.tesshu.jpsonic.persistence.api.entity.MusicFolder(1,
-                resolveBaseMediaPath("Sort/Pagination/Artists"), "Artists", true, Instant.now(), 1,
-                false));
+    private static final List<MusicFolder> MUSIC_FOLDERS = Arrays
+        .asList(new MusicFolder(1, resolveBaseMediaPath("Sort/Pagination/Artists"), "Artists", true,
+                Instant.now(), 1, false));
 
     @Autowired
     private ArtistProc proc;
@@ -67,7 +67,7 @@ class ArtistProcTest extends AbstractNeedsScan {
     private SettingsFacade settingsFacade;
 
     @Override
-    public List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> getMusicFolders() {
+    public List<MusicFolder> getMusicFolders() {
         return MUSIC_FOLDERS;
     }
 

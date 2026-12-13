@@ -25,8 +25,8 @@ import java.lang.annotation.Documented;
 import java.util.Collections;
 import java.util.List;
 
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.base.TemplateWrapper;
 import com.tesshu.jpsonic.persistence.dialect.DialectAlbumDao;
 import org.junit.jupiter.api.BeforeEach;
@@ -80,7 +80,7 @@ class AlbumDaoTest {
 
         @BeforeEach
         void setup() {
-            MusicFolder folder = new MusicFolder("/Music", "Music", true, null, false);
+            MusicFolder folder = new MusicFolder(0, "/Music", "Music", true, null, 0, false);
             folders = List.of(folder);
         }
 

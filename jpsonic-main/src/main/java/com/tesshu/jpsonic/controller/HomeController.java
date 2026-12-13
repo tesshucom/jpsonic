@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.tesshu.jpsonic.domain.model.Genre;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.model.MusicFolderContent;
 import com.tesshu.jpsonic.domain.provider.master.GenreMasterProvider;
 import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
@@ -45,11 +46,9 @@ import com.tesshu.jpsonic.infrastructure.scanner.MediaSearchProvider;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.core.entity.User;
 import com.tesshu.jpsonic.persistence.core.entity.UserSettings;
 import com.tesshu.jpsonic.service.MediaFileService;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.RatingService;
 import com.tesshu.jpsonic.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -75,7 +74,6 @@ public class HomeController {
 
     private final SettingsFacade settingsFacade;
     private final UserService userService;
-    private final MusicFolderService musicFolderService;
     private final ScannerStateProvider scannerStateProvider;
     private final RatingService ratingService;
     private final MediaFileService mediaFileService;
@@ -85,14 +83,13 @@ public class HomeController {
     private final MusicIndexProvider musicIndexProvider;
 
     public HomeController(SettingsFacade settingsFacade, UserService userService,
-            MusicFolderService musicFolderService, ScannerStateProvider scannerStateProvider,
-            RatingService ratingService, MediaFileService mediaFileService,
-            MediaSearchProvider mediaSearchProvider, GenreMasterProvider genreMasterProvider,
-            MusicFolderProvider musicFolderProvider, MusicIndexProvider musicIndexProvider) {
+            ScannerStateProvider scannerStateProvider, RatingService ratingService,
+            MediaFileService mediaFileService, MediaSearchProvider mediaSearchProvider,
+            GenreMasterProvider genreMasterProvider, MusicFolderProvider musicFolderProvider,
+            MusicIndexProvider musicIndexProvider) {
         super();
         this.settingsFacade = settingsFacade;
         this.userService = userService;
-        this.musicFolderService = musicFolderService;
         this.scannerStateProvider = scannerStateProvider;
         this.ratingService = ratingService;
         this.mediaFileService = mediaFileService;
@@ -119,9 +116,9 @@ public class HomeController {
         }
 
         MusicFolder selectedMusicFolder = userService.getSelectedMusicFolder(user.getUsername());
-        List<MusicFolder> musicFolders = musicFolderService
-            .getMusicFoldersForUser(user.getUsername(),
-                    selectedMusicFolder == null ? null : selectedMusicFolder.getId());
+        List<MusicFolder> musicFolders = musicFolderProvider
+            .findMusicFoldersForUser(user.getUsername(),
+                    selectedMusicFolder == null ? null : selectedMusicFolder.id());
 
         Map<String, Object> map = LegacyMap.of();
         List<Album> albums = Collections.emptyList();
@@ -166,13 +163,8 @@ public class HomeController {
             }
             break;
         case INDEX:
-            List<com.tesshu.jpsonic.domain.model.MusicFolder> folders = musicFolders
-                .stream()
-                .map(MusicFolder::getId)
-                .map(musicFolderProvider::requireMusicFolder)
-                .toList();
             MusicFolderContent musicFolderContent = musicIndexProvider
-                .findMusicFolderContent(folders);
+                .findMusicFolderContent(musicFolders);
             map.put("indexedArtists", musicFolderContent.indexedArtists());
             map.put("singleSongs", musicFolderContent.singleSongs());
             map.put("indexes", musicFolderContent.indexedArtists().keySet());
@@ -191,7 +183,7 @@ public class HomeController {
         map.put("welcomeSubtitle", settingsFacade.get(SKeys.general.welcome.subtitle));
         map.put("welcomeMessage", settingsFacade.get(SKeys.general.welcome.message));
         map.put("isIndexBeingCreated", scannerStateProvider.isScanning());
-        map.put("musicFoldersExist", !musicFolderService.getAllMusicFolders().isEmpty());
+        map.put("musicFoldersExist", !musicFolderProvider.findAllMusicFolders().isEmpty());
         map.put("listType", listType.getId());
         map.put("listSize", LIST_SIZE);
         map.put("coverArtSize", CoverArtScheme.MEDIUM.getSize());

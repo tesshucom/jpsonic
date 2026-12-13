@@ -52,15 +52,14 @@ class MediaScannerServiceImplGenreCRUDTest extends AbstractNeedsScan {
 
     @TempDir
     private Path tempDir;
-    private List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> folders;
+    private List<MusicFolder> folders;
     private List<MusicFolder> domainFolders;
 
     @Override
-    public List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> getMusicFolders() {
+    public List<MusicFolder> getMusicFolders() {
         if (ObjectUtils.isEmpty(folders)) {
             folders = List
-                .of(new com.tesshu.jpsonic.persistence.api.entity.MusicFolder(1, tempDir.toString(),
-                        "MultiGenre", true, now(), 0, false));
+                .of(new MusicFolder(1, tempDir.toString(), "MultiGenre", true, now(), 0, false));
             domainFolders = List
                 .of(new MusicFolder(1, tempDir.toString(), "MultiGenre", true, now(), 0, false));
         }
@@ -130,7 +129,7 @@ class MediaScannerServiceImplGenreCRUDTest extends AbstractNeedsScan {
         Files.delete(Path.of(tempDir.toString(), "ARTIST1/ALBUM1/FILE02.mp3"));
         Files.delete(Path.of(tempDir.toString(), "ARTIST1/ALBUM3/FILE05.mp3"));
         Files.delete(Path.of(tempDir.toString(), "ARTIST1/ALBUM6/FILE10.mp3"));
-        TestCaseUtils.execScan(mediaScannerService);
+        TestCaseUtils.execScan(scannerManager);
 
         // Deleting a file will reduce the number of genres by 2.
         genres = genreMasterProvider.getGenres(criteria, 0, Integer.MAX_VALUE);
@@ -178,7 +177,7 @@ class MediaScannerServiceImplGenreCRUDTest extends AbstractNeedsScan {
         Files.delete(Path.of(tempDir.toString(), "ARTIST1/ALBUM7/FILE11.mp3"));
         copy(Path.of(resolveBaseMediaPath("Scan/MultiGenreCRUD/ARTIST1/ALBUM7/FILE11.mp3")),
                 Path.of(tempDir.toString(), "ARTIST1/ALBUM7/FILE11.mp3"));
-        TestCaseUtils.execScan(mediaScannerService);
+        TestCaseUtils.execScan(scannerManager);
 
         // Deleting a file will reduce the number of genres by 2.
         genres = genreMasterProvider.getGenres(criteria, 0, Integer.MAX_VALUE);

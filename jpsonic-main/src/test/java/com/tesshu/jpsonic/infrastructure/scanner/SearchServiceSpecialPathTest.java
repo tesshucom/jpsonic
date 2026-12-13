@@ -29,8 +29,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -84,7 +84,7 @@ class SearchServiceSpecialPathTest extends AbstractNeedsScan {
         // dir - accessible
         List<MusicFolder> folder01 = folders
             .stream()
-            .filter(m -> "accessible".equals(m.getName()))
+            .filter(m -> "accessible".equals(m.name()))
             .collect(Collectors.toList());
         randomAlbums = mediaSearchProvider.getRandomAlbums(Integer.MAX_VALUE, folder01);
         assertEquals(1, randomAlbums.size(), "Albums in \"accessible\" ");
@@ -92,7 +92,7 @@ class SearchServiceSpecialPathTest extends AbstractNeedsScan {
         // dir - accessible's
         List<MusicFolder> folder02 = folders
             .stream()
-            .filter(m -> "accessible's".equals(m.getName()))
+            .filter(m -> "accessible's".equals(m.name()))
             .collect(Collectors.toList());
         randomAlbums = mediaSearchProvider.getRandomAlbums(Integer.MAX_VALUE, folder02);
         assertEquals(1, randomAlbums.size(), "Albums in \"accessible's\" ");
@@ -100,7 +100,7 @@ class SearchServiceSpecialPathTest extends AbstractNeedsScan {
         // dir - accessible+s
         List<MusicFolder> folder03 = folders
             .stream()
-            .filter(m -> "accessible+s".equals(m.getName()))
+            .filter(m -> "accessible+s".equals(m.name()))
             .collect(Collectors.toList());
         randomAlbums = mediaSearchProvider.getRandomAlbums(Integer.MAX_VALUE, folder03);
         assertEquals(1, randomAlbums.size(), "Albums in \"accessible+s\" ");

@@ -21,6 +21,7 @@
 
 package com.tesshu.jpsonic.controller;
 
+import com.tesshu.jpsonic.domain.registrar.MediaFileRegistrar;
 import com.tesshu.jpsonic.infrastructure.scanner.WritableMediaFileService;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.service.MediaFileService;
@@ -45,12 +46,15 @@ public class SetMusicFileInfoController {
 
     private final MediaFileService mediaFileService;
     private final WritableMediaFileService writableMediaFileService;
+    private final MediaFileRegistrar mediaFileRegistrar;
 
     public SetMusicFileInfoController(MediaFileService mediaFileService,
-            WritableMediaFileService writableMediaFileService) {
+            WritableMediaFileService writableMediaFileService,
+            MediaFileRegistrar mediaFileRegistrar) {
         super();
         this.mediaFileService = mediaFileService;
         this.writableMediaFileService = writableMediaFileService;
+        this.mediaFileRegistrar = mediaFileRegistrar;
     }
 
     @PostMapping
@@ -62,10 +66,9 @@ public class SetMusicFileInfoController {
         MediaFile mediaFile = mediaFileService.getMediaFileStrict(id);
 
         if ("comment".equals(action)) {
-            mediaFile
-                .setComment(StringEscapeUtils
-                    .escapeHtml4(request.getParameter(Attributes.Request.COMMENT.value())));
-            writableMediaFileService.updateComment(mediaFile);
+            String comment = StringEscapeUtils
+                .escapeHtml4(request.getParameter(Attributes.Request.COMMENT.value()));
+            mediaFileRegistrar.updateComment(mediaFile.getId(), comment);
         } else if ("resetLastScanned".equals(action)) {
             writableMediaFileService.resetLastScanned(mediaFile);
         }
