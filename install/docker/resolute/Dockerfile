@@ -1,7 +1,11 @@
 FROM eclipse-temurin:27-jdk-resolute
 
-LABEL description="Jpsonic is a free, web-based media streamer, providing ubiquitious access to your music." \
-      url="https://github.com/jpsonic/jpsonic"
+LABEL maintainer="Jpsonic Project" \
+    org.opencontainers.image.title="Jpsonic" \
+    org.opencontainers.image.description="An open-source, self-hosted music server with powerful library management and UPnP browsing." \
+    org.opencontainers.image.url="https://jpsonic.jp/" \
+    org.opencontainers.image.source="https://github.com/jpsonic/jpsonic" \
+    org.opencontainers.image.vendor="Jpsonic Project"
 
 ENV JPSONIC_DIR=/jpsonic \
     CONTEXT_PATH=/ \
