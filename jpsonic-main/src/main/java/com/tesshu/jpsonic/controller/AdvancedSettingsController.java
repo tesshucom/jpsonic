@@ -21,18 +21,13 @@
 
 package com.tesshu.jpsonic.controller;
 
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-
 import com.tesshu.jpsonic.controller.form.AdvancedSettingsCommand;
-import com.tesshu.jpsonic.domain.model.AuthKey;
 import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
 import com.tesshu.jpsonic.domain.system.IndexScheme;
 import com.tesshu.jpsonic.feature.auth.rememberme.KeyRotationPeriod;
 import com.tesshu.jpsonic.feature.auth.rememberme.KeyRotationType;
 import com.tesshu.jpsonic.feature.auth.rememberme.RMSKeys;
-import com.tesshu.jpsonic.feature.auth.rememberme.RememberMeKeyManager;
+import com.tesshu.jpsonic.feature.auth.rememberme.RememberMeKeyOperations;
 import com.tesshu.jpsonic.feature.auth.rememberme.RememberMeStagingApplier;
 import com.tesshu.jpsonic.feature.auth.rememberme.TokenValidityPeriod;
 import com.tesshu.jpsonic.feature.upnp.UPnPSKeys;
@@ -70,18 +65,18 @@ public class AdvancedSettingsController {
 
     private final SettingsFacade settingsFacade;
     private final UserService userService;
-    private final RememberMeKeyManager rememberMeKeyManager;
+    private final RememberMeKeyOperations rememberMeKeyOperations;
     private final ShareService shareService;
     private final OutlineHelpSelector outlineHelpSelector;
     private final ScannerStateProvider scannerStateProvider;
 
     public AdvancedSettingsController(SettingsFacade settingsFacade, UserService userService,
-            RememberMeKeyManager rememberMeKeyManager, ShareService shareService,
+            RememberMeKeyOperations rememberMeKeyManager, ShareService shareService,
             OutlineHelpSelector outlineHelpSelector, ScannerStateProvider scannerStateProvider) {
         super();
         this.settingsFacade = settingsFacade;
         this.userService = userService;
-        this.rememberMeKeyManager = rememberMeKeyManager;
+        this.rememberMeKeyOperations = rememberMeKeyManager;
         this.shareService = shareService;
         this.outlineHelpSelector = outlineHelpSelector;
         this.scannerStateProvider = scannerStateProvider;
@@ -102,15 +97,7 @@ public class AdvancedSettingsController {
             .setRememberMeTokenValidityPeriod(
                     TokenValidityPeriod.of(settingsFacade.get(RMSKeys.tokenValidityPeriod)));
         command.setSlidingExpirationEnabled(settingsFacade.get(RMSKeys.slidingExpirationEnable));
-
-        AuthKey rememberMeKey = rememberMeKeyManager.getAuthKey();
-        LocalDateTime lastUpdate = rememberMeKey
-            .lastUpdate()
-            .atZone(ZoneId.systemDefault())
-            .toLocalDateTime();
-        command
-            .setRememberMeLastUpdate(
-                    lastUpdate.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+        command.setRememberMeLastUpdate(rememberMeKeyOperations.getRememberMeLastUpdate());
 
         // Bandwidth control
         command
@@ -180,7 +167,7 @@ public class AdvancedSettingsController {
 
     @PostMapping("/rotate")
     protected String postRotate() {
-        rememberMeKeyManager.rotate();
+        rememberMeKeyOperations.rotate();
         return "redirect:/advancedSettings.view";
     }
 

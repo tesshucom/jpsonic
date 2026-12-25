@@ -20,52 +20,35 @@
 package com.tesshu.jpsonic.feature.security;
 
 import com.tesshu.jpsonic.controller.Attributes;
-import com.tesshu.jpsonic.domain.repository.AuthKeyRepository;
-import com.tesshu.jpsonic.feature.auth.rememberme.AdaptiveRememberMeAuthenticationProvider;
 import com.tesshu.jpsonic.feature.auth.rememberme.AdaptiveRememberMeServices;
-import com.tesshu.jpsonic.feature.auth.rememberme.RememberMeKeyManager;
 import com.tesshu.jpsonic.feature.auth.rest.RESTRequestParameterProcessingFilter;
-import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.service.UserService;
 import jakarta.servlet.DispatcherType;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer.FrameOptionsConfig;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 public class ApiSecurityConfig {
 
     @Bean
-    public RESTRequestParameterProcessingFilter restRPPFilter(UserService userService,
+    RESTRequestParameterProcessingFilter restRPPFilter(UserService userService,
             AuthenticationManager manager, ApplicationEventPublisher publisher) {
         return new RESTRequestParameterProcessingFilter(manager, userService, publisher);
     }
 
-    @Bean
-    public RememberMeKeyManager rememberMeKeyManager(SettingsFacade settingsFacade,
-            AuthKeyRepository authKeyRepository) {
-        return new RememberMeKeyManager(settingsFacade, authKeyRepository);
-    }
-
-    @Bean
-    public AdaptiveRememberMeServices adaptiveRememberMeServices(SettingsFacade settingsFacade,
-            UserDetailsService userDetailsService, RememberMeKeyManager rememberMeKeyManager) {
-        return new AdaptiveRememberMeServices(settingsFacade, userDetailsService,
-                rememberMeKeyManager);
-    }
-
     @SuppressWarnings("PMD.SignatureDeclareThrowsException")
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+    SecurityFilterChain securityFilterChain(HttpSecurity http,
             RESTRequestParameterProcessingFilter restRPPFilter,
             AdaptiveRememberMeServices adaptiveRememberMeServices,
-            RememberMeKeyManager rememberMeKeyManager, CsrfSecurityRequestMatcher csrfMatcher)
-            throws Exception {
+            CsrfSecurityRequestMatcher csrfMatcher,
+            AuthenticationProvider adaptiveRememberMeAuthenticationProvider) throws Exception {
 
         http
             // Add REST authentication filter before UsernamePasswordAuthenticationFilter
@@ -151,8 +134,7 @@ public class ApiSecurityConfig {
 
             // Configure remember-me
             .rememberMe(config -> config.rememberMeServices(adaptiveRememberMeServices))
-            .authenticationProvider(
-                    new AdaptiveRememberMeAuthenticationProvider(rememberMeKeyManager))
+            .authenticationProvider(adaptiveRememberMeAuthenticationProvider)
 
             // Enable anonymous access handling. Without this, unauthenticated users
             // have no Authentication object in the SecurityContext, which can cause

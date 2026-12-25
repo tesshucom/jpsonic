@@ -23,7 +23,7 @@ package com.tesshu.jpsonic;
 
 import com.tesshu.jpsonic.controller.ViewName;
 import com.tesshu.jpsonic.feature.ui.FontSchemeFilter;
-import com.tesshu.jpsonic.infrastructure.db.DatabaseConfiguration.ProfileNameConstants;
+import com.tesshu.jpsonic.infrastructure.db.ProfileNameConstants;
 import com.tesshu.jpsonic.infrastructure.web.filter.ParameterDecodingFilter;
 import com.tesshu.jpsonic.infrastructure.web.filter.RESTFilter;
 import com.tesshu.jpsonic.infrastructure.web.filter.RequestEncodingFilter;

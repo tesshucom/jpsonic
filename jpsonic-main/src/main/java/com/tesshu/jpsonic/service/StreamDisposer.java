@@ -4,11 +4,11 @@ import com.tesshu.jpsonic.infrastructure.core.LifecyclePhase;
 import com.tesshu.jpsonic.service.StatusService.TransferStatus;
 import org.springframework.context.SmartLifecycle;
 
-public class StreamDisposer implements SmartLifecycle {
+class StreamDisposer implements SmartLifecycle {
 
     private final StatusService statusService;
 
-    public StreamDisposer(StatusService statusService) {
+    StreamDisposer(StatusService statusService) {
         this.statusService = statusService;
     }
 

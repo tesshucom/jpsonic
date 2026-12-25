@@ -70,14 +70,14 @@ import org.springframework.stereotype.Component;
  * </ul>
  */
 @Component
-public class CsrfSecurityRequestMatcher implements RequestMatcher {
+class CsrfSecurityRequestMatcher implements RequestMatcher {
 
     private static final List<String> ALLOWED_METHODS = Arrays
         .asList("GET", "HEAD", "TRACE", "OPTIONS");
 
     private final List<RequestMatcher> whiteListedMatchers;
 
-    public CsrfSecurityRequestMatcher() {
+    CsrfSecurityRequestMatcher() {
         this.whiteListedMatchers = List
             .of(PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/dwr/*.dwr"),
                     PathPatternRequestMatcher
