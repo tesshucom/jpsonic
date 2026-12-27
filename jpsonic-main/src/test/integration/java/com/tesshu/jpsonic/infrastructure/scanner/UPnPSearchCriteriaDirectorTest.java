@@ -24,6 +24,7 @@ package com.tesshu.jpsonic.infrastructure.scanner;
 import static com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils.now;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
 
 import java.lang.annotation.Documented;
 import java.lang.reflect.InvocationTargetException;
@@ -31,9 +32,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.tesshu.jpsonic.domain.model.MusicFolder;
+import com.tesshu.jpsonic.domain.provider.resource.AlbumProvider;
+import com.tesshu.jpsonic.domain.provider.resource.ArtistProvider;
+import com.tesshu.jpsonic.domain.provider.resource.MediaFileProvider;
 import com.tesshu.jpsonic.domain.system.IndexScheme;
+import com.tesshu.jpsonic.feature.upnp.UPnPSKeys;
 import com.tesshu.jpsonic.infrastructure.language.I18nSKeys;
-import com.tesshu.jpsonic.infrastructure.search.SearchSKeys;
 import com.tesshu.jpsonic.infrastructure.search.UPnPSearchMethod;
 import com.tesshu.jpsonic.infrastructure.search.criteria.UPnPSearchCriteria;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
@@ -238,7 +242,7 @@ public class UPnPSearchCriteriaDirectorTest {
         settingsFacade = SettingsFacadeBuilder
             .create()
             .withBoolean(SKeys.general.search.searchComposer, true)
-            .withString(SearchSKeys.search.upnpSearchMethod, UPnPSearchMethod.ID3.name())
+            .withString(UPnPSKeys.search.upnpSearchMethod, UPnPSearchMethod.ID3.name())
             .withString(I18nSKeys.localeLanguage, "ja")
             .withString(I18nSKeys.localeCountry, "ja")
             .withString(SKeys.advanced.index.indexSchemeName, IndexScheme.NATIVE_JAPANESE.name())
@@ -259,10 +263,12 @@ public class UPnPSearchCriteriaDirectorTest {
         }
         path = path.trim();
         fid = fid.trim();
+        
         director = new UPnPSearchCriteriaDirector(
-                UPnPSearchMethod.of(settingsFacade.get(SearchSKeys.search.upnpSearchMethod)),
-                musicFolders,
-                new QueryFactory(settingsFacade, new AnalyzerFactory(settingsFacade)));
+                UPnPSearchMethod.of(settingsFacade.get(UPnPSKeys.search.upnpSearchMethod)),
+                musicFolders, new QueryFactory(settingsFacade, new AnalyzerFactory(settingsFacade)),
+                mock(MediaFileProvider.class), mock(ArtistProvider.class),
+                mock(AlbumProvider.class));
     }
 
     @Nested
@@ -382,7 +388,7 @@ public class UPnPSearchCriteriaDirectorTest {
                 settingsFacade = SettingsFacadeBuilder
                     .create()
                     .withBoolean(SKeys.general.search.searchComposer, true)
-                    .withString(SearchSKeys.search.upnpSearchMethod,
+                    .withString(UPnPSKeys.search.upnpSearchMethod,
                             UPnPSearchMethod.FILE_STRUCTURE.name())
                     .build();
                 init();
@@ -404,7 +410,7 @@ public class UPnPSearchCriteriaDirectorTest {
                 settingsFacade = SettingsFacadeBuilder
                     .create()
                     .withBoolean(SKeys.general.search.searchComposer, true)
-                    .withString(SearchSKeys.search.upnpSearchMethod,
+                    .withString(UPnPSKeys.search.upnpSearchMethod,
                             UPnPSearchMethod.FILE_STRUCTURE.name())
                     .build();
                 init();
@@ -548,7 +554,7 @@ public class UPnPSearchCriteriaDirectorTest {
                 settingsFacade = SettingsFacadeBuilder
                     .create()
                     .withBoolean(SKeys.general.search.searchComposer, true)
-                    .withString(SearchSKeys.search.upnpSearchMethod,
+                    .withString(UPnPSKeys.search.upnpSearchMethod,
                             UPnPSearchMethod.FILE_STRUCTURE.name())
                     .build();
                 init();
@@ -570,7 +576,7 @@ public class UPnPSearchCriteriaDirectorTest {
                 settingsFacade = SettingsFacadeBuilder
                     .create()
                     .withBoolean(SKeys.general.search.searchComposer, true)
-                    .withString(SearchSKeys.search.upnpSearchMethod,
+                    .withString(UPnPSKeys.search.upnpSearchMethod,
                             UPnPSearchMethod.FILE_STRUCTURE.name())
                     .build();
                 init();
@@ -951,7 +957,7 @@ public class UPnPSearchCriteriaDirectorTest {
             settingsFacade = SettingsFacadeBuilder
                 .create()
                 .withBoolean(SKeys.general.search.searchComposer, false)
-                .withString(SearchSKeys.search.upnpSearchMethod, UPnPSearchMethod.ID3.name())
+                .withString(UPnPSKeys.search.upnpSearchMethod, UPnPSearchMethod.ID3.name())
                 .withString(I18nSKeys.localeLanguage, "ja")
                 .withString(I18nSKeys.localeCountry, "ja")
                 .withString(SKeys.advanced.index.indexSchemeName,
@@ -1055,7 +1061,7 @@ public class UPnPSearchCriteriaDirectorTest {
             settingsFacade = SettingsFacadeBuilder
                 .create()
                 .withBoolean(SKeys.general.search.searchComposer, false)
-                .withString(SearchSKeys.search.upnpSearchMethod, UPnPSearchMethod.ID3.name())
+                .withString(UPnPSKeys.search.upnpSearchMethod, UPnPSearchMethod.ID3.name())
                 .build();
             init();
 
@@ -1111,7 +1117,7 @@ public class UPnPSearchCriteriaDirectorTest {
             settingsFacade = SettingsFacadeBuilder
                 .create()
                 .withBoolean(SKeys.general.search.searchComposer, false)
-                .withString(SearchSKeys.search.upnpSearchMethod, UPnPSearchMethod.ID3.name())
+                .withString(UPnPSKeys.search.upnpSearchMethod, UPnPSearchMethod.ID3.name())
                 .build();
             init();
 

@@ -56,9 +56,9 @@ import org.springframework.stereotype.Component;
 @DependsOn({ "queryFactory", "settingsFacade" })
 public class HttpSearchCriteriaDirector {
 
-    private final LegacyQueryFactory queryFactory;
+    private final QueryFactory queryFactory;
 
-    public HttpSearchCriteriaDirector(LegacyQueryFactory queryFactory) {
+    public HttpSearchCriteriaDirector(QueryFactory queryFactory) {
         super();
         this.queryFactory = queryFactory;
     }

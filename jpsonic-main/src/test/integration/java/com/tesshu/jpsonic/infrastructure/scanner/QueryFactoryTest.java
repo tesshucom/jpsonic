@@ -57,6 +57,7 @@ import org.junit.jupiter.api.TestMethodOrder;
 class QueryFactoryTest {
 
     private LuceneQueryBuilder queryBuilder;
+    private QueryFactory queryFactory;
     private LegacyQueryFactory legacyQueryFactory;
 
     private static final String SEPA = System.getProperty("file.separator");
@@ -91,6 +92,7 @@ class QueryFactoryTest {
     void init() {
         AnalyzerFactory analyzerFactory = new AnalyzerFactory(settingsFacade);
         queryBuilder = new LuceneQueryBuilder(analyzerFactory, settingsFacade);
+        queryFactory = new QueryFactory(settingsFacade, analyzerFactory);
         legacyQueryFactory = new LegacyQueryFactory(settingsFacade, analyzerFactory,
                 new QueryFactory(settingsFacade, analyzerFactory));
     }
@@ -253,24 +255,24 @@ class QueryFactoryTest {
         assertEquals(
                 "+((tit:\"cats and dogs\"~1)^6.0 (art:\"cats and dogs\"~1)^4.0 (artR:\"cats and dogs\"~1)^4.2) +(f:"
                         + PATH1 + ")",
-                legacyQueryFactory
+                queryFactory
                     .searchByPhrase("Cats and Dogs", false, SINGLE_FOLDERS, IndexType.SONG)
                     .toString());
         assertEquals(
                 "+((alb:\"cats and dogs\"~1)^4.0 art:\"cats and dogs\"~1 (artR:\"cats and dogs\"~1)^2.2) +(fId:"
                         + FID1 + ")",
-                legacyQueryFactory
+                queryFactory
                     .searchByPhrase("Cats and Dogs", false, SINGLE_FOLDERS, IndexType.ALBUM_ID3)
                     .toString());
         assertEquals(
                 "+(art:\"cats and dogs\"~1 (artR:\"cats and dogs\"~1)^2.2) +(fId:" + FID1 + ")",
-                legacyQueryFactory
+                queryFactory
                     .searchByPhrase("Cats and Dogs", false, SINGLE_FOLDERS, IndexType.ARTIST_ID3)
                     .toString());
         assertEquals(
                 "+((tit:\"いぬ と ねこ\"~1)^6.0 (titR:\"いぬ ぬと とね ねこ\"~1)^6.2 (art:\"いぬ と ねこ\"~1)^4.0 (artR:\"いぬ ぬと とね ねこ\"~1)^4.2)"
                         + " +(f:" + PATH1 + ")",
-                legacyQueryFactory
+                queryFactory
                     .searchByPhrase("いぬとねこ", false, SINGLE_FOLDERS, IndexType.SONG)
                     .toString());
 
@@ -283,7 +285,7 @@ class QueryFactoryTest {
         assertEquals(
                 "+((tit:\"い ぬ と ね こ\"~1)^6.0 (titR:\"いぬ ぬと とね ねこ\"~1)^6.2 (art:\"い ぬ と ね こ\"~1)^4.0 (artR:\"いぬ ぬと とね ねこ\"~1)^4.2) +(f:"
                         + PATH1 + ")",
-                legacyQueryFactory
+                queryFactory
                     .searchByPhrase("いぬとねこ", false, SINGLE_FOLDERS, IndexType.SONG)
                     .toString());
 
@@ -299,7 +301,7 @@ class QueryFactoryTest {
                 + "(artR:\"inu to neko\"~1)^4.2 " //
                 + "(artRR:inu artRR:to artRR:neko)^4.2) " //
                 + "+(f:" + PATH1 + ")",
-                legacyQueryFactory
+                queryFactory
                     .searchByPhrase(query, false, SINGLE_FOLDERS, IndexType.SONG)
                     .toString());
 
@@ -317,7 +319,7 @@ class QueryFactoryTest {
                 + "(cmpR:\"inu to neko\"~1)^2.2 " //
                 + "(cmpRR:inu cmpRR:to cmpRR:neko)^2.2) " //
                 + "+(f:" + PATH1 + ")",
-                legacyQueryFactory
+                queryFactory
                     .searchByPhrase(query, false, SINGLE_FOLDERS, IndexType.SONG)
                     .toString());
     }
@@ -368,47 +370,47 @@ class QueryFactoryTest {
     @Order(7)
     @Test
     void testGetRandomAlbums() {
-        Query query = legacyQueryFactory.getRandomAlbums(SINGLE_FOLDERS);
+        Query query = queryFactory.getRandomAlbums(SINGLE_FOLDERS);
         assertEquals("(f:" + PATH1 + ")", query.toString());
-        query = legacyQueryFactory.getRandomAlbums(MULTI_FOLDERS);
+        query = queryFactory.getRandomAlbums(MULTI_FOLDERS);
         assertEquals("(f:" + PATH1 + " f:" + PATH2 + ")", query.toString());
     }
 
     @Order(8)
     @Test
     void testGetRandomAlbumsId3() {
-        Query query = legacyQueryFactory.getRandomAlbumsId3(SINGLE_FOLDERS);
+        Query query = queryFactory.getRandomAlbumsId3(SINGLE_FOLDERS);
         assertEquals("(fId:" + FID1 + ")", query.toString());
-        query = legacyQueryFactory.getRandomAlbumsId3(MULTI_FOLDERS);
+        query = queryFactory.getRandomAlbumsId3(MULTI_FOLDERS);
         assertEquals("(fId:" + FID1 + " fId:" + FID2 + ")", query.toString());
     }
 
     @Order(9)
     @Test
     void testGetAlbumId3sByGenre() throws IOException {
-        Query query = legacyQueryFactory.getAlbumId3sByGenres("Instrumental pop", SINGLE_FOLDERS);
+        Query query = queryFactory.getAlbumId3sByGenres("Instrumental pop", SINGLE_FOLDERS);
         assertEquals("+(g:Instrumental pop) +(fId:" + FID1 + ")", query.toString());
-        query = legacyQueryFactory.getAlbumId3sByGenres("Rock & Roll", MULTI_FOLDERS);
+        query = queryFactory.getAlbumId3sByGenres("Rock & Roll", MULTI_FOLDERS);
         assertEquals("+(g:Rock & Roll) +(fId:" + FID1 + " fId:" + FID2 + ")", query.toString());
-        query = legacyQueryFactory.getAlbumId3sByGenres("Pop;Pop/Funk", MULTI_FOLDERS);
+        query = queryFactory.getAlbumId3sByGenres("Pop;Pop/Funk", MULTI_FOLDERS);
         assertEquals("+(g:Pop g:Pop/Funk) +(fId:" + FID1 + " fId:" + FID2 + ")", query.toString());
-        query = legacyQueryFactory.getAlbumId3sByGenres("", MULTI_FOLDERS);
+        query = queryFactory.getAlbumId3sByGenres("", MULTI_FOLDERS);
         assertEquals("+(fId:" + FID1 + " fId:" + FID2 + ")", query.toString());
     }
 
     @Order(10)
     @Test
     void testGetMediasByGenre() throws IOException {
-        Query query = legacyQueryFactory.getMediasByGenres("Instrumental pop", SINGLE_FOLDERS);
+        Query query = queryFactory.getMediasByGenres("Instrumental pop", SINGLE_FOLDERS);
         assertEquals("+(g:Instrumental pop) +(f:" + PATH1 + ")", query.toString());
-        query = legacyQueryFactory.getMediasByGenres("Rock & Roll", MULTI_FOLDERS);
+        query = queryFactory.getMediasByGenres("Rock & Roll", MULTI_FOLDERS);
         assertEquals("+(g:Rock & Roll) +(f:" + PATH1 + " f:" + PATH2 + ")", query.toString());
-        query = legacyQueryFactory.getMediasByGenres("Pop;Pop/Funk", MULTI_FOLDERS);
+        query = queryFactory.getMediasByGenres("Pop;Pop/Funk", MULTI_FOLDERS);
         assertEquals("+(g:Pop g:Pop/Funk) +(f:" + PATH1 + " f:" + PATH2 + ")", query.toString());
-        query = legacyQueryFactory.getMediasByGenres("Pop;Pop/Funk;Rock & Roll", MULTI_FOLDERS);
+        query = queryFactory.getMediasByGenres("Pop;Pop/Funk;Rock & Roll", MULTI_FOLDERS);
         assertEquals("+(g:Pop g:Pop/Funk g:Rock & Roll) +(f:" + PATH1 + " f:" + PATH2 + ")",
                 query.toString(), "multi genre");
-        query = legacyQueryFactory.getMediasByGenres("", MULTI_FOLDERS);
+        query = queryFactory.getMediasByGenres("", MULTI_FOLDERS);
         assertEquals("+(f:" + PATH1 + " f:" + PATH2 + ")", query.toString(), "null genre");
     }
 

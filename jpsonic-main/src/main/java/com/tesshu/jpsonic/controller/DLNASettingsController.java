@@ -52,14 +52,13 @@ import com.tesshu.jpsonic.feature.crypt.upnp.KeyRotationType;
 import com.tesshu.jpsonic.feature.crypt.upnp.UpnpKeyManager;
 import com.tesshu.jpsonic.feature.crypt.upnp.UpnpKeyStagingApplier;
 import com.tesshu.jpsonic.feature.upnp.UPnPSKeys;
+import com.tesshu.jpsonic.feature.upnp.UPnPSearchMethod;
 import com.tesshu.jpsonic.feature.upnp.UPnPService;
 import com.tesshu.jpsonic.infrastructure.core.EnvironmentProvider;
 import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.infrastructure.menu.MenuItemData;
 import com.tesshu.jpsonic.infrastructure.menu.MenuItemManager;
 import com.tesshu.jpsonic.infrastructure.menu.MenuItemManager.MenuItemWithDefaultName;
-import com.tesshu.jpsonic.infrastructure.search.SearchSKeys;
-import com.tesshu.jpsonic.infrastructure.search.UPnPSearchMethod;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.persistence.api.entity.Player;
@@ -226,7 +225,7 @@ public class DLNASettingsController {
         // Search
         command
             .setSearchMethod(
-                    UPnPSearchMethod.of(settingsFacade.get(SearchSKeys.search.upnpSearchMethod)));
+                    UPnPSearchMethod.of(settingsFacade.get(UPnPSKeys.search.upnpSearchMethod)));
 
         // Advanced
         command.setDlnaDefaultFilteredIp(UPnPSKeys.advanced.filteredIp.defaultValue());
@@ -332,8 +331,7 @@ public class DLNASettingsController {
         settingsFacade.staging(UPnPSKeys.options.randomMax, normalized);
 
         // Search
-        settingsFacade
-            .staging(SearchSKeys.search.upnpSearchMethod, command.getSearchMethod().name());
+        settingsFacade.staging(UPnPSKeys.search.upnpSearchMethod, command.getSearchMethod().name());
 
         // Advanced
         settingsFacade

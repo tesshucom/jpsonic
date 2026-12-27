@@ -31,16 +31,13 @@ import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 
-import com.tesshu.jpsonic.SuppressLint;
 import com.tesshu.jpsonic.domain.model.MusicFolder;
-import com.tesshu.jpsonic.domain.model.SearchResult;
 import com.tesshu.jpsonic.domain.provider.master.GenreMasterProvider;
 import com.tesshu.jpsonic.infrastructure.core.RandomNumberGenerator;
 import com.tesshu.jpsonic.infrastructure.search.LegacyIndexedRandomizer;
 import com.tesshu.jpsonic.infrastructure.search.LegacySearch;
 import com.tesshu.jpsonic.infrastructure.search.LegacySearchResult;
 import com.tesshu.jpsonic.infrastructure.search.criteria.HttpSearchCriteria;
-import com.tesshu.jpsonic.infrastructure.search.criteria.UPnPSearchCriteria;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.persistence.api.entity.Album;
@@ -53,6 +50,7 @@ import org.apache.lucene.document.Document;
 import org.apache.lucene.search.IndexSearcher;
 import org.apache.lucene.search.Query;
 import org.apache.lucene.search.TopDocs;
+import org.checkerframework.checker.nullness.qual.NonNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -97,8 +95,9 @@ public class MediaSearchProvider implements LegacySearch, LegacyIndexedRandomize
 
     private static final Logger LOG = LoggerFactory.getLogger(MediaSearchProvider.class);
 
-    private final LegacyQueryFactory queryFactory;
-    private final IndexManager indexManager;
+    private final LegacyQueryFactory legacyQueryFactory;
+    private final QueryFactory queryFactory;
+    private final SearcherAccessor searcherAccessor;
     private final SearchServiceUtilities util;
     private final SettingsFacade settingsFacade;
     private final MediaFileDao mediaFileDao;
@@ -106,13 +105,14 @@ public class MediaSearchProvider implements LegacySearch, LegacyIndexedRandomize
     private final GenreMasterProvider genreMasterProvider;
     private final RandomNumberGenerator randomGenerator;
 
-    MediaSearchProvider(LegacyQueryFactory queryFactory, IndexManager indexManager,
-            SearchServiceUtilities util, SettingsFacade settingsFacade, MediaFileDao mediaFileDao,
-            AlbumDao albumDao, GenreMasterProvider genreMasterProvider,
-            RandomNumberGenerator randomGenerator) {
+    MediaSearchProvider(LegacyQueryFactory legacyQueryFactory, QueryFactory queryFactory,
+            SearcherAccessor searcherAccessor, SearchServiceUtilities util,
+            SettingsFacade settingsFacade, MediaFileDao mediaFileDao, AlbumDao albumDao,
+            GenreMasterProvider genreMasterProvider, RandomNumberGenerator randomGenerator) {
         super();
+        this.legacyQueryFactory = legacyQueryFactory;
         this.queryFactory = queryFactory;
-        this.indexManager = indexManager;
+        this.searcherAccessor = searcherAccessor;
         this.util = util;
         this.settingsFacade = settingsFacade;
         this.mediaFileDao = mediaFileDao;
@@ -131,6 +131,14 @@ public class MediaSearchProvider implements LegacySearch, LegacyIndexedRandomize
         }
     }
 
+    int id(@NonNull Document document) {
+        return Integer.parseInt(document.get(SearchIndexFields.id.value()));
+    }
+
+    int round(long value) {
+        return (int) value;
+    }
+
     @Override
     public LegacySearchResult search(HttpSearchCriteria criteria) {
         LegacySearchResult result = new LegacySearchResult();
@@ -144,7 +152,7 @@ public class MediaSearchProvider implements LegacySearch, LegacyIndexedRandomize
         }
 
         // Get the IndexSearcher for the given target type
-        IndexSearcher searcher = indexManager.getSearcher(criteria.targetType());
+        IndexSearcher searcher = searcherAccessor.getSearcher(criteria.targetType());
         if (searcher == null) {
             return result;
         }
@@ -176,82 +184,10 @@ public class MediaSearchProvider implements LegacySearch, LegacyIndexedRandomize
             LOG.error("Failed to execute Lucene search.", e);
         } finally {
             // Always release the searcher to avoid resource leaks
-            indexManager.release(criteria.targetType(), searcher);
+            searcherAccessor.release(criteria.targetType(), searcher);
         }
 
         return result;
-    }
-
-    @SuppressLint(value = "NULL_DEREFERENCE", justification = "False positive. #1585")
-    public <T> SearchResult<T> search(UPnPSearchCriteria criteria) {
-        int offset = criteria.offset();
-        int count = criteria.count();
-
-        IndexType indexType = criteria.targetType();
-
-        // Early return if count is invalid or index type is null
-        if (count <= 0 || indexType == null) {
-            return new SearchResult<>(offset);
-        }
-
-        IndexSearcher searcher = indexManager.getSearcher(indexType);
-        if (searcher == null) {
-            return new SearchResult<>(offset);
-        }
-
-        // Optionally log search info
-        writeUPnPSerchLog(indexType, criteria);
-
-        try {
-            // Execute Lucene search with enough results for paging
-            TopDocs topDocs = searcher.search(criteria.parsedQuery(), offset + count);
-
-            // Calculate result bounds
-            int totalHits = util.round(topDocs.totalHits.value());
-            int start = Math.min(offset, totalHits);
-            int end = Math.min(start + count, totalHits);
-
-            // Dispatch by index type
-            if (IndexType.ARTIST_ID3 == indexType) {
-                return (SearchResult<T>) processDocuments(searcher, topDocs, start, end, indexType,
-                        com.tesshu.jpsonic.domain.model.Artist.class);
-            } else if (IndexType.ALBUM_ID3 == indexType) {
-                return (SearchResult<T>) processDocuments(searcher, topDocs, start, end, indexType,
-                        com.tesshu.jpsonic.domain.model.Album.class);
-            } else {
-                return (SearchResult<T>) processDocuments(searcher, topDocs, start, end, indexType,
-                        com.tesshu.jpsonic.domain.model.MediaFile.class);
-            }
-        } catch (IOException e) {
-            LOG.error("Failed to execute Lucene search.", e);
-        } finally {
-            // Always release resources
-            indexManager.release(indexType, searcher);
-        }
-        return new SearchResult<>(criteria.offset());
-    }
-
-    /**
-     * Generic method to extract documents, convert them to desired type, and add to
-     * result.
-     */
-    private <T> SearchResult<T> processDocuments(IndexSearcher searcher, TopDocs topDocs, int start,
-            int end, IndexType indexType, Class<T> clazz) throws IOException {
-        List<T> dist = new ArrayList<>();
-        for (int i = start; i < end; i++) {
-            Document doc = searcher.storedFields().document(topDocs.scoreDocs[i].doc);
-            util.addEntityIfPresent(dist, indexType, util.getId(doc), clazz);
-        }
-        int totalHits = util.round(topDocs.totalHits.value());
-        return new SearchResult<>(dist, start, totalHits);
-    }
-
-    private void writeUPnPSerchLog(IndexType indexType, UPnPSearchCriteria criteria) {
-        if (settingsFacade.get(SKeys.general.search.outputSearchQuery) && LOG.isInfoEnabled()) {
-            LOG
-                .info("UpnP: UpnP-compliant field search : {} -> query:{}, offset:{}, count:{}",
-                        indexType, criteria.input(), criteria.offset(), criteria.count());
-        }
     }
 
     /**
@@ -280,7 +216,7 @@ public class MediaSearchProvider implements LegacySearch, LegacyIndexedRandomize
             Document document = searcher.storedFields().document(docIds.get(randomIndex));
 
             // Convert the document ID and add to result via the callback
-            idToListCallback.accept(result, util.getId(document));
+            idToListCallback.accept(result, id(document));
 
             // Remove selected doc to avoid duplicates
             docIds.remove(randomIndex);
@@ -292,7 +228,7 @@ public class MediaSearchProvider implements LegacySearch, LegacyIndexedRandomize
     @SuppressWarnings("PMD.LambdaCanBeMethodReference") // false positive
     @Override
     public List<MediaFile> getRandomSongs(ShuffleSelectionParam criteria) {
-        IndexSearcher searcher = indexManager.getSearcher(IndexType.SONG);
+        IndexSearcher searcher = searcherAccessor.getSearcher(IndexType.SONG);
 
         // Return empty list if no searcher is available (e.g., on first startup)
         if (searcher == null) {
@@ -301,7 +237,7 @@ public class MediaSearchProvider implements LegacySearch, LegacyIndexedRandomize
 
         try {
             // Build query to fetch candidate songs for random selection
-            Query query = queryFactory.getRandomSongs(criteria);
+            Query query = legacyQueryFactory.getRandomSongs(criteria);
 
             // Create a random list of MediaFile objects using the callback
             return createRandomDocsList(criteria.getCount(), searcher, query,
@@ -312,7 +248,7 @@ public class MediaSearchProvider implements LegacySearch, LegacyIndexedRandomize
             LOG.error("Failed to search for random songs.", e);
         } finally {
             // Always release the searcher to prevent resource leaks
-            indexManager.release(IndexType.SONG, searcher);
+            searcherAccessor.release(IndexType.SONG, searcher);
         }
 
         // Return empty list if something went wrong
@@ -323,7 +259,7 @@ public class MediaSearchProvider implements LegacySearch, LegacyIndexedRandomize
     @Override
     public List<MediaFile> getRandomAlbums(int count, List<MusicFolder> musicFolders) {
         // Get Lucene IndexSearcher for albums
-        IndexSearcher searcher = indexManager.getSearcher(IndexType.ALBUM);
+        IndexSearcher searcher = searcherAccessor.getSearcher(IndexType.ALBUM);
 
         // Return empty list if searcher is unavailable (e.g., index not ready)
         if (searcher == null) {
@@ -344,7 +280,7 @@ public class MediaSearchProvider implements LegacySearch, LegacyIndexedRandomize
 
         } finally {
             // Ensure resources are properly released
-            indexManager.release(IndexType.ALBUM, searcher);
+            searcherAccessor.release(IndexType.ALBUM, searcher);
         }
 
         // Fallback: return empty list if exception occurs
@@ -399,7 +335,7 @@ public class MediaSearchProvider implements LegacySearch, LegacyIndexedRandomize
     @SuppressWarnings("PMD.LambdaCanBeMethodReference") // false positive
     public List<Album> getRandomAlbumsId3(int count, List<MusicFolder> musicFolders) {
         // Obtain IndexSearcher for ID3-based albums
-        IndexSearcher searcher = indexManager.getSearcher(IndexType.ALBUM_ID3);
+        IndexSearcher searcher = searcherAccessor.getSearcher(IndexType.ALBUM_ID3);
 
         // Return empty list if index is not available
         if (searcher == null) {
@@ -419,7 +355,7 @@ public class MediaSearchProvider implements LegacySearch, LegacyIndexedRandomize
 
         } finally {
             // Ensure the IndexSearcher is always released
-            indexManager.release(IndexType.ALBUM_ID3, searcher);
+            searcherAccessor.release(IndexType.ALBUM_ID3, searcher);
         }
 
         // Fallback in case of errors

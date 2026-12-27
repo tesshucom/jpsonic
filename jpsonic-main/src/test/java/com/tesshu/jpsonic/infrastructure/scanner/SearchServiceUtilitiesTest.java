@@ -149,15 +149,6 @@ class SearchServiceUtilitiesTest {
     }
 
     @Test
-    void testAddIgnoreNullCollectionObject() {
-        List<MediaFile> dist = new ArrayList<>();
-        utilities.addIgnoreNull(dist, null);
-        assertEquals(0, dist.size());
-        utilities.addIgnoreNull(dist, new MediaFile());
-        assertEquals(1, dist.size());
-    }
-
-    @Test
     void testAddIgnoreNullCollectionOfQIndexTypeInt() {
         List<MediaFile> dist = new ArrayList<>();
         Integer id = 99;
@@ -178,22 +169,6 @@ class SearchServiceUtilitiesTest {
         when(mediaFileDao.getMediaFile(id)).thenReturn(mediaFile);
         utilities.addMediaFileIfAnyMatch(dist, id);
         assertEquals(1, dist.size());
-    }
-
-    @Test
-    void testAddIgnoreNullParamSearchResultOfTIndexTypeIntClassOfT() {
-        Integer id = 99;
-        // com.tesshu.jpsonic.domain.model.MediaFile mediaFile = new
-        // com.tesshu.jpsonic.domain.model.MediaFile(
-        // 99, "pathString", 0, "format", "MUSIC", 256, 60, 9999, "artist", "album",
-        // "title",
-        // "albumArtist", 0, "genre", 2026, "thumbUri", "composer", "reading", "#",
-        // "comment");
-        List<com.tesshu.jpsonic.domain.model.MediaFile> dist = new ArrayList<>();
-        utilities
-            .addEntityIfPresent(dist, IndexType.SONG, id,
-                    com.tesshu.jpsonic.domain.model.MediaFile.class);
-        assertEquals(0, dist.size());
     }
 
     @Test

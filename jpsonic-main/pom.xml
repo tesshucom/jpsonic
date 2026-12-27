@@ -21,22 +21,6 @@
   <dependencies>
     <dependency>
       <groupId>com.tesshu.jpsonic</groupId>
-      <artifactId>subsonic-rest-api</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>com.tesshu.jpsonic</groupId>
-      <artifactId>airsonic-taglibs</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>com.tesshu.jpsonic</groupId>
-      <artifactId>jpsonic-domain</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>com.tesshu.jpsonic</groupId>
-      <artifactId>jpsonic-infrastructure</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>com.tesshu.jpsonic</groupId>
       <artifactId>jpsonic-infrastructure-test</artifactId>
       <scope>test</scope>
     </dependency>
@@ -46,19 +30,16 @@
     </dependency>
     <dependency>
       <groupId>com.tesshu.jpsonic</groupId>
-      <artifactId>jpsonic-feature</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>com.tesshu.jpsonic</groupId>
-      <artifactId>jpsonic-upnp-core</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>com.tesshu.jpsonic</groupId>
-      <artifactId>jpsonic-upnp-template</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>com.tesshu.jpsonic</groupId>
       <artifactId>jpsonic-upnp-content</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.tesshu.jpsonic</groupId>
+      <artifactId>jpsonic-subsonic-api-adapter</artifactId>
+    </dependency>
+
+    <dependency>
+      <groupId>com.tesshu.jpsonic</groupId>
+      <artifactId>airsonic-taglibs</artifactId>
     </dependency>
 
     <dependency>

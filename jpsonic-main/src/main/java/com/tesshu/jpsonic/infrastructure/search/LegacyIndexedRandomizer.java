@@ -9,18 +9,24 @@ import com.tesshu.jpsonic.persistence.param.ShuffleSelectionParam;
 
 public interface LegacyIndexedRandomizer {
 
+    // From Subsonic Controller
     List<MediaFile> getRandomSongs(ShuffleSelectionParam criteria);
 
-    List<MediaFile> getRandomAlbums(int count, List<MusicFolder> musicFolders);
-
+    // From Subsonic Controller
     List<Album> getRandomAlbumsId3(int count, List<MusicFolder> musicFolders);
 
+    // From Subsonic Controller
+    List<MediaFile> getSongsByGenres(String genres, long offset, long count,
+            List<MusicFolder> musicFolders, MediaFile.MediaType... types);
+
+    // From Subsonic Controller
     List<Album> getAlbumId3sByGenres(String genres, long offset, long count,
             List<MusicFolder> musicFolders);
 
+    // From Subsonic Controller, ajax
+    List<MediaFile> getRandomAlbums(int count, List<MusicFolder> musicFolders);
+
+    // From Subsonic Controller, web
     List<MediaFile> getAlbumsByGenres(String genres, long offset, long count,
             List<MusicFolder> musicFolders);
-
-    List<MediaFile> getSongsByGenres(String genres, long offset, long count,
-            List<MusicFolder> musicFolders, MediaFile.MediaType... types);
 }
