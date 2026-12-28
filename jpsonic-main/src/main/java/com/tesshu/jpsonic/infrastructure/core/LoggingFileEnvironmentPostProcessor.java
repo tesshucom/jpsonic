@@ -14,39 +14,36 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  *
- * (C) 2009 Sindre Mehus
- * (C) 2016 Airsonic Authors
- * (C) 2018 tesshucom
+ * (C) 2026 tesshucom
  */
 
 package com.tesshu.jpsonic.infrastructure.core;
 
-import java.util.Collections;
+import java.util.Map;
 
-import org.springframework.boot.context.event.ApplicationEnvironmentPreparedEvent;
+import org.springframework.boot.EnvironmentPostProcessor;
+import org.springframework.boot.SpringApplication;
 import org.springframework.boot.context.logging.LoggingApplicationListener;
 import org.springframework.boot.logging.LogFile;
-import org.springframework.context.ApplicationListener;
 import org.springframework.core.Ordered;
+import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.PropertySource;
 
-public class LoggingFileOverrideListener
-        implements ApplicationListener<ApplicationEnvironmentPreparedEvent>, Ordered {
+public class LoggingFileEnvironmentPostProcessor implements EnvironmentPostProcessor, Ordered {
 
     @Override
-    public void onApplicationEvent(ApplicationEnvironmentPreparedEvent event) {
-        @SuppressWarnings("rawtypes")
-        PropertySource ps = new MapPropertySource("LogFileLocationPS",
-                Collections
-                    .singletonMap(LogFile.FILE_NAME_PROPERTY,
-                            EnvironmentProvider.getInstance().getLogFilePath().toString()));
-        event.getEnvironment().getPropertySources().addLast(ps);
+    public void postProcessEnvironment(ConfigurableEnvironment environment,
+            SpringApplication application) {
+
+        String logFilePath = EnvironmentProvider.getInstance().getLogFilePath().toString();
+        PropertySource<Map<String, Object>> propertySource = new MapPropertySource(
+                "LogFileLocationPS", Map.of(LogFile.FILE_NAME_PROPERTY, logFilePath));
+        environment.getPropertySources().addLast(propertySource);
     }
 
     @Override
     public int getOrder() {
         return LoggingApplicationListener.DEFAULT_ORDER - 1;
     }
-
 }
