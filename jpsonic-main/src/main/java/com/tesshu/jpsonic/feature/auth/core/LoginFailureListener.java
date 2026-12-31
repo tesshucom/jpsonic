@@ -40,20 +40,17 @@ public class LoginFailureListener implements ApplicationListener<ApplicationEven
         }
 
         Object source = event.getSource();
-        if (!(source instanceof AbstractAuthenticationToken)) {
+        if (!(source instanceof AbstractAuthenticationToken token)) {
             return;
         }
 
-        AbstractAuthenticationToken token = (AbstractAuthenticationToken) source;
         Object details = token.getDetails();
-        if (!(details instanceof WebAuthenticationDetails)) {
+        if (!(details instanceof WebAuthenticationDetails webDetails)) {
             return;
         }
 
         if (LOG.isInfoEnabled()) {
-            LOG
-                .info("Login failed from ["
-                        + ((WebAuthenticationDetails) details).getRemoteAddress() + "]");
+            LOG.info("Login failed from [" + webDetails.getRemoteAddress() + "]");
         }
 
     }

@@ -86,8 +86,8 @@ class LegacyDatabaseStartupTest {
 
     private static boolean copyFilesRecusively(@NonNull final Path source, Path destDir) {
         Path sourceFileName = source.getFileName();
-        assert sourceFileName != null;
-        assert Files.isDirectory(destDir);
+        assert sourceFileName != null : "Unreachable case";
+        assert Files.isDirectory(destDir) : "Unreachable case";
 
         if (Files.isDirectory(source)) {
             final Path newDestDir = Path.of(destDir.toString(), sourceFileName.toString());

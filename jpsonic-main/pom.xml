@@ -34,7 +34,11 @@
     </dependency>
     <dependency>
       <groupId>com.tesshu.jpsonic</groupId>
-      <artifactId>jpsonic-subsonic-api-adapter</artifactId>
+      <artifactId>jpsonic-structed-adapter</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.tesshu.jpsonic</groupId>
+      <artifactId>jpsonic-subsonic-adapter</artifactId>
     </dependency>
 
     <dependency>
