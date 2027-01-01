@@ -26,12 +26,12 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 
-import com.tesshu.jpsonic.AbstractNeedsScan;
 import com.tesshu.jpsonic.domain.model.Artist;
 import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.model.MusicIndex;
 import com.tesshu.jpsonic.domain.provider.resource.ArtistProvider;
 import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
+import com.tesshu.jpsonic.infrastructure.scanner.AbstractNeedsScan;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,8 +43,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 class IndexId3ProcTest extends AbstractNeedsScan {
 
-    private static final List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> MUSIC_FOLDERS = Arrays
-        .asList(new com.tesshu.jpsonic.persistence.api.entity.MusicFolder(1,
+    private static final List<MusicFolder> MUSIC_FOLDERS = Arrays
+        .asList(new MusicFolder(1,
                 resolveBaseMediaPath("Sort/Compare"), "Artists", true, Instant.now(), 1, false));
 
     @Autowired
@@ -57,7 +57,7 @@ class IndexId3ProcTest extends AbstractNeedsScan {
     private SettingsFacade settingsFacade;
 
     @Override
-    public List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> getMusicFolders() {
+    public List<MusicFolder> getMusicFolders() {
         return MUSIC_FOLDERS;
     }
 
@@ -127,7 +127,7 @@ class IndexId3ProcTest extends AbstractNeedsScan {
     @Test
     void testGetDirectChildrenCount() {
 
-        List<MusicFolder> folders = musicFolderProvider.getGuestFolders();
+        List<MusicFolder> folders = musicFolderProvider.findGuestFolders();
 
         assertEquals(32, artistProvider.countArtists(folders));
 

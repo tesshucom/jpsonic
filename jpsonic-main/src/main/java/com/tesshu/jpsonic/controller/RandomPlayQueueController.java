@@ -21,8 +21,6 @@
 
 package com.tesshu.jpsonic.controller;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
-
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -31,14 +29,15 @@ import java.util.List;
 import java.util.Map;
 
 import com.tesshu.jpsonic.domain.language.StringUtil;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.infrastructure.collection.util.LegacyMap;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.persistence.api.entity.PlayQueue;
 import com.tesshu.jpsonic.persistence.api.entity.Player;
 import com.tesshu.jpsonic.persistence.core.entity.User;
 import com.tesshu.jpsonic.persistence.param.ShuffleSelectionParam;
 import com.tesshu.jpsonic.service.MediaFileService;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.PlayerService;
 import com.tesshu.jpsonic.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -65,18 +64,21 @@ public class RandomPlayQueueController {
 
     private static final String REQUEST_VALUE_ANY = "any";
 
-    private final MusicFolderService musicFolderService;
+    private final MusicFolderProvider musicFolderProvider;
     private final UserService userService;
     private final PlayerService playerService;
     private final MediaFileService mediaFileService;
+    private final DatabaseTime databaseTime;
 
-    public RandomPlayQueueController(MusicFolderService musicFolderService, UserService userService,
-            PlayerService playerService, MediaFileService mediaFileService) {
+    public RandomPlayQueueController(MusicFolderProvider musicFolderProvider,
+            UserService userService, PlayerService playerService, MediaFileService mediaFileService,
+            DatabaseTime databaseTime) {
         super();
-        this.musicFolderService = musicFolderService;
+        this.musicFolderProvider = musicFolderProvider;
         this.userService = userService;
         this.playerService = playerService;
         this.mediaFileService = mediaFileService;
+        this.databaseTime = databaseTime;
     }
 
     @PostMapping
@@ -181,7 +183,7 @@ public class RandomPlayQueueController {
         Instant minLastPlayedDate = null;
         Instant maxLastPlayedDate = null;
         // Handle the last played date filter
-        Instant lastPlayed = now();
+        Instant lastPlayed = databaseTime.now();
         switch (lastPlayedValue) {
         case REQUEST_VALUE_ANY:
             lastPlayed = null;
@@ -384,6 +386,6 @@ public class RandomPlayQueueController {
         if (selectedMusicFolderId == -1) {
             selectedMusicFolderId = null;
         }
-        return musicFolderService.getMusicFoldersForUser(username, selectedMusicFolderId);
+        return musicFolderProvider.findMusicFoldersForUser(username, selectedMusicFolderId);
     }
 }

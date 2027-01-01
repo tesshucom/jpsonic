@@ -23,10 +23,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.List;
 
-import com.tesshu.jpsonic.AbstractNeedsScan;
 import com.tesshu.jpsonic.domain.model.PodcastChannel;
 import com.tesshu.jpsonic.domain.model.PodcastEpisode;
 import com.tesshu.jpsonic.feature.upnp.content.ProcId;
+import com.tesshu.jpsonic.infrastructure.scanner.AbstractNeedsScan;
 import com.tesshu.jpsonic.persistence.base.DaoHelper;
 import com.tesshu.jpsonic.persistence.base.TemplateWrapper;
 import org.junit.jupiter.api.BeforeEach;

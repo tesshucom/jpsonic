@@ -22,6 +22,8 @@
 package com.tesshu.jpsonic.infrastructure.db;
 
 import java.nio.file.Path;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -54,40 +56,30 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 
 @Configuration
 @EnableTransactionManagement
-public class DatabaseConfiguration {
+class DatabaseConfiguration {
 
-    public static final long DS_CONNECTION_TIMEOUT = 60_000;
-    public static final int DS_MINIMUM_IDLE = 0;
-    public static final int DS_MAXIMUM_POOLSIZE = 8;
-    public static final long DS_MAX_LIFE_TIME = 1_800_000;
-    public static final long DS_IDLE_TIMEOUT = 300_000;
-    public static final long DS_KEEP_ALIVE_TIME = 0;
+    static final long DS_CONNECTION_TIMEOUT = 60_000;
+    static final int DS_MINIMUM_IDLE = 0;
+    static final int DS_MAXIMUM_POOLSIZE = 8;
+    static final long DS_MAX_LIFE_TIME = 1_800_000;
+    static final long DS_IDLE_TIMEOUT = 300_000;
+    static final long DS_KEEP_ALIVE_TIME = 0;
 
     private final Environment environment;
 
-    public static class ProfileNameConstants {
-
-        public static final String HOST = "host";
-        public static final String URL = "url";
-        public static final String JNDI = "jndi";
-
-        private ProfileNameConstants() {
-        }
-    }
-
-    public DatabaseConfiguration(Environment environment) {
+    DatabaseConfiguration(Environment environment) {
         this.environment = environment;
     }
 
     @Bean
-    public DataSourceTransactionManager transactionManager(DataSource dataSource) {
+    DataSourceTransactionManager transactionManager(DataSource dataSource) {
         return new DataSourceTransactionManager(dataSource);
     }
 
     @Primary
     @Bean
     @DependsOn("liquibase")
-    public DaoHelper legacyDaoHelper(DataSource dataSource) {
+    DaoHelper legacyDaoHelper(DataSource dataSource) {
         return environment.acceptsProfiles(Profiles.of(ProfileNameConstants.HOST))
                 ? new SmartLifecycleLegacyDaoHelper(new LegacyHsqlDaoHelper(dataSource))
                 : new GenericDaoHelper(dataSource);
@@ -96,7 +88,7 @@ public class DatabaseConfiguration {
     @Bean
     @ConditionalOnMissingBean
     @DependsOn("liquibase")
-    public DaoHelper daoHelper(DataSource dataSource) {
+    DaoHelper daoHelper(DataSource dataSource) {
         return new GenericDaoHelper(dataSource);
     }
 
@@ -118,7 +110,7 @@ public class DatabaseConfiguration {
 
     @Bean
     @Profile(ProfileNameConstants.HOST)
-    public DataSource legacyDataSource() {
+    DataSource legacyDataSource() {
         return new HikariDataSource(createConfig("org.hsqldb.jdbc.JDBCDriver",
                 EnvironmentProvider.getInstance().buildDefaultJDBCUrl(),
                 EnvironmentProvider.getInstance().getDefaultJDBCUsername(),
@@ -128,7 +120,7 @@ public class DatabaseConfiguration {
     @SuppressWarnings("PMD.UseObjectForClearerAPI") // Because it's spring API
     @Bean
     @Profile(ProfileNameConstants.URL)
-    public DataSource embedDataSource(@Value("${DatabaseConfigEmbedDriver}") String driver,
+    DataSource embedDataSource(@Value("${DatabaseConfigEmbedDriver}") String driver,
             @Value("${DatabaseConfigEmbedUrl}") String url,
             @Value("${DatabaseConfigEmbedUsername}") String username,
             @Value("${DatabaseConfigEmbedPassword}") String password) {
@@ -137,23 +129,23 @@ public class DatabaseConfiguration {
 
     @Bean
     @Profile(ProfileNameConstants.JNDI)
-    public DataSource jndiDataSource(@Value("${DatabaseConfigJNDIName}") String jndiName) {
+    DataSource jndiDataSource(@Value("${DatabaseConfigJNDIName}") String jndiName) {
         JndiDataSourceLookup jndiLookup = new JndiDataSourceLookup();
         return jndiLookup.getDataSource(jndiName);
     }
 
     @Bean
-    public Path rollbackFile() {
+    Path rollbackFile() {
         return EnvironmentProvider.getInstance().getRollbackFilePath();
     }
 
     @Bean
-    public String userTableQuote(@Value("${DatabaseUsertableQuote:}") String value) {
+    String userTableQuote(@Value("${DatabaseUsertableQuote:}") String value) {
         return value;
     }
 
     @Bean
-    public SpringLiquibase liquibase(DataSource dataSource,
+    SpringLiquibase liquibase(DataSource dataSource,
             @Value("${DatabaseMysqlMaxlength:512}") String mysqlVarcharLimit,
             String userTableQuote) {
         SpringLiquibase springLiquibase = new AirsonicSpringLiquibase();
@@ -167,12 +159,12 @@ public class DatabaseConfiguration {
         return springLiquibase;
     }
 
-    public static class SmartLifecycleLegacyDaoHelper implements DaoHelper, SmartLifecycle {
+    static class SmartLifecycleLegacyDaoHelper implements DaoHelper, SmartLifecycle {
 
         private final LegacyHsqlDaoHelper delegate;
         private final AtomicBoolean running = new AtomicBoolean(false);
 
-        public SmartLifecycleLegacyDaoHelper(LegacyHsqlDaoHelper delegate) {
+        SmartLifecycleLegacyDaoHelper(LegacyHsqlDaoHelper delegate) {
             this.delegate = delegate;
         }
 
@@ -217,10 +209,10 @@ public class DatabaseConfiguration {
         public DataSource getDataSource() {
             return delegate.getDataSource();
         }
+    }
 
-        @Override
-        public void checkpoint() {
-            delegate.checkpoint();
-        }
+    @Bean
+    DatabaseTime databaseTime() {
+        return () -> Instant.now().truncatedTo(ChronoUnit.MILLIS);
     }
 }

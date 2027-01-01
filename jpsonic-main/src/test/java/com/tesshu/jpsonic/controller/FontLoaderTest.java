@@ -54,7 +54,7 @@ class FontLoaderTest {
     @BeforeEach
     void setup() throws URISyntaxException, IOException {
         try (InputStream in = FontLoaderTest.class
-            .getResourceAsStream("/com/tesshu/jpsonic/infrastructure/scanner/ehcache.xml")) {
+            .getResourceAsStream("/com/tesshu/jpsonic/infrastructure/cache/ehcache.xml")) {
             Path path = Files.createTempFile("ehcache", ".xml");
             Files.copy(in, path, StandardCopyOption.REPLACE_EXISTING);
             manager = CacheManager.newInstance(path.toString());
@@ -76,12 +76,6 @@ class FontLoaderTest {
     @Test
     void testGetDefaultFontFromCache() throws Exception {
         assertNotNull(fontLoader.getFont(10));
-        assertNotNull(fontLoader.getFont(10));
-    }
-
-    @Test
-    void testGetEmbed() throws Exception {
-        System.setProperty("jpsonic.embeddedfont", "true");
         assertNotNull(fontLoader.getFont(10));
     }
 

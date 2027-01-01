@@ -31,6 +31,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import com.tesshu.jpsonic.SuppressLint;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.model.MusicFolderContent;
 import com.tesshu.jpsonic.domain.provider.resource.MediaFileProvider;
 import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
@@ -45,11 +46,9 @@ import com.tesshu.jpsonic.infrastructure.metadata.BuildInfoProvider;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.persistence.api.entity.InternetRadio;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.core.entity.User;
 import com.tesshu.jpsonic.persistence.core.entity.UserSettings;
 import com.tesshu.jpsonic.service.InternetRadioService;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -81,7 +80,6 @@ public class TopController {
                 ViewName.MORE.value());
 
     private final SettingsFacade settingsFacade;
-    private final MusicFolderService musicFolderService;
     private final UserService userService;
     private final ScannerStateProvider scannerStateProvider;
     private final MusicFolderProvider musicFolderProvider;
@@ -91,14 +89,13 @@ public class TopController {
     private final InternetRadioService internetRadioService;
     private final AirsonicLocaleResolver localeResolver;
 
-    public TopController(SettingsFacade settingsFacade, MusicFolderService musicFolderService,
-            UserService userService, ScannerStateProvider scannerStateProvider,
-            MusicFolderProvider musicFolderProvider, MusicIndexProvider musicIndexProvider,
-            MediaFileProvider mediaFileProvider, BuildInfoProvider buildInfoProvider,
-            InternetRadioService internetRadioService, AirsonicLocaleResolver localeResolver) {
+    public TopController(SettingsFacade settingsFacade, UserService userService,
+            ScannerStateProvider scannerStateProvider, MusicFolderProvider musicFolderProvider,
+            MusicIndexProvider musicIndexProvider, MediaFileProvider mediaFileProvider,
+            BuildInfoProvider buildInfoProvider, InternetRadioService internetRadioService,
+            AirsonicLocaleResolver localeResolver) {
         super();
         this.settingsFacade = settingsFacade;
-        this.musicFolderService = musicFolderService;
         this.userService = userService;
         this.scannerStateProvider = scannerStateProvider;
         this.musicFolderProvider = musicFolderProvider;
@@ -141,7 +138,7 @@ public class TopController {
         }
 
         String username = userService.getCurrentUsernameStrict(request);
-        List<MusicFolder> allMusicFolders = musicFolderService.getMusicFoldersForUser(username);
+        List<MusicFolder> allMusicFolders = musicFolderProvider.findMusicFoldersForUser(username);
         boolean musicFolderChanged = saveSelectedMusicFolder(request);
         map.put("musicFolderChanged", musicFolderChanged);
         MusicFolder selectedMusicFolder = userService.getSelectedMusicFolder(username);
@@ -161,13 +158,9 @@ public class TopController {
 
         List<MusicFolder> musicFoldersToUse = selectedMusicFolder == null ? allMusicFolders
                 : Collections.singletonList(selectedMusicFolder);
-        List<com.tesshu.jpsonic.domain.model.MusicFolder> folders = musicFoldersToUse
-            .stream()
-            .map(MusicFolder::getId)
-            .map(musicFolderProvider::requireMusicFolder)
-            .toList();
-        MusicFolderContent musicFolderContent = musicIndexProvider.findMusicFolderContent(folders);
-        map.put("shortcuts", mediaFileProvider.findShortcuts(folders));
+        MusicFolderContent musicFolderContent = musicIndexProvider
+            .findMusicFolderContent(musicFoldersToUse);
+        map.put("shortcuts", mediaFileProvider.findShortcuts(musicFoldersToUse));
         map.put("indexedArtists", musicFolderContent.indexedArtists());
         map.put("singleSongs", musicFolderContent.singleSongs());
         map.put("indexes", musicFolderContent.indexedArtists().keySet());
@@ -201,7 +194,7 @@ public class TopController {
         String username = userService.getCurrentUsernameStrict(request);
 
         // When was music folder(s) on disk last changed?
-        List<MusicFolder> allMusicFolders = musicFolderService.getMusicFoldersForUser(username);
+        List<MusicFolder> allMusicFolders = musicFolderProvider.findMusicFoldersForUser(username);
         MusicFolder selectedMusicFolder = userService.getSelectedMusicFolder(username);
         if (selectedMusicFolder == null) {
             for (MusicFolder musicFolder : allMusicFolders) {
@@ -225,7 +218,7 @@ public class TopController {
 
         // When was music folder table last changed?
         for (MusicFolder musicFolder : allMusicFolders) {
-            lastModified = Math.max(lastModified, musicFolder.getChanged().toEpochMilli());
+            lastModified = Math.max(lastModified, musicFolder.changed().toEpochMilli());
         }
 
         // When was internet radio table last changed?

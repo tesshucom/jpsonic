@@ -43,17 +43,17 @@ import java.util.stream.Stream;
 
 import com.tesshu.jpsonic.SuppressFBWarnings;
 import com.tesshu.jpsonic.domain.language.StringUtil;
+import com.tesshu.jpsonic.domain.model.FolderStatistics;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
+import com.tesshu.jpsonic.domain.provider.resource.FolderStatisticsProvider;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.infrastructure.collection.util.LegacyMap;
 import com.tesshu.jpsonic.infrastructure.core.EnvironmentProvider;
 import com.tesshu.jpsonic.infrastructure.core.EnvironmentProvider.DirectoryInfo;
 import com.tesshu.jpsonic.infrastructure.core.EnvironmentProvider.LocaleInfo;
-import com.tesshu.jpsonic.infrastructure.db.DatabaseConfiguration.ProfileNameConstants;
+import com.tesshu.jpsonic.infrastructure.db.ProfileNameConstants;
 import com.tesshu.jpsonic.infrastructure.filesystem.PathInspector;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.base.DaoHelper;
-import com.tesshu.jpsonic.persistence.core.entity.MediaLibraryStatistics;
-import com.tesshu.jpsonic.persistence.core.repository.StaticsDao;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.UserService;
 import com.tesshu.jpsonic.service.metadata.FFmpeg;
 import jakarta.servlet.http.HttpServletRequest;
@@ -78,21 +78,22 @@ public class InternalHelpController {
 
     private static final Logger LOG = LoggerFactory.getLogger(InternalHelpController.class);
 
-    private final MusicFolderService musicFolderService;
+    private final MusicFolderProvider musicFolderProvider;
     private final UserService userService;
     private final DaoHelper daoHelper;
     private final Environment environment;
-    private final StaticsDao staticsDao;
+    private final FolderStatisticsProvider folderStatisticsProvider;
     private final FFmpeg ffmpeg;
 
-    public InternalHelpController(UserService userService, MusicFolderService musicFolderService,
-            DaoHelper daoHelper, Environment environment, StaticsDao staticsDao, FFmpeg ffmpeg) {
+    public InternalHelpController(UserService userService, MusicFolderProvider musicFolderProvider,
+            DaoHelper daoHelper, Environment environment,
+            FolderStatisticsProvider folderStatisticsProvider, FFmpeg ffmpeg) {
         super();
         this.userService = userService;
-        this.musicFolderService = musicFolderService;
+        this.musicFolderProvider = musicFolderProvider;
         this.daoHelper = daoHelper;
         this.environment = environment;
-        this.staticsDao = staticsDao;
+        this.folderStatisticsProvider = folderStatisticsProvider;
         this.ffmpeg = ffmpeg;
     }
 
@@ -131,22 +132,22 @@ public class InternalHelpController {
     }
 
     private void gatherStats(Map<String, Object> map) {
-        List<MusicFolder> folders = musicFolderService.getAllMusicFolders();
-        List<MediaLibraryStatistics> stats = staticsDao.getRecentMediaLibraryStatistics();
+        List<MusicFolder> folders = musicFolderProvider.findAllMusicFolders();
+        List<FolderStatistics> stats = folderStatisticsProvider.findRecentFolderStatistics();
         List<StatsVO> result = new ArrayList<>();
         folders.forEach(folder -> {
             stats
                 .stream()
-                .filter(stat -> stat.getFolderId() == folder.getId())
+                .filter(stat -> stat.folderId() == folder.id())
                 .findFirst()
                 .ifPresent(stat -> {
                     StatsVO vo = new StatsVO(
-                            LocalDateTime.ofInstant(stat.getExecuted(), ZoneId.systemDefault()),
-                            folder.getName(), stat.getArtistCount(), stat.getAlbumCount(),
-                            stat.getSongCount(), stat.getVideoCount(),
+                            LocalDateTime.ofInstant(stat.executed(), ZoneId.systemDefault()),
+                            folder.name(), stat.artistCount(), stat.albumCount(), stat.songCount(),
+                            stat.videoCount(),
                             com.tesshu.jpsonic.util.StringUtil
-                                .formatDurationHMMSS(stat.getTotalDuration()),
-                            PathInspector.byteCountToDisplaySize(stat.getTotalSize()));
+                                .formatDurationHMMSS(stat.totalDuration()),
+                            PathInspector.byteCountToDisplaySize(stat.totalSize()));
                     result.add(vo);
                 });
         });
@@ -243,11 +244,11 @@ public class InternalHelpController {
         map.put("fsHomeTotalSpace", PathInspector.byteCountToDisplaySize(info.totalSpaceBytes()));
 
         SortedMap<String, FileStatistics> fsMusicFolderStatistics = new TreeMap<>();
-        for (MusicFolder folder : musicFolderService.getAllMusicFolders()) {
+        for (MusicFolder folder : musicFolderProvider.findAllMusicFolders()) {
             FileStatistics stat = new FileStatistics();
             stat.setFromPath(folder.toPath());
-            stat.setName(folder.getName());
-            fsMusicFolderStatistics.put(folder.getName(), stat);
+            stat.setName(folder.name());
+            fsMusicFolderStatistics.put(folder.name(), stat);
         }
         map.put("fsMusicFolderStatistics", fsMusicFolderStatistics);
     }

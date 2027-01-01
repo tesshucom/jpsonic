@@ -19,8 +19,6 @@
 
 package com.tesshu.jpsonic.service;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
-
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -33,6 +31,7 @@ import javax.imageio.ImageIO;
 import com.tesshu.jpsonic.controller.CoverArtController;
 import com.tesshu.jpsonic.controller.ViewName;
 import com.tesshu.jpsonic.domain.system.AvatarScheme;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.infrastructure.filesystem.MediaTypeDetector;
 import com.tesshu.jpsonic.infrastructure.filesystem.PathInspector;
 import com.tesshu.jpsonic.persistence.api.entity.Avatar;
@@ -53,9 +52,11 @@ public class AvatarService {
     private static final int MAX_AVATAR_SIZE = 64;
 
     private final AvatarDao avatarDao;
+    private final DatabaseTime databaseTime;
 
-    public AvatarService(AvatarDao avatarDao) {
+    public AvatarService(AvatarDao avatarDao, DatabaseTime databaseTime) {
         this.avatarDao = avatarDao;
+        this.databaseTime = databaseTime;
     }
 
     /**
@@ -139,7 +140,8 @@ public class AvatarService {
             mimeType = MediaTypeDetector.getMimeType("jpeg");
             resized = true;
         }
-        Avatar avatar = new Avatar(0, fileName, now(), mimeType, width, height, imageData);
+        Avatar avatar = new Avatar(0, fileName, databaseTime.now(), mimeType, width, height,
+                imageData);
         setCustomAvatar(avatar, username);
         if (LOG.isInfoEnabled()) {
             LOG

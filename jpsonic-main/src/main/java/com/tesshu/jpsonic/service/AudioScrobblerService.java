@@ -24,6 +24,7 @@ package com.tesshu.jpsonic.service;
 import java.time.Instant;
 import java.util.concurrent.Executor;
 
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.persistence.core.entity.UserSettings;
 import com.tesshu.jpsonic.service.scrobbler.LastFMScrobbler;
@@ -44,15 +45,18 @@ public class AudioScrobblerService {
     private final UserService userService;
     private final Executor shortExecutor;
     private final ObjectMapper objectMapper;
+    private final DatabaseTime databaseTime;
 
     private LastFMScrobbler lastFMScrobbler;
     private ListenBrainzScrobbler listenBrainzScrobbler;
 
     public AudioScrobblerService(UserService userService,
-            @Qualifier("shortExecutor") Executor shortExecutor, ObjectMapper objectMapper) {
+            @Qualifier("shortExecutor") Executor shortExecutor, ObjectMapper objectMapper,
+            DatabaseTime databaseTime) {
         this.userService = userService;
         this.shortExecutor = shortExecutor;
         this.objectMapper = objectMapper;
+        this.databaseTime = databaseTime;
     }
 
     /**
@@ -73,7 +77,7 @@ public class AudioScrobblerService {
         if (userSettings.isLastFmEnabled() && userSettings.getLastFmUsername() != null
                 && userSettings.getLastFmPassword() != null) {
             if (lastFMScrobbler == null) {
-                lastFMScrobbler = new LastFMScrobbler();
+                lastFMScrobbler = new LastFMScrobbler(databaseTime);
             }
             lastFMScrobbler
                 .register(mediaFile, userSettings.getLastFmUsername(),
@@ -82,7 +86,7 @@ public class AudioScrobblerService {
 
         if (userSettings.isListenBrainzEnabled() && userSettings.getListenBrainzToken() != null) {
             if (listenBrainzScrobbler == null) {
-                listenBrainzScrobbler = new ListenBrainzScrobbler(objectMapper);
+                listenBrainzScrobbler = new ListenBrainzScrobbler(objectMapper, databaseTime);
             }
             listenBrainzScrobbler
                 .register(mediaFile, userSettings.getListenBrainzToken(), submission, time,

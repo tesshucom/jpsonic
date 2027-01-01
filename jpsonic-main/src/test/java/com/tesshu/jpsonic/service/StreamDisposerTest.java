@@ -30,6 +30,7 @@ import static org.mockito.Mockito.when;
 
 import java.util.List;
 
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.service.StatusService.TransferStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,7 +43,7 @@ class StreamDisposerTest {
 
     @BeforeEach
     void setup() {
-        statusService = spy(new StatusService(null));
+        statusService = spy(new StatusService(null, DatabaseTimeTestUtils.createDatabaseTime()));
         disposer = new StreamDisposer(statusService);
     }
 

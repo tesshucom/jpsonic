@@ -20,8 +20,8 @@
 package com.tesshu.jpsonic.adapter.resource;
 
 import com.tesshu.jpsonic.domain.model.MediaFile;
-import com.tesshu.jpsonic.feature.filesystem.LibraryAccessPolicy;
 import com.tesshu.jpsonic.feature.filesystem.MediaAccessAuthorizer;
+import com.tesshu.jpsonic.infrastructure.filesystem.LibraryAccessPolicy;
 import org.springframework.stereotype.Component;
 
 @Component

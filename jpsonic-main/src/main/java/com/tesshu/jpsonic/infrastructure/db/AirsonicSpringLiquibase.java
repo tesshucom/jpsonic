@@ -42,7 +42,7 @@ import liquibase.ui.LoggerUIService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-public class AirsonicSpringLiquibase extends SpringLiquibase {
+class AirsonicSpringLiquibase extends SpringLiquibase {
 
     private static final Logger LOG = LoggerFactory.getLogger(AirsonicSpringLiquibase.class);
 

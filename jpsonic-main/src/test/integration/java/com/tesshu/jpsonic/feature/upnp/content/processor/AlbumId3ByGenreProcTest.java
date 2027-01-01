@@ -27,10 +27,12 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 
-import com.tesshu.jpsonic.AbstractNeedsScan;
 import com.tesshu.jpsonic.domain.model.Genre;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.feature.upnp.UPnPSKeys;
 import com.tesshu.jpsonic.feature.upnp.content.ProcId;
+import com.tesshu.jpsonic.infrastructure.scanner.AbstractNeedsScan;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Nested;
@@ -47,15 +49,15 @@ import org.springframework.boot.test.context.SpringBootTest;
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class AlbumId3ByGenreProcTest extends AbstractNeedsScan {
 
-    private static final List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> MUSIC_FOLDERS = Arrays
-        .asList(new com.tesshu.jpsonic.persistence.api.entity.MusicFolder(1,
+    private static final List<MusicFolder> MUSIC_FOLDERS = Arrays
+        .asList(new MusicFolder(1,
                 resolveBaseMediaPath("MultiGenre"), "Genres", true, Instant.now(), 1, false));
 
     @Autowired
     private AlbumId3ByGenreProc proc;
 
     @Override
-    public List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> getMusicFolders() {
+    public List<MusicFolder> getMusicFolders() {
         return MUSIC_FOLDERS;
     }
 

@@ -28,11 +28,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.time.Instant;
 import java.util.List;
 
-import com.tesshu.jpsonic.AbstractNeedsScan;
 import com.tesshu.jpsonic.domain.model.MediaFile;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.feature.upnp.content.processor.composite.IndexOrSong;
 import com.tesshu.jpsonic.infrastructure.core.DisabledOnWindowsJdk21OrEarlier;
 import com.tesshu.jpsonic.infrastructure.core.NeedsTranscode;
+import com.tesshu.jpsonic.infrastructure.scanner.AbstractNeedsScan;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.ClassOrderer;
 import org.junit.jupiter.api.Nested;
@@ -53,7 +54,7 @@ class IndexProc2Test {
     @Nested
     class MessyFileStructureTest extends AbstractNeedsScan {
 
-        private static final com.tesshu.jpsonic.persistence.api.entity.MusicFolder MUSIC_FOLDER = new com.tesshu.jpsonic.persistence.api.entity.MusicFolder(
+        private static final MusicFolder MUSIC_FOLDER = new MusicFolder(
                 0, resolveBaseMediaPath("Browsing/MessyFileStructure/Folder"), "Folder", true,
                 Instant.now(), 1, false);
 
@@ -61,7 +62,7 @@ class IndexProc2Test {
         private IndexProc indexProc;
 
         @Override
-        public List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> getMusicFolders() {
+        public List<MusicFolder> getMusicFolders() {
             return List.of(MUSIC_FOLDER);
         }
 

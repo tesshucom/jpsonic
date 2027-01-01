@@ -1,7 +1,7 @@
 package com.tesshu.jpsonic.service;
 
+import static com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils.now;
 import static com.tesshu.jpsonic.service.ServiceMockUtils.mock;
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.verify;
@@ -18,8 +18,10 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.infrastructure.filesystem.FileOperations;
 import com.tesshu.jpsonic.infrastructure.filesystem.ScanningExclusionPolicy;
+import com.tesshu.jpsonic.infrastructure.scanner.ExternalComparators;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
@@ -27,9 +29,9 @@ import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.persistence.api.entity.Playlist;
 import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao;
 import com.tesshu.jpsonic.persistence.api.repository.PlaylistDao;
-import com.tesshu.jpsonic.persistence.core.repository.UserDao;
 import com.tesshu.jpsonic.service.playlist.DefaultPlaylistExportHandler;
 import com.tesshu.jpsonic.service.playlist.DefaultPlaylistImportHandler;
+import com.tesshu.jpsonic.service.playlist.PlaylistImportHandler;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.output.ByteArrayOutputStream;
 import org.apache.commons.lang3.builder.EqualsBuilder;
@@ -70,7 +72,8 @@ class PlaylistServiceTest {
                     mock(UserService.class), settingsFacade,
                     new ScanningExclusionPolicy(settingsFacade),
                     Arrays.asList(new DefaultPlaylistExportHandler(mediaFileDao)),
-                    Collections.emptyList(), null, null);
+                    Collections.emptyList(), mock(ExternalComparators.class),
+                    DatabaseTimeTestUtils.createDatabaseTime());
         }
 
         @Test
@@ -144,13 +147,16 @@ class PlaylistServiceTest {
         void setup() {
             playlistDao = mock(PlaylistDao.class);
             mediaFileService = mock(MediaFileService.class);
-            DefaultPlaylistImportHandler importHandler = new DefaultPlaylistImportHandler(
+            PlaylistImportHandler importHandler = new DefaultPlaylistImportHandler(
                     mediaFileService);
             SettingsFacade settingsFacade = SettingsFacadeBuilder.create().build();
-            playlistService = new PlaylistService(mock(MediaFileDao.class), playlistDao,
+            MediaFileDao mediaFileDao = mock(MediaFileDao.class);
+            playlistService = new PlaylistService(mediaFileDao, playlistDao,
                     mock(UserService.class), settingsFacade,
-                    new ScanningExclusionPolicy(settingsFacade), Collections.emptyList(),
-                    Arrays.asList(importHandler), null, null);
+                    new ScanningExclusionPolicy(settingsFacade),
+                    Arrays.asList(new DefaultPlaylistExportHandler(mediaFileDao)),
+                    List.of(importHandler), mock(ExternalComparators.class),
+                    DatabaseTimeTestUtils.createDatabaseTime());
             actual = ArgumentCaptor.forClass(Playlist.class);
             medias = ArgumentCaptor.forClass(List.class);
         }
@@ -356,13 +362,15 @@ class PlaylistServiceTest {
         void init() {
             playlistDao = mock(PlaylistDao.class);
             mediaFileService = mock(MediaFileService.class);
-            UserService userService = new UserService(mock(UserDao.class),
-                    mock(MusicFolderService.class));
             DefaultPlaylistImportHandler importHandler = new DefaultPlaylistImportHandler(
                     mediaFileService);
-            playlistService = new PlaylistService(mock(MediaFileDao.class), playlistDao,
-                    userService, settingsFacade, new ScanningExclusionPolicy(settingsFacade),
-                    Collections.emptyList(), Arrays.asList(importHandler), null, null);
+            MediaFileDao mediaFileDao = mock(MediaFileDao.class);
+            playlistService = new PlaylistService(mediaFileDao, playlistDao,
+                    mock(UserService.class), settingsFacade,
+                    new ScanningExclusionPolicy(settingsFacade),
+                    Arrays.asList(new DefaultPlaylistExportHandler(mediaFileDao)),
+                    List.of(importHandler), mock(ExternalComparators.class),
+                    DatabaseTimeTestUtils.createDatabaseTime());
         }
 
         @Test

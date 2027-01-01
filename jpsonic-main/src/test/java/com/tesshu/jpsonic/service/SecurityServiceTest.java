@@ -29,9 +29,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.concurrent.ExecutionException;
 
 import com.tesshu.jpsonic.controller.WebFontUtils;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
+import com.tesshu.jpsonic.domain.registrar.MusicFolderRegistrar;
 import com.tesshu.jpsonic.domain.system.AlbumListType;
 import com.tesshu.jpsonic.domain.system.FontScheme;
 import com.tesshu.jpsonic.domain.system.SpeechToTextLangScheme;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.persistence.core.entity.UserSettings;
 import com.tesshu.jpsonic.persistence.core.repository.UserDao;
 import org.junit.jupiter.api.Assertions;
@@ -51,8 +54,8 @@ class SecurityServiceTest {
 
     @BeforeEach
     void setup() {
-        MusicFolderService musicFolderService = mock(MusicFolderService.class);
-        userService = new UserService(mock(UserDao.class), musicFolderService);
+        userService = new UserService(mock(UserDao.class), mock(MusicFolderProvider.class),
+                mock(MusicFolderRegistrar.class), DatabaseTimeTestUtils.createDatabaseTime());
     }
 
     @Nested

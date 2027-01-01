@@ -21,17 +21,18 @@
 
 package com.tesshu.jpsonic.service;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 import com.tesshu.jpsonic.controller.WebFontUtils;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
+import com.tesshu.jpsonic.domain.registrar.MusicFolderRegistrar;
 import com.tesshu.jpsonic.domain.system.AlbumListType;
 import com.tesshu.jpsonic.domain.system.FontScheme;
 import com.tesshu.jpsonic.domain.system.SpeechToTextLangScheme;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.persistence.core.entity.User;
 import com.tesshu.jpsonic.persistence.core.entity.UserSettings;
 import com.tesshu.jpsonic.persistence.core.repository.UserDao;
@@ -60,18 +61,23 @@ import org.springframework.stereotype.Service;
  * </p>
  */
 @Service
-@DependsOn("musicFolderService")
+@DependsOn("musicFolderProvider")
 public class UserService implements UserDetailsService {
 
     private static final Logger LOG = LoggerFactory.getLogger(UserService.class);
 
     private final UserDao userDao;
-    private final MusicFolderService musicFolderService;
+    private final MusicFolderProvider musicFolderProvider;
+    private final MusicFolderRegistrar musicFolderRegistrar;
+    private final DatabaseTime databaseTime;
 
-    public UserService(UserDao userDao, MusicFolderService musicFolderService) {
+    public UserService(UserDao userDao, MusicFolderProvider musicFolderProvider,
+            MusicFolderRegistrar musicFolderRegistrar, DatabaseTime databaseTime) {
         super();
         this.userDao = userDao;
-        this.musicFolderService = musicFolderService;
+        this.musicFolderProvider = musicFolderProvider;
+        this.musicFolderRegistrar = musicFolderRegistrar;
+        this.databaseTime = databaseTime;
     }
 
     /**
@@ -89,7 +95,7 @@ public class UserService implements UserDetailsService {
     private @NonNull UserSettings createDefaultUserSettings(String username) {
 
         UserSettings settings = new UserSettings(username);
-        settings.setChanged(now());
+        settings.setChanged(databaseTime.now());
 
         // settings for desktop PC
         settings.setKeyboardShortcutsEnabled(true);
@@ -291,9 +297,9 @@ public class UserService implements UserDetailsService {
      */
     public void createUser(User user) {
         userDao.createUser(user);
-        musicFolderService
+        musicFolderRegistrar
             .setMusicFoldersForUser(user.getUsername(),
-                    MusicFolder.toIdList(musicFolderService.getAllMusicFolders()));
+                    MusicFolder.toIdList(musicFolderProvider.findAllMusicFolders()));
         if (LOG.isInfoEnabled()) {
             LOG.info("Created user " + user.getUsername());
         }
@@ -348,7 +354,8 @@ public class UserService implements UserDetailsService {
      */
     @Nullable
     MusicFolder resolveAllowedMusicFolder(MusicFolder musicFolder, String username) {
-        List<MusicFolder> allowedMusicFolders = musicFolderService.getMusicFoldersForUser(username);
+        List<MusicFolder> allowedMusicFolders = musicFolderProvider
+            .findMusicFoldersForUser(username);
         return allowedMusicFolders.contains(musicFolder) ? musicFolder : null;
     }
 
@@ -358,8 +365,9 @@ public class UserService implements UserDetailsService {
      */
     public @Nullable MusicFolder getSelectedMusicFolder(String username) {
         UserSettings settings = getUserSettings(username);
-        MusicFolder musicFolder = musicFolderService
-            .getMusicFolderById(settings.getSelectedMusicFolderId());
-        return resolveAllowedMusicFolder(musicFolder, username);
+        return musicFolderProvider
+            .findMusicFolder(settings.getSelectedMusicFolderId())
+            .map(musicFolder -> resolveAllowedMusicFolder(musicFolder, username))
+            .orElse(null);
     }
 }

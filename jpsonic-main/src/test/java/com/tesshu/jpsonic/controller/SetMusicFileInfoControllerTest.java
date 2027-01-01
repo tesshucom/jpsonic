@@ -24,20 +24,14 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.util.concurrent.ExecutionException;
 
-import com.tesshu.jpsonic.feature.filesystem.LibraryAccessPolicy;
-import com.tesshu.jpsonic.infrastructure.filesystem.ScanningExclusionPolicy;
-import com.tesshu.jpsonic.infrastructure.language.MetadataReadingProcessor;
-import com.tesshu.jpsonic.infrastructure.scanner.ScannerStateServiceImpl;
+import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
+import com.tesshu.jpsonic.domain.registrar.MediaFileRegistrar;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.infrastructure.scanner.WritableMediaFileService;
-import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
-import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.persistence.api.repository.AlbumDao;
 import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao;
-import com.tesshu.jpsonic.service.MediaFileCache;
 import com.tesshu.jpsonic.service.MediaFileService;
-import com.tesshu.jpsonic.service.metadata.MusicParser;
-import com.tesshu.jpsonic.service.metadata.VideoParser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -56,7 +50,8 @@ class SetMusicFileInfoControllerTest {
     private static final int ID = 0;
     private static final String PATH = "pathString";
     private MediaFileDao mediaFileDao;
-    private ScannerStateServiceImpl scannerStateService;
+    private MediaFileRegistrar mediaFileRegistrar;
+    private ScannerStateProvider scannerStateService;
     private SetMusicFileInfoController controller;
     private MockMvc mockMvc;
 
@@ -67,18 +62,14 @@ class SetMusicFileInfoControllerTest {
         album.setId(ID);
         album.setPathString(PATH);
         Mockito.when(mediaFileService.getMediaFileStrict(ID)).thenReturn(album);
-
-        SettingsFacade settingsFacade = SettingsFacadeBuilder.create().build();
-
         mediaFileDao = mock(MediaFileDao.class);
-        scannerStateService = mock(ScannerStateServiceImpl.class);
+        mediaFileRegistrar = mock(MediaFileRegistrar.class);
+        scannerStateService = mock(ScannerStateProvider.class);
         WritableMediaFileService writableMediaFileService = new WritableMediaFileService(
-                mediaFileDao, scannerStateService, mock(MediaFileService.class),
-                mock(AlbumDao.class), mock(MediaFileCache.class), mock(MusicParser.class),
-                mock(VideoParser.class), settingsFacade, mock(LibraryAccessPolicy.class),
-                new ScanningExclusionPolicy(settingsFacade), mock(MetadataReadingProcessor.class),
-                null, null);
-        controller = new SetMusicFileInfoController(mediaFileService, writableMediaFileService);
+                mediaFileDao, scannerStateService, mediaFileService, mock(AlbumDao.class),
+                DatabaseTimeTestUtils.createDatabaseTime());
+        controller = new SetMusicFileInfoController(mediaFileService, writableMediaFileService,
+                mediaFileRegistrar);
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
@@ -108,7 +99,7 @@ class SetMusicFileInfoControllerTest {
             request.addParameter(Attributes.Request.COMMENT.value(), comment);
 
             controller.post(request);
-            Mockito.verify(mediaFileDao, Mockito.times(1)).updateComment(PATH, comment);
+            Mockito.verify(mediaFileRegistrar, Mockito.times(1)).updateComment(ID, comment);
         }
 
         @Test
@@ -121,7 +112,7 @@ class SetMusicFileInfoControllerTest {
 
             Mockito.when(scannerStateService.isScanning()).thenReturn(true);
             controller.post(request);
-            Mockito.verify(mediaFileDao, Mockito.times(1)).updateComment(PATH, comment);
+            Mockito.verify(mediaFileRegistrar, Mockito.times(1)).updateComment(ID, comment);
         }
     }
 

@@ -24,10 +24,10 @@ package com.tesshu.jpsonic.service.metadata;
 import java.nio.file.Path;
 import java.util.List;
 
+import com.tesshu.jpsonic.domain.model.MusicFolder;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.infrastructure.filesystem.PathInspector;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import org.apache.commons.lang3.StringUtils;
 import org.checkerframework.checker.nullness.qual.NonNull;
 
@@ -35,7 +35,11 @@ import org.checkerframework.checker.nullness.qual.NonNull;
  * Parses meta data from media files.
  *
  * @author Sindre Mehus
+ * @deprecated This method mixes metadata parsing with tag-writing
+ *             responsibilities. Separate read and write operations into
+ *             dedicated abstractions.
  */
+@Deprecated
 public abstract class MetaDataParser {
 
     /**
@@ -158,7 +162,7 @@ public abstract class MetaDataParser {
     }
 
     protected boolean isRoot(Path path) {
-        List<MusicFolder> folders = getMusicFolderService().getAllMusicFolders(false, true);
+        List<MusicFolder> folders = getMusicFolderProvider().findAllMusicFolders();
         for (MusicFolder folder : folders) {
             if (path.equals(folder.toPath())) {
                 return true;
@@ -167,7 +171,7 @@ public abstract class MetaDataParser {
         return false;
     }
 
-    protected abstract MusicFolderService getMusicFolderService();
+    protected abstract MusicFolderProvider getMusicFolderProvider();
 
     /**
      * Removes any prefixed track number from the given title string.

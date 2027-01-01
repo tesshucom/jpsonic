@@ -31,6 +31,7 @@ import java.util.stream.Collectors;
 
 import com.tesshu.jpsonic.domain.contract.Indexable;
 import com.tesshu.jpsonic.domain.contract.Orderable;
+import com.tesshu.jpsonic.domain.contract.Pathable;
 import com.tesshu.jpsonic.infrastructure.filesystem.PathInspector;
 import com.tesshu.jpsonic.util.PlayerUtils;
 import com.tesshu.jpsonic.util.StringUtil;
@@ -44,7 +45,7 @@ import org.checkerframework.checker.nullness.qual.Nullable;
  */
 // Will change from non-sealed to final in the future.
 @SuppressWarnings("PMD.AvoidFieldNameMatchingMethodName")
-public class MediaFile implements Orderable, Indexable {
+public class MediaFile implements Orderable, Indexable, Pathable {
 
     private int id;
     private String pathString;
@@ -170,6 +171,7 @@ public class MediaFile implements Orderable, Indexable {
         this.id = id;
     }
 
+    @Override
     public String getPathString() {
         return pathString;
     }
@@ -184,10 +186,6 @@ public class MediaFile implements Orderable, Indexable {
 
     public void setFolder(String folder) {
         this.folder = folder;
-    }
-
-    public Path toPath() {
-        return Path.of(pathString);
     }
 
     public boolean exists() {

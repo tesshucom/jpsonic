@@ -21,7 +21,6 @@
 
 package com.tesshu.jpsonic.controller;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 import static org.apache.commons.lang3.StringUtils.isEmpty;
 
 import java.time.LocalDateTime;
@@ -40,9 +39,12 @@ import com.tesshu.jpsonic.controller.form.DLNASettingsCommand;
 import com.tesshu.jpsonic.controller.form.DLNASettingsCommand.SubMenuItemRowInfo;
 import com.tesshu.jpsonic.domain.model.AuthKey;
 import com.tesshu.jpsonic.domain.model.MenuItem.ViewType;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.model.TranscodingDefinition.BitRateLimit;
 import com.tesshu.jpsonic.domain.provider.master.YearInterval;
 import com.tesshu.jpsonic.domain.provider.master.YearMasterCriteria.YearMasterSort;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
+import com.tesshu.jpsonic.domain.registrar.MusicFolderRegistrar;
 import com.tesshu.jpsonic.domain.system.MenuItemId;
 import com.tesshu.jpsonic.domain.type.GenreMasterSort;
 import com.tesshu.jpsonic.feature.crypt.upnp.KeyRotationPeriod;
@@ -50,21 +52,19 @@ import com.tesshu.jpsonic.feature.crypt.upnp.KeyRotationType;
 import com.tesshu.jpsonic.feature.crypt.upnp.UpnpKeyManager;
 import com.tesshu.jpsonic.feature.crypt.upnp.UpnpKeyStagingApplier;
 import com.tesshu.jpsonic.feature.upnp.UPnPSKeys;
+import com.tesshu.jpsonic.feature.upnp.UPnPSearchMethod;
 import com.tesshu.jpsonic.feature.upnp.UPnPService;
 import com.tesshu.jpsonic.infrastructure.core.EnvironmentProvider;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.infrastructure.menu.MenuItemData;
 import com.tesshu.jpsonic.infrastructure.menu.MenuItemManager;
 import com.tesshu.jpsonic.infrastructure.menu.MenuItemManager.MenuItemWithDefaultName;
-import com.tesshu.jpsonic.infrastructure.search.SearchSKeys;
-import com.tesshu.jpsonic.infrastructure.search.UPnPSearchMethod;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.entity.Player;
 import com.tesshu.jpsonic.persistence.api.entity.Transcoding;
 import com.tesshu.jpsonic.persistence.core.entity.User;
 import com.tesshu.jpsonic.persistence.core.entity.UserSettings;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.PlayerService;
 import com.tesshu.jpsonic.service.ShareService;
 import com.tesshu.jpsonic.service.TranscodingService;
@@ -97,7 +97,8 @@ public class DLNASettingsController {
         .compile("^(([0-1]?\\d?\\d|2[0-4]\\d|25[0-5])\\.){3}([0-1]?\\d?\\d|2[0-4]\\d|25[0-5])$");
 
     private final SettingsFacade settingsFacade;
-    private final MusicFolderService musicFolderService;
+    private final MusicFolderProvider musicFolderProvider;
+    private final MusicFolderRegistrar musicFolderRegistrar;
     private final UserService userService;
     private final PlayerService playerService;
     private final TranscodingService transcodingService;
@@ -106,15 +107,19 @@ public class DLNASettingsController {
     private final MenuItemManager menuItemManager;
     private final UpnpKeyManager upnpKeyManager;
     private final OutlineHelpSelector outlineHelpSelector;
+    private final DatabaseTime databaseTime;
 
     public DLNASettingsController(SettingsFacade settingsFacade,
-            MusicFolderService musicFolderService, UserService userService,
-            PlayerService playerService, TranscodingService transcodingService,
-            UPnPService upnpService, ShareService shareService, MenuItemManager menuItemManager,
-            UpnpKeyManager upnpKeyManager, OutlineHelpSelector outlineHelpSelector) {
+            MusicFolderProvider musicFolderProvider, MusicFolderRegistrar musicFolderRegistrar,
+            UserService userService, PlayerService playerService,
+            TranscodingService transcodingService, UPnPService upnpService,
+            ShareService shareService, MenuItemManager menuItemManager,
+            UpnpKeyManager upnpKeyManager, OutlineHelpSelector outlineHelpSelector,
+            DatabaseTime databaseTime) {
         super();
         this.settingsFacade = settingsFacade;
-        this.musicFolderService = musicFolderService;
+        this.musicFolderProvider = musicFolderProvider;
+        this.musicFolderRegistrar = musicFolderRegistrar;
         this.userService = userService;
         this.playerService = playerService;
         this.transcodingService = transcodingService;
@@ -123,6 +128,7 @@ public class DLNASettingsController {
         this.menuItemManager = menuItemManager;
         this.upnpKeyManager = upnpKeyManager;
         this.outlineHelpSelector = outlineHelpSelector;
+        this.databaseTime = databaseTime;
     }
 
     @ModelAttribute
@@ -143,13 +149,13 @@ public class DLNASettingsController {
         command.setWsl(EnvironmentProvider.getInstance().isWsl());
         command.setDlnaServerName(settingsFacade.get(UPnPSKeys.basic.serverName));
         command.setDlnaBaseLANURL(settingsFacade.get(UPnPSKeys.basic.baseLanUrl));
-        command.setAllMusicFolders(musicFolderService.getAllMusicFolders());
+        command.setAllMusicFolders(musicFolderProvider.findAllMusicFolders());
         User guestUser = userService.getGuestUser();
         command
-            .setAllowedMusicFolderIds(musicFolderService
-                .getMusicFoldersForUser(guestUser.getUsername())
+            .setAllowedMusicFolderIds(musicFolderProvider
+                .findMusicFoldersForUser(guestUser.getUsername())
                 .stream()
-                .mapToInt(MusicFolder::getId)
+                .mapToInt(MusicFolder::id)
                 .toArray());
         command.setAllTranscodings(transcodingService.getAllTranscodings());
         Player guestPlayer = playerService.getUPnPPlayer();
@@ -219,7 +225,7 @@ public class DLNASettingsController {
         // Search
         command
             .setSearchMethod(
-                    UPnPSearchMethod.of(settingsFacade.get(SearchSKeys.search.upnpSearchMethod)));
+                    UPnPSearchMethod.of(settingsFacade.get(UPnPSKeys.search.upnpSearchMethod)));
 
         // Advanced
         command.setDlnaDefaultFilteredIp(UPnPSKeys.advanced.filteredIp.defaultValue());
@@ -325,8 +331,7 @@ public class DLNASettingsController {
         settingsFacade.staging(UPnPSKeys.options.randomMax, normalized);
 
         // Search
-        settingsFacade
-            .staging(SearchSKeys.search.upnpSearchMethod, command.getSearchMethod().name());
+        settingsFacade.staging(UPnPSKeys.search.upnpSearchMethod, command.getSearchMethod().name());
 
         // Advanced
         settingsFacade
@@ -350,10 +355,10 @@ public class DLNASettingsController {
 
         // UPnP basic settings
         User guestUser = userService.getGuestUser();
-        musicFolderService.setMusicFoldersForUser(guestUser.getUsername(), allowedIds);
+        musicFolderRegistrar.setMusicFoldersForUser(guestUser.getUsername(), allowedIds);
         UserSettings userSettings = userService.getUserSettings(guestUser.getUsername());
         userSettings.setBitRateLimit(command.getBitRateLimit());
-        userSettings.setChanged(now());
+        userSettings.setChanged(databaseTime.now());
         Player guestPlayer = playerService.getUPnPPlayer();
         transcodingService.setTranscodingsForPlayer(guestPlayer, command.getActiveTranscodingIds());
         if (command.getActiveTranscodingIds().length == 0) {

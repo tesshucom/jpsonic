@@ -25,16 +25,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.time.Instant;
 import java.util.concurrent.ExecutionException;
 
 import com.tesshu.jpsonic.controller.form.AdvancedSettingsCommand;
-import com.tesshu.jpsonic.domain.model.AuthKey;
-import com.tesshu.jpsonic.domain.model.AuthKey.AuthKeyType;
 import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
 import com.tesshu.jpsonic.domain.system.IndexScheme;
 import com.tesshu.jpsonic.feature.auth.rememberme.RememberMeForm;
-import com.tesshu.jpsonic.feature.auth.rememberme.RememberMeKeyManager;
+import com.tesshu.jpsonic.feature.auth.rememberme.RememberMeKeyOperations;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
@@ -76,11 +73,12 @@ class AdvancedSettingsControllerTest {
 
     @Ignore
     void init() {
-        RememberMeKeyManager rememberMeKeyManager = mock(RememberMeKeyManager.class);
-        AuthKey authKey = new AuthKey(AuthKeyType.REMEMBERME, "XXX", Instant.now());
-        Mockito.when(rememberMeKeyManager.getAuthKey()).thenReturn(authKey);
+        RememberMeKeyOperations rememberMeKeyOperations = mock(RememberMeKeyOperations.class);
+        Mockito
+            .when(rememberMeKeyOperations.getRememberMeLastUpdate())
+            .thenReturn("2026-12-02 03:55:51");
         controller = new AdvancedSettingsController(settingsFacade, mock(UserService.class),
-                rememberMeKeyManager, mock(ShareService.class), mock(OutlineHelpSelector.class),
+                rememberMeKeyOperations, mock(ShareService.class), mock(OutlineHelpSelector.class),
                 mock(ScannerStateProvider.class));
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }

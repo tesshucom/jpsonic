@@ -27,7 +27,7 @@ import java.util.concurrent.CompletionException;
 
 import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
 import com.tesshu.jpsonic.infrastructure.filesystem.PathInspector;
-import com.tesshu.jpsonic.infrastructure.scanner.WritableMediaFileService;
+import com.tesshu.jpsonic.infrastructure.scanner.MediaFileBackwardCompatibility;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.service.MediaFileService;
 import com.tesshu.jpsonic.service.metadata.MetaData;
@@ -51,17 +51,17 @@ public class TagService {
 
     private final MetaDataParserFactory metaDataParserFactory;
     private final MediaFileService mediaFileService;
-    private final WritableMediaFileService writableMediaFileService;
     private final ScannerStateProvider scannerStateProvider;
+    private final MediaFileBackwardCompatibility mediaFileBackwardCompatibility;
 
     public TagService(MetaDataParserFactory metaDataParserFactory,
-            MediaFileService mediaFileService, WritableMediaFileService writableMediaFileService,
-            ScannerStateProvider scannerStateProvider) {
+            MediaFileService mediaFileService, ScannerStateProvider scannerStateProvider,
+            MediaFileBackwardCompatibility mediaFileBackwardCompatibility) {
         super();
         this.metaDataParserFactory = metaDataParserFactory;
         this.mediaFileService = mediaFileService;
-        this.writableMediaFileService = writableMediaFileService;
         this.scannerStateProvider = scannerStateProvider;
+        this.mediaFileBackwardCompatibility = mediaFileBackwardCompatibility;
     }
 
     boolean equals(String a, String b) {
@@ -132,7 +132,7 @@ public class TagService {
             }
             return e.getMessage();
         }
-        writableMediaFileService.updateTags(mediaFile);
+        mediaFileBackwardCompatibility.updateTags(mediaFile.getId());
         return "UPDATED";
     }
 

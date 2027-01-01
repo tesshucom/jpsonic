@@ -20,7 +20,6 @@
 package com.tesshu.jpsonic.controller;
 
 import static com.tesshu.jpsonic.service.ServiceMockUtils.mock;
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
@@ -34,14 +33,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
-import com.tesshu.jpsonic.feature.filesystem.LibraryAccessPolicy;
+import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
+import com.tesshu.jpsonic.domain.registrar.MusicFolderRegistrar;
 import com.tesshu.jpsonic.infrastructure.core.NeedsHome;
-import com.tesshu.jpsonic.infrastructure.scanner.MusicFolderServiceImpl;
-import com.tesshu.jpsonic.infrastructure.scanner.ScannerStateServiceImpl;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
+import com.tesshu.jpsonic.infrastructure.filesystem.LibraryAccessPolicy;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
-import com.tesshu.jpsonic.persistence.api.repository.MusicFolderDao;
 import com.tesshu.jpsonic.service.PlayerService;
 import com.tesshu.jpsonic.service.StatusService;
 import com.tesshu.jpsonic.service.UserService;
@@ -74,11 +72,10 @@ class UploadControllerTest {
 
     @Autowired
     private UploadController uploadController;
-
     @Autowired
-    private MusicFolderDao musicFolderDao;
+    private MusicFolderRegistrar musicFolderRegistrar;
     @Autowired
-    private MusicFolderServiceImpl musicFolderService;
+    private DatabaseTime databaseTime;
 
     private static final String FILE_NAME = "piano.mp3";
     private static final String FILE_PATH = "/MEDIAS/piano.mp3";
@@ -96,10 +93,9 @@ class UploadControllerTest {
     void testHandleRequestInternalWithFile(@TempDir Path tempDirPath)
             throws IOException, URISyntaxException {
 
-        MusicFolder musicFolder = new MusicFolder(0, tempDirPath.toString(), "Incoming1", true,
-                now(), 1, false);
-        musicFolderDao.createMusicFolder(musicFolder);
-        musicFolderService.clearMusicFolderCache();
+        musicFolderRegistrar
+            .createMusicFolder(databaseTime.now(), tempDirPath.toString(), "Incoming1", true,
+                    false);
 
         URL url = UploadController.class.getResource(FILE_PATH);
 
@@ -130,10 +126,9 @@ class UploadControllerTest {
     @SuppressWarnings("unchecked")
     void testHandleRequestInternalWithZip(@TempDir Path tempDirPath) throws Exception {
 
-        MusicFolder musicFolder = new MusicFolder(10, tempDirPath.toString(), "Incoming2", true,
-                now(), 1, false);
-        musicFolderDao.createMusicFolder(musicFolder);
-        musicFolderService.clearMusicFolderCache();
+        musicFolderRegistrar
+            .createMusicFolder(databaseTime.now(), tempDirPath.toString(), "Incoming2", true,
+                    false);
 
         URL url = UploadController.class.getResource(ZIP_PATH);
 
@@ -183,11 +178,11 @@ class UploadControllerTest {
     @Nested
     class ExceptionTest {
 
-        private ScannerStateServiceImpl scannerStateService;
+        private ScannerStateProvider scannerStateService;
 
         @BeforeEach
         void setup() throws ExecutionException {
-            scannerStateService = mock(ScannerStateServiceImpl.class);
+            scannerStateService = mock(ScannerStateProvider.class);
             SettingsFacade settingsFacade = SettingsFacadeBuilder.create().build();
             uploadController = new UploadController(mock(LibraryAccessPolicy.class),
                     mock(UserService.class), mock(PlayerService.class), mock(StatusService.class),

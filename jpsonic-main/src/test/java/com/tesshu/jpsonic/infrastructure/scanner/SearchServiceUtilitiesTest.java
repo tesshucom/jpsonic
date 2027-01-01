@@ -26,6 +26,9 @@ import static org.mockito.Mockito.when;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.tesshu.jpsonic.domain.provider.resource.AlbumProvider;
+import com.tesshu.jpsonic.domain.provider.resource.ArtistProvider;
+import com.tesshu.jpsonic.domain.provider.resource.MediaFileProvider;
 import com.tesshu.jpsonic.infrastructure.search.LegacySearchResult;
 import com.tesshu.jpsonic.persistence.api.entity.Album;
 import com.tesshu.jpsonic.persistence.api.entity.Artist;
@@ -50,7 +53,9 @@ class SearchServiceUtilitiesTest {
         artistDao = mock(ArtistDao.class);
         albumDao = mock(AlbumDao.class);
         mediaFileDao = mock(MediaFileDao.class);
-        utilities = new SearchServiceUtilities(artistDao, albumDao, mediaFileDao);
+        utilities = new SearchServiceUtilities(artistDao, albumDao, mediaFileDao,
+                mock(MediaFileProvider.class), mock(ArtistProvider.class),
+                mock(AlbumProvider.class));
     }
 
     @Test
@@ -144,15 +149,6 @@ class SearchServiceUtilitiesTest {
     }
 
     @Test
-    void testAddIgnoreNullCollectionObject() {
-        List<MediaFile> dist = new ArrayList<>();
-        utilities.addIgnoreNull(dist, null);
-        assertEquals(0, dist.size());
-        utilities.addIgnoreNull(dist, new MediaFile());
-        assertEquals(1, dist.size());
-    }
-
-    @Test
     void testAddIgnoreNullCollectionOfQIndexTypeInt() {
         List<MediaFile> dist = new ArrayList<>();
         Integer id = 99;
@@ -172,26 +168,6 @@ class SearchServiceUtilitiesTest {
         mediaFile.setId(id);
         when(mediaFileDao.getMediaFile(id)).thenReturn(mediaFile);
         utilities.addMediaFileIfAnyMatch(dist, id);
-        assertEquals(1, dist.size());
-    }
-
-    @Test
-    void testAddIgnoreNullParamSearchResultOfTIndexTypeIntClassOfT() {
-        Integer id = 99;
-        com.tesshu.jpsonic.domain.model.MediaFile mediaFile = new com.tesshu.jpsonic.domain.model.MediaFile(
-                99, "pathString", 0, "format", "MUSIC", 256, 60, 9999, "artist", "album", "title",
-                "albumArtist", 0, "genre", 2026, "thumbUri", "composer", "reading", "#", "comment");
-
-        List<com.tesshu.jpsonic.domain.model.MediaFile> dist = new ArrayList<>();
-        utilities
-            .addEntityIfPresent(dist, IndexType.SONG, id,
-                    com.tesshu.jpsonic.domain.model.MediaFile.class);
-        assertEquals(0, dist.size());
-
-        when(mediaFileDao.getDomainMediaFile(id)).thenReturn(mediaFile);
-        utilities
-            .addEntityIfPresent(dist, IndexType.SONG, id,
-                    com.tesshu.jpsonic.domain.model.MediaFile.class);
         assertEquals(1, dist.size());
     }
 

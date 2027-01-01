@@ -21,7 +21,7 @@
 
 package com.tesshu.jpsonic;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
+import static com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils.now;
 import static java.io.File.separator;
 
 import java.net.URISyntaxException;
@@ -29,7 +29,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 
 public final class MusicFolderTestDataUtils {
 

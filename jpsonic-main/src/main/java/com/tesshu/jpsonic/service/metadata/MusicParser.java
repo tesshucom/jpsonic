@@ -34,9 +34,9 @@ import java.util.Optional;
 import java.util.concurrent.CompletionException;
 import java.util.logging.LogManager;
 
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.infrastructure.filesystem.PathInspector;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.jaudiotagger.audio.AudioFile;
 import org.jaudiotagger.audio.AudioFileIO;
@@ -85,11 +85,11 @@ public class MusicParser extends MetaDataParser {
     private static final List<String> NOT_EDITABLES = Arrays
         .asList(SupportedFileFormat.DFF.getFilesuffix());
 
-    private final MusicFolderService musicFolderService;
+    private final MusicFolderProvider musicFolderProvider;
 
-    public MusicParser(MusicFolderService musicFolderService) {
+    public MusicParser(MusicFolderProvider musicFolderProvider) {
         super();
-        this.musicFolderService = musicFolderService;
+        this.musicFolderProvider = musicFolderProvider;
         try {
             LogManager.getLogManager().reset();
         } catch (SecurityException e) {
@@ -262,7 +262,7 @@ public class MusicParser extends MetaDataParser {
     }
 
     @Override
-    protected MusicFolderService getMusicFolderService() {
-        return musicFolderService;
+    protected MusicFolderProvider getMusicFolderProvider() {
+        return musicFolderProvider;
     }
 }

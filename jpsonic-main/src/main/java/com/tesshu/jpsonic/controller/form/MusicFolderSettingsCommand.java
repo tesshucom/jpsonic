@@ -25,8 +25,8 @@ import java.nio.file.Path;
 import java.util.List;
 
 import com.tesshu.jpsonic.controller.MusicFolderSettingsController;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
-import com.tesshu.jpsonic.persistence.core.entity.ScanEvent.ScanEventType;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
+import com.tesshu.jpsonic.domain.model.ScanEvent;
 
 /**
  * Command used in {@link MusicFolderSettingsController}.
@@ -40,7 +40,7 @@ public class MusicFolderSettingsCommand extends SettingsPageCommons {
     private MusicFolderInfo newMusicFolder;
 
     // Run a scan
-    private ScanEventType lastScanEventType;
+    private ScanEvent.Type lastScanEventType;
     private boolean ignoreFileTimestamps;
     private String interval;
     private String hour;
@@ -69,11 +69,11 @@ public class MusicFolderSettingsCommand extends SettingsPageCommons {
         this.newMusicFolder = newMusicFolder;
     }
 
-    public ScanEventType getLastScanEventType() {
+    public ScanEvent.Type getLastScanEventType() {
         return lastScanEventType;
     }
 
-    public void setLastScanEventType(ScanEventType lastScanEventType) {
+    public void setLastScanEventType(ScanEvent.Type lastScanEventType) {
         this.lastScanEventType = lastScanEventType;
     }
 
@@ -143,12 +143,12 @@ public class MusicFolderSettingsCommand extends SettingsPageCommons {
         private boolean delete;
 
         public MusicFolderInfo(MusicFolder musicFolder) {
-            id = musicFolder.getId();
-            name = musicFolder.getName();
-            enabled = musicFolder.isEnabled();
+            id = musicFolder.id();
+            name = musicFolder.name();
+            enabled = musicFolder.enabled();
             Path folderPath = musicFolder.toPath();
             path = folderPath.toString();
-            folderOrder = musicFolder.getFolderOrder();
+            folderOrder = musicFolder.folderOrder();
         }
 
         public MusicFolderInfo() {

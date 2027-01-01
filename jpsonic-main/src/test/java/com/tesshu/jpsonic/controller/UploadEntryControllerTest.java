@@ -19,8 +19,8 @@
 
 package com.tesshu.jpsonic.controller;
 
+import static com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils.now;
 import static com.tesshu.jpsonic.service.ServiceMockUtils.mock;
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
@@ -31,9 +31,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
-import com.tesshu.jpsonic.infrastructure.scanner.ScannerStateServiceImpl;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
-import com.tesshu.jpsonic.service.MusicFolderService;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
+import com.tesshu.jpsonic.domain.provider.state.ScannerStateProvider;
 import com.tesshu.jpsonic.service.ServiceMockUtils;
 import com.tesshu.jpsonic.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
@@ -59,13 +59,13 @@ class UploadEntryControllerTest {
                         .of(UploadEntryControllerTest.class.getResource("/MEDIAS").toURI())
                         .toString(),
                     "MEDIAS", true, now(), 1, false));
-        MusicFolderService musicFolderService = mock(MusicFolderService.class);
+        MusicFolderProvider musicFolderProvider = mock(MusicFolderProvider.class);
         Mockito
-            .when(musicFolderService.getMusicFoldersForUser(ServiceMockUtils.ADMIN_NAME))
+            .when(musicFolderProvider.findMusicFoldersForUser(ServiceMockUtils.ADMIN_NAME))
             .thenReturn(musicFolders);
         mockMvc = MockMvcBuilders
-            .standaloneSetup(new UploadEntryController(musicFolderService, mock(UserService.class),
-                    mock(ScannerStateServiceImpl.class)))
+            .standaloneSetup(new UploadEntryController(musicFolderProvider, mock(UserService.class),
+                    mock(ScannerStateProvider.class)))
             .build();
     }
 

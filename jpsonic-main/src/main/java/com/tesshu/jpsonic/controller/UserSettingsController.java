@@ -21,8 +21,6 @@
 
 package com.tesshu.jpsonic.controller;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -31,14 +29,16 @@ import java.util.stream.Collectors;
 import com.tesshu.jpsonic.controller.form.UserSettingsCommand;
 import com.tesshu.jpsonic.controller.validator.UserSettingsValidator;
 import com.tesshu.jpsonic.domain.language.StringUtil;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.model.TranscodingDefinition.BitRateLimit;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
+import com.tesshu.jpsonic.domain.registrar.MusicFolderRegistrar;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.entity.Player;
 import com.tesshu.jpsonic.persistence.core.entity.User;
 import com.tesshu.jpsonic.persistence.core.entity.UserSettings;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.PlayerService;
 import com.tesshu.jpsonic.service.ShareService;
 import com.tesshu.jpsonic.service.TranscodingService;
@@ -73,23 +73,27 @@ import org.springframework.web.servlet.view.RedirectView;
 public class UserSettingsController {
 
     private final SettingsFacade settingsFacade;
-    private final MusicFolderService musicFolderService;
+    private final MusicFolderProvider musicFolderProvider;
+    private final MusicFolderRegistrar musicFolderRegistrar;
     private final UserService userService;
     private final TranscodingService transcodingService;
     private final ShareService shareService;
     private final PlayerService playerService;
+    private final DatabaseTime databaseTime;
 
     public UserSettingsController(SettingsFacade settingsFacade,
-            MusicFolderService musicFolderService, UserService userService,
-            TranscodingService transcodingService, ShareService shareService,
-            PlayerService playerService) {
+            MusicFolderProvider musicFolderProvider, MusicFolderRegistrar musicFolderRegistrar,
+            UserService userService, TranscodingService transcodingService,
+            ShareService shareService, PlayerService playerService, DatabaseTime databaseTime) {
         super();
         this.settingsFacade = settingsFacade;
-        this.musicFolderService = musicFolderService;
+        this.musicFolderProvider = musicFolderProvider;
+        this.musicFolderRegistrar = musicFolderRegistrar;
         this.userService = userService;
         this.transcodingService = transcodingService;
         this.shareService = shareService;
         this.playerService = playerService;
+        this.databaseTime = databaseTime;
     }
 
     @InitBinder
@@ -139,7 +143,7 @@ public class UserSettingsController {
                 .stream()
                 .filter(u -> !User.USERNAME_GUEST.equals(u.getUsername()))
                 .collect(Collectors.toList()));
-        command.setAllMusicFolders(musicFolderService.getAllMusicFolders());
+        command.setAllMusicFolders(musicFolderProvider.findAllMusicFolders());
         command.setTranscodingSupported(transcodingService.isTranscodingSupported(null));
 
         // for view page control
@@ -172,11 +176,11 @@ public class UserSettingsController {
     private List<Integer> getAllowedMusicFolderIds(User user) {
         List<Integer> result = new ArrayList<>();
         List<MusicFolder> allowedMusicFolders = user == null
-                ? musicFolderService.getAllMusicFolders()
-                : musicFolderService.getMusicFoldersForUser(user.getUsername());
+                ? musicFolderProvider.findAllMusicFolders()
+                : musicFolderProvider.findMusicFoldersForUser(user.getUsername());
 
         for (MusicFolder musicFolder : allowedMusicFolders) {
-            result.add(musicFolder.getId());
+            result.add(musicFolder.id());
         }
         return result;
     }
@@ -271,11 +275,11 @@ public class UserSettingsController {
             }
         }
         userSettings.setNowPlayingAllowed(command.isNowPlayingAllowed());
-        userSettings.setChanged(now());
+        userSettings.setChanged(databaseTime.now());
         userService.updateUserSettings(userSettings);
 
         List<Integer> allowedMusicFolderIds = PlayerUtils
             .toIntegerList(command.getAllowedMusicFolderIds());
-        musicFolderService.setMusicFoldersForUser(command.getUsername(), allowedMusicFolderIds);
+        musicFolderRegistrar.setMusicFoldersForUser(command.getUsername(), allowedMusicFolderIds);
     }
 }

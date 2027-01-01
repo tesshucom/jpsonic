@@ -30,6 +30,7 @@ import com.tesshu.jpsonic.infrastructure.search.criteria.HttpSearchCriteria;
 @SuppressWarnings("PMD.ImplicitFunctionalInterface")
 public interface LegacySearch {
 
+    // From Subsonic Controller, web
     LegacySearchResult search(HttpSearchCriteria criteria);
 
 }

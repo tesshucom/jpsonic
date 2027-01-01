@@ -19,8 +19,8 @@
 
 package com.tesshu.jpsonic.service;
 
+import static com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils.now;
 import static com.tesshu.jpsonic.service.ServiceMockUtils.mock;
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 import static org.junit.Assert.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -43,7 +43,10 @@ import java.util.List;
 import java.util.concurrent.ExecutionException;
 
 import com.tesshu.jpsonic.domain.model.TranscodingDefinition.BitRateLimit;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
+import com.tesshu.jpsonic.domain.registrar.MusicFolderRegistrar;
 import com.tesshu.jpsonic.feature.auth.jwt.JWTAuthenticationToken;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.persistence.api.entity.Player;
 import com.tesshu.jpsonic.persistence.api.entity.Transcoding;
 import com.tesshu.jpsonic.persistence.api.repository.PlayerDao;
@@ -82,9 +85,12 @@ class PlayerServiceTest {
                 "ffmpeg -i %s -map 0:0 -b:a %bk -v 0 -f mp3 -", null, null, false);
         transcodings.add(inactiveTranscoding);
         when(transcodingService.getAllTranscodings()).thenReturn(transcodings);
-        MusicFolderService musicFolderService = mock(MusicFolderService.class);
+        MusicFolderProvider musicFolderProvider = mock(MusicFolderProvider.class);
+        MusicFolderRegistrar musicFolderRegistrar = mock(MusicFolderRegistrar.class);
         playerService = new PlayerService(playerDao, null,
-                new UserService(userDao, musicFolderService), transcodingService);
+                new UserService(userDao, musicFolderProvider, musicFolderRegistrar,
+                        DatabaseTimeTestUtils.createDatabaseTime()),
+                transcodingService, DatabaseTimeTestUtils.createDatabaseTime());
     }
 
     @Test

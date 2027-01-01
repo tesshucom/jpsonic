@@ -21,14 +21,15 @@
 
 package com.tesshu.jpsonic.infrastructure.scanner;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
+import com.tesshu.jpsonic.domain.provider.resource.AlbumProvider;
+import com.tesshu.jpsonic.domain.provider.resource.ArtistProvider;
+import com.tesshu.jpsonic.domain.provider.resource.MediaFileProvider;
 import com.tesshu.jpsonic.infrastructure.search.LegacySearchResult;
 import com.tesshu.jpsonic.persistence.api.entity.Album;
 import com.tesshu.jpsonic.persistence.api.entity.Artist;
@@ -83,30 +84,23 @@ public class SearchServiceUtilities {
     private final ArtistDao artistDao;
     private final AlbumDao albumDao;
 
-    private final Map<IndexType, Function<Integer, Object>> entityFetchers;
     private final Map<IndexType, BiConsumer<LegacySearchResult, Integer>> indexTypeActions;
 
-    public SearchServiceUtilities(ArtistDao artistDao, AlbumDao albumDao,
-            MediaFileDao mediaFileDao) {
+    public SearchServiceUtilities(ArtistDao artistDao, AlbumDao albumDao, MediaFileDao mediaFileDao,
+            MediaFileProvider mediaFileProvider, ArtistProvider artistProvider,
+            AlbumProvider albumProvider) {
         super();
         this.artistDao = artistDao;
         this.albumDao = albumDao;
         this.mediaFileDao = mediaFileDao;
 
-        // spotless:off
-        entityFetchers = Map.of(
-                IndexType.SONG, mediaFileDao::getDomainMediaFile,
-                IndexType.ALBUM, mediaFileDao::getDomainMediaFile,
-                IndexType.ARTIST, mediaFileDao::getDomainMediaFile,
-                IndexType.ARTIST_ID3, artistDao::getDomainArtist,
-                IndexType.ALBUM_ID3, albumDao::getDomainAlbum);
-
-        indexTypeActions = Map.of(
-                IndexType.ARTIST, (dist, id) -> addMediaFileIfAnyMatch(dist.getMediaFiles(), id),
-                IndexType.ALBUM, (dist, id) -> addMediaFileIfAnyMatch(dist.getMediaFiles(), id),
-                IndexType.SONG, (dist, id) -> addMediaFileIfAnyMatch(dist.getMediaFiles(), id),
-                IndexType.ARTIST_ID3, (dist, id) -> addArtistId3IfAnyMatch(dist.getArtists(), id),
-                IndexType.ALBUM_ID3, (dist, id) -> addAlbumId3IfAnyMatch(dist.getAlbums(), id));
+        indexTypeActions = Map
+            .of(IndexType.ARTIST, (dist, id) -> addMediaFileIfAnyMatch(dist.getMediaFiles(), id),
+                    IndexType.ALBUM, (dist, id) -> addMediaFileIfAnyMatch(dist.getMediaFiles(), id),
+                    IndexType.SONG, (dist, id) -> addMediaFileIfAnyMatch(dist.getMediaFiles(), id),
+                    IndexType.ARTIST_ID3,
+                    (dist, id) -> addArtistId3IfAnyMatch(dist.getArtists(), id),
+                    IndexType.ALBUM_ID3, (dist, id) -> addAlbumId3IfAnyMatch(dist.getAlbums(), id));
         // spotless:on
     }
 
@@ -120,6 +114,7 @@ public class SearchServiceUtilities {
     /**
      * Extracts the document ID as an integer from the Lucene Document.
      */
+    @Deprecated
     public int getId(@NonNull Document document) {
         return Integer.parseInt(document.get(SearchIndexFields.id.value()));
     }
@@ -133,6 +128,7 @@ public class SearchServiceUtilities {
      * @param matcher    Predicate used to test for duplication.
      * @return true if the item was added; false otherwise.
      */
+    @Deprecated
     private static <T> boolean addIfAbsent(List<T> targetList, T newItem, Predicate<T> matcher) {
         if (newItem == null) {
             return false;
@@ -152,6 +148,7 @@ public class SearchServiceUtilities {
      * @param fetcher Function to fetch entity.
      * @param matcher Predicate to check for duplication.
      */
+    @Deprecated
     private static <T> void addEntityIfPresent(List<T> dist, Integer id,
             Function<Integer, T> fetcher, Predicate<T> matcher) {
         T entity = fetcher.apply(id);
@@ -161,26 +158,11 @@ public class SearchServiceUtilities {
     }
 
     /**
-     * Adds an entity to the ParamLegacySearchResult items if the entity is present.
-     *
-     * @param dist         The ParamLegacySearchResult destination.
-     * @param indexType    Index type to fetch entity.
-     * @param subjectId    ID of the subject entity.
-     * @param subjectClass Expected class of the entity.
-     * @param <T>          Type of the entity.
-     */
-    public final <T> void addEntityIfPresent(Collection<T> dist, IndexType indexType, int subjectId,
-            Class<T> subjectClass) {
-        fetchEntity(indexType, subjectId, subjectClass)
-            .ifPresent(entity -> addIgnoreNull(dist, entity));
-    }
-
-    /**
      * Adds a MediaFile to the list if its ID matches and is not already present.
      */
     @Deprecated
     public final void addMediaFileIfAnyMatch(List<MediaFile> dist, Integer id) {
-        addEntityIfPresent(dist, id, mediaFileDao::getMediaFile, m -> m.getId() == id);
+        addEntityIfPresent(dist, id, mediaFileDao::getMediaFile, m -> m.getId() == id); // TODO
     }
 
     /**
@@ -200,31 +182,6 @@ public class SearchServiceUtilities {
     }
 
     /**
-     * Adds an object to a collection only if it is not null.
-     *
-     * @param collection The target collection.
-     * @param object     The object to add.
-     * @return true if the object was added; false otherwise.
-     */
-    public final <T> boolean addIgnoreNull(Collection<T> collection, T object) {
-        return object != null && collection.add(object);
-    }
-
-    /**
-     * Fetches an entity of the expected type from the entity fetchers map.
-     *
-     * @param indexType    The index type to use.
-     * @param subjectId    The ID of the entity.
-     * @param expectedType The expected class type.
-     * @param <T>          Type of the expected object.
-     * @return Optional of the cast entity if found.
-     */
-    private <T> Optional<T> fetchEntity(IndexType indexType, int subjectId, Class<T> expectedType) {
-        Object raw = entityFetchers.getOrDefault(indexType, id -> null).apply(subjectId);
-        return Optional.ofNullable(raw).map(expectedType::cast);
-    }
-
-    /**
      * Adds the corresponding entity from Lucene document to the result object, only
      * if the document's ID is recognized in the indexTypeActions map.
      *
@@ -232,6 +189,7 @@ public class SearchServiceUtilities {
      * @param subjectIndexType The index type.
      * @param subject          The Lucene document.
      */
+    @Deprecated
     public final void addIfAnyMatch(@NonNull LegacySearchResult dist,
             @NonNull IndexType subjectIndexType, @NonNull Document subject) {
         int documentId = getId(subject);

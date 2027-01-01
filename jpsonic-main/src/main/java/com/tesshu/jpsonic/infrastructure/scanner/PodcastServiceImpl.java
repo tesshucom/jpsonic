@@ -45,16 +45,18 @@ import java.util.concurrent.locks.ReentrantLock;
 import java.util.stream.Collectors;
 
 import com.tesshu.jpsonic.domain.system.PodcastStatus;
-import com.tesshu.jpsonic.feature.filesystem.LibraryAccessPolicy;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.infrastructure.filesystem.FileNameSanitizer;
 import com.tesshu.jpsonic.infrastructure.filesystem.FileOperations;
 import com.tesshu.jpsonic.infrastructure.filesystem.MediaTypeDetector;
 import com.tesshu.jpsonic.infrastructure.filesystem.PathInspector;
+import com.tesshu.jpsonic.infrastructure.filesystem.ScanningLibraryAccessPolicy;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.persistence.api.entity.PodcastChannel;
 import com.tesshu.jpsonic.persistence.api.entity.PodcastEpisode;
+import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao;
 import com.tesshu.jpsonic.persistence.api.repository.PodcastDao;
 import com.tesshu.jpsonic.service.MediaFileService;
 import com.tesshu.jpsonic.service.PodcastService;
@@ -117,36 +119,45 @@ public class PodcastServiceImpl implements PodcastService {
 
     private final PodcastDao podcastDao;
     private final SettingsFacade settingsFacade;
-    private final LibraryAccessPolicy libraryAccessPolicy;
-    private final MediaFileService mediaFileService;
-    private final WritableMediaFileService writableMediaFileService;
+    private final ScanningLibraryAccessPolicy libraryAccessPolicy;
     private final MetaDataParserFactory metaDataParserFactory;
     private final ThreadPoolTaskExecutor podcastDownloadExecutor;
     private final ThreadPoolTaskExecutor podcastRefreshExecutor;
     private final ScannerStateServiceImpl scannerState;
     private final IndexManager indexManager;
+    private final DatabaseTime databaseTime;
+    private final MediaFileService mediaFileService;
+    private final MediaFileDao mediaFileDao;
+    private final MediaFileBackwardCompatibility mediaFileBackwardCompatibility;
+    private final MediaFileRecordStore mediaFileRecordStore;
 
     private final AtomicBoolean destroy = new AtomicBoolean();
     private final ReentrantLock episodesLock = new ReentrantLock();
     private final ReentrantLock fileLock = new ReentrantLock();
 
     public PodcastServiceImpl(PodcastDao podcastDao, SettingsFacade settingsFacade,
-            LibraryAccessPolicy libraryAccessPolicy, MediaFileService mediaFileService,
-            WritableMediaFileService writableMediaFileService,
+            @Qualifier("libraryAccessPolicy") ScanningLibraryAccessPolicy libraryAccessPolicy,
+            MediaFileService mediaFileService, MediaFileDao mediaFileDao,
             MetaDataParserFactory metaDataParserFactory,
             @Qualifier("podcastDownloadExecutor") ThreadPoolTaskExecutor podcastDownloadExecutor,
             @Qualifier("podcastRefreshExecutor") ThreadPoolTaskExecutor podcastRefreshExecutor,
-            ScannerStateServiceImpl scannerState, IndexManager indexManager) {
+            ScannerStateServiceImpl scannerState, IndexManager indexManager,
+            DatabaseTime databaseTime,
+            MediaFileBackwardCompatibility mediaFileBackwardCompatibility,
+            MediaFileRecordStore mediaFileRecordStore) {
         this.podcastDao = podcastDao;
         this.settingsFacade = settingsFacade;
         this.libraryAccessPolicy = libraryAccessPolicy;
-        this.mediaFileService = mediaFileService;
-        this.writableMediaFileService = writableMediaFileService;
         this.metaDataParserFactory = metaDataParserFactory;
         this.podcastDownloadExecutor = podcastDownloadExecutor;
         this.podcastRefreshExecutor = podcastRefreshExecutor;
         this.scannerState = scannerState;
         this.indexManager = indexManager;
+        this.databaseTime = databaseTime;
+        this.mediaFileService = mediaFileService;
+        this.mediaFileDao = mediaFileDao;
+        this.mediaFileBackwardCompatibility = mediaFileBackwardCompatibility;
+        this.mediaFileRecordStore = mediaFileRecordStore;
     }
 
     @PostConstruct
@@ -257,8 +268,8 @@ public class PodcastServiceImpl implements PodcastService {
             if (mediaFileId == null) {
                 return false;
             }
-            MediaFile mediaFile = mediaFileService.getMediaFile(mediaFileId);
-            return mediaFile != null && mediaFile.isPresent();
+            MediaFile mediaFile = mediaFileDao.getMediaFile(mediaFileId);
+            return mediaFile != null;
         }).collect(Collectors.toList());
     }
 
@@ -266,7 +277,7 @@ public class PodcastServiceImpl implements PodcastService {
         List<PodcastEpisode> result = new ArrayList<>(episodes.size());
         for (PodcastEpisode episode : episodes) {
             if (episode.getPath() == null
-                    || libraryAccessPolicy.isReadAllowed(Path.of(episode.getPath()))) {
+                    || libraryAccessPolicy.isInMediaLibrary(Path.of(episode.getPath()))) {
                 result.add(episode);
             }
         }
@@ -298,8 +309,8 @@ public class PodcastServiceImpl implements PodcastService {
     private List<PodcastEpisode> addMediaFileIdToEpisodes(List<PodcastEpisode> episodes) {
         for (PodcastEpisode episode : episodes) {
             if (episode.getPath() != null) {
-                MediaFile mediaFile = mediaFileService.getMediaFile(episode.getPath());
-                if (mediaFile != null && mediaFile.isPresent()) {
+                MediaFile mediaFile = mediaFileDao.getMediaFile(episode.getPath());
+                if (mediaFile != null) {
                     episode.setMediaFileId(mediaFile.getId());
                 }
             }
@@ -317,7 +328,7 @@ public class PodcastServiceImpl implements PodcastService {
                     continue;
                 }
                 Path dir = getChannelDirectory(channel);
-                MediaFile mediaFile = writableMediaFileService.getMediaFile(dir);
+                MediaFile mediaFile = mediaFileDao.getMediaFile(dir);
                 if (mediaFile != null) {
                     channel.setMediaFileId(mediaFile.getId());
                 }
@@ -432,14 +443,14 @@ public class PodcastServiceImpl implements PodcastService {
         }
 
         Path dir = getChannelDirectory(channel);
-        MediaFile channelMediaFile = writableMediaFileService.getMediaFile(dir);
+        MediaFile channelMediaFile = mediaFileDao.getMediaFile(dir);
         if (channelMediaFile == null) {
             return;
         }
 
         Path existingCoverArt = mediaFileService.getCoverArt(channelMediaFile);
         boolean imageFileExists = existingCoverArt != null
-                && writableMediaFileService.getMediaFile(existingCoverArt) == null;
+                && mediaFileDao.getMediaFile(existingCoverArt) == null;
         if (imageFileExists) {
             return;
         }
@@ -460,7 +471,7 @@ public class PodcastServiceImpl implements PodcastService {
             }
         }
         if (saved != null) {
-            writableMediaFileService.refreshCoverArt(channelMediaFile);
+            mediaFileBackwardCompatibility.refreshCoverArt(channelMediaFile.getId());
         }
     }
 
@@ -592,7 +603,7 @@ public class PodcastServiceImpl implements PodcastService {
     }
 
     boolean isAudioEpisode(String url) {
-        return mediaFileService.isAudioFile(getExtension(url));
+        return mediaFileRecordStore.isAudioFile(getExtension(url));
     }
 
     private String getDescription(Element element) {
@@ -793,7 +804,7 @@ public class PodcastServiceImpl implements PodcastService {
     }
 
     private void updateTags(Path path, PodcastEpisode episode) {
-        MediaFile mediaFile = writableMediaFileService.getMediaFile(path);
+        MediaFile mediaFile = mediaFileDao.getMediaFile(path);
         if (mediaFile == null) {
             return;
         }
@@ -805,7 +816,9 @@ public class PodcastServiceImpl implements PodcastService {
             MetaData metaData = parser.getRawMetaData(path);
             metaData.setTitle(episode.getTitle());
             parser.setMetaData(mediaFile, metaData);
-            writableMediaFileService.refreshMediaFile(mediaFile);
+            mediaFileRecordStore
+                .refreshMediaFile(databaseTime.now(),
+                        mediaFileRecordStore.getMediaFile(mediaFile.getId()));
         }
     }
 
@@ -860,8 +873,8 @@ public class PodcastServiceImpl implements PodcastService {
             file = Path.of(channelDir.toString(), filename + i + "." + extension);
         }
 
-        if (!libraryAccessPolicy.isWriteAllowed(file)) {
-            throw new SecurityException("Access denied to file " + file);
+        if (!libraryAccessPolicy.canWritePodcastEpisode(file)) {
+            throw new SecurityException("Access denied to Podcast episode file " + file);
         }
         return file;
     }
@@ -869,7 +882,7 @@ public class PodcastServiceImpl implements PodcastService {
     private Path getChannelDirectory(PodcastChannel channel) {
         Path podcastDir = Path.of(settingsFacade.get(SKeys.podcast.folder));
         if (!Files.exists(podcastDir) && FileOperations.createDirectories(podcastDir) == null) {
-            throw new IllegalStateException("Failed to create directory " + podcastDir);
+            throw new IllegalStateException("Failed to create podcast directory " + podcastDir);
         }
         if (!Files.isWritable(podcastDir)) {
             throw new IllegalStateException(
@@ -882,10 +895,10 @@ public class PodcastServiceImpl implements PodcastService {
             if (FileOperations.createDirectories(channelDir) == null) {
                 throw new IllegalStateException("Failed to create directory " + channelDir);
             }
-            MediaFile mediaFile = writableMediaFileService.getMediaFile(channelDir);
+            MediaFile mediaFile = mediaFileDao.getMediaFile(channelDir);
             if (mediaFile != null) {
                 mediaFile.setComment(channel.getDescription());
-                writableMediaFileService.updateComment(mediaFile);
+                mediaFileRecordStore.updateComment(mediaFile.getId(), channel.getDescription());
             }
         }
         return channelDir;

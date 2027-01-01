@@ -42,7 +42,6 @@ import java.time.temporal.ChronoUnit;
 
 import com.tesshu.jpsonic.domain.model.AuthKey;
 import com.tesshu.jpsonic.domain.model.AuthKey.AuthKeyType;
-import com.tesshu.jpsonic.domain.repository.AuthKeyRepository;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
 import com.tesshu.jpsonic.persistence.NeedsDB;
@@ -53,9 +52,11 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.ActiveProfiles;
 
-@SpringBootTest(properties = "jpsonic.feature.security=false")
+@SpringBootTest
+@AutoConfigureMockMvc
 @ActiveProfiles("test")
 @NeedsDB
 @SuppressWarnings("PMD.TooManyStaticImports")
@@ -64,14 +65,14 @@ class RememberMeKeyManagerTest {
     @Resource
     private SettingsFacade settingsFacade;
     @Resource
-    private AuthKeyRepository authKeyRepository;
+    private AuthKeyDao authKeyDao;
 
     private RememberMeKeyManager keyManager;
 
     @BeforeEach
     void setup() {
-        authKeyRepository.remove(AuthKeyType.REMEMBERME);
-        keyManager = new RememberMeKeyManager(settingsFacade, authKeyRepository);
+        authKeyDao.remove(AuthKeyType.REMEMBERME);
+        keyManager = new RememberMeKeyManager(settingsFacade, authKeyDao);
     }
 
     @Test
@@ -79,7 +80,7 @@ class RememberMeKeyManagerTest {
         settingsFacade.commit(RMSKeys.enable, false);
         keyManager.init();
 
-        AuthKey stored = authKeyRepository.get(AuthKeyType.REMEMBERME);
+        AuthKey stored = authKeyDao.get(AuthKeyType.REMEMBERME);
         assertNotNull(stored);
         assertTrue(keyManager.isRunning());
     }
@@ -88,7 +89,7 @@ class RememberMeKeyManagerTest {
     void initUsesExistingKey() {
         settingsFacade.commit(RMSKeys.enable, true);
         String existing = "existingKey";
-        authKeyRepository.create(AuthKeyType.REMEMBERME, existing, Instant.now());
+        authKeyDao.create(AuthKeyType.REMEMBERME, existing, Instant.now());
 
         keyManager.init();
 
@@ -123,7 +124,7 @@ class RememberMeKeyManagerTest {
         keyManager.rotate();
 
         String after = keyManager.getKey();
-        AuthKey stored = authKeyRepository.get(AuthKeyType.REMEMBERME);
+        AuthKey stored = authKeyDao.get(AuthKeyType.REMEMBERME);
 
         assertNotEquals(before, after);
         assertEquals(after, stored.value());
@@ -134,11 +135,11 @@ class RememberMeKeyManagerTest {
         settingsFacade.commit(RMSKeys.enable, false);
         keyManager.init();
 
-        AuthKey before = authKeyRepository.get(AuthKeyType.REMEMBERME);
+        AuthKey before = authKeyDao.get(AuthKeyType.REMEMBERME);
 
         keyManager.rotate();
 
-        AuthKey after = authKeyRepository.get(AuthKeyType.REMEMBERME);
+        AuthKey after = authKeyDao.get(AuthKeyType.REMEMBERME);
 
         assertEquals(before.value(), after.value());
     }
@@ -149,11 +150,11 @@ class RememberMeKeyManagerTest {
         keyManager.init();
         keyManager.stop();
 
-        AuthKey before = authKeyRepository.get(AuthKeyType.REMEMBERME);
+        AuthKey before = authKeyDao.get(AuthKeyType.REMEMBERME);
 
         keyManager.rotate();
 
-        AuthKey after = authKeyRepository.get(AuthKeyType.REMEMBERME);
+        AuthKey after = authKeyDao.get(AuthKeyType.REMEMBERME);
 
         assertEquals(before.value(), after.value());
     }
@@ -217,7 +218,7 @@ class RememberMeKeyManagerTest {
     class InitTest {
 
         @Mock
-        private AuthKeyRepository authKeyRepository;
+        private AuthKeyDao authKeyDao;
         private RememberMeKeyManager manager;
 
         @BeforeEach
@@ -240,14 +241,14 @@ class RememberMeKeyManagerTest {
                 .buildWithDefault();
 
             String existingKey = "disabled-but-exists";
-            when(authKeyRepository.get(any(AuthKeyType.class)))
+            when(authKeyDao.get(any(AuthKeyType.class)))
                 .thenReturn(new AuthKey(AuthKeyType.REMEMBERME, existingKey, Instant.now()));
 
-            manager = new RememberMeKeyManager(settings, authKeyRepository);
+            manager = new RememberMeKeyManager(settings, authKeyDao);
             manager.init();
 
             assertThat(manager.isRunning()).isTrue();
-            verify(authKeyRepository, never())
+            verify(authKeyDao, never())
                 .update(any(AuthKeyType.class), anyString(), any(Instant.class));
         }
 
@@ -268,16 +269,16 @@ class RememberMeKeyManagerTest {
                 .build();
 
             String existingKey = "existing-key";
-            when(authKeyRepository.get(any(AuthKeyType.class)))
+            when(authKeyDao.get(any(AuthKeyType.class)))
                 .thenReturn(new AuthKey(AuthKeyType.REMEMBERME, existingKey, Instant.now()));
 
-            manager = new RememberMeKeyManager(settings, authKeyRepository);
+            manager = new RememberMeKeyManager(settings, authKeyDao);
             manager.init();
 
             assertThat(manager.getKey()).isEqualTo(existingKey);
-            verify(authKeyRepository, never())
+            verify(authKeyDao, never())
                 .update(any(AuthKeyType.class), anyString(), any(Instant.class));
-            verify(authKeyRepository, never())
+            verify(authKeyDao, never())
                 .create(any(AuthKeyType.class), anyString(), any(Instant.class));
         }
 
@@ -297,17 +298,17 @@ class RememberMeKeyManagerTest {
                 .withInt(RMSKeys.rotationType, KeyRotationType.RESTART.value())
                 .build();
 
-            when(authKeyRepository.get(AuthKeyType.REMEMBERME))
+            when(authKeyDao.get(AuthKeyType.REMEMBERME))
                 .thenReturn(new AuthKey(AuthKeyType.REMEMBERME, "old-key", Instant.now()),
                         new AuthKey(AuthKeyType.REMEMBERME, "new-key", Instant.now()));
 
-            manager = new RememberMeKeyManager(settings, authKeyRepository);
+            manager = new RememberMeKeyManager(settings, authKeyDao);
             manager.init();
 
             // Should be rotated, so key must not be "old-key"
             assertThat(manager.getKey()).isNotEqualTo("old-key");
             assertThat(manager.getKey()).isEqualTo("new-key");
-            verify(authKeyRepository).update(any(AuthKeyType.class), anyString(), any(Instant.class));
+            verify(authKeyDao).update(any(AuthKeyType.class), anyString(), any(Instant.class));
         }
 
         /**
@@ -318,13 +319,13 @@ class RememberMeKeyManagerTest {
         @Test
         void i04() {
             SettingsFacade settings = SettingsFacadeBuilder.create().buildWithDefault();
-            when(authKeyRepository.get(AuthKeyType.REMEMBERME)).thenReturn(null);
-            manager = new RememberMeKeyManager(settings, authKeyRepository);
+            when(authKeyDao.get(AuthKeyType.REMEMBERME)).thenReturn(null);
+            manager = new RememberMeKeyManager(settings, authKeyDao);
             manager.init();
 
             assertThat(manager.getKey()).isNotNull();
 
-            verify(authKeyRepository).create(eq(AuthKeyType.REMEMBERME), anyString(), any(Instant.class));
+            verify(authKeyDao).create(eq(AuthKeyType.REMEMBERME), anyString(), any(Instant.class));
         }
     }
 
@@ -384,7 +385,7 @@ class RememberMeKeyManagerTest {
     class RotateIfNecessaryTest {
 
         @Mock
-        private AuthKeyRepository authKeyRepository;
+        private AuthKeyDao authKeyDao;
         private RememberMeKeyManager manager;
 
         @BeforeEach
@@ -393,11 +394,11 @@ class RememberMeKeyManagerTest {
         }
 
         private void initManager(SettingsFacade settings, Instant lastUpdate) {
-            when(authKeyRepository.get(AuthKeyType.REMEMBERME))
+            when(authKeyDao.get(AuthKeyType.REMEMBERME))
                 .thenReturn(new AuthKey(AuthKeyType.REMEMBERME, "old-key", lastUpdate));
-            manager = new RememberMeKeyManager(settings, authKeyRepository);
+            manager = new RememberMeKeyManager(settings, authKeyDao);
             manager.init();
-            clearInvocations(authKeyRepository);
+            clearInvocations(authKeyDao);
         }
 
         /**
@@ -428,7 +429,7 @@ class RememberMeKeyManagerTest {
             initManager(settings, lastUpdate);
             manager.rotateIfNecessary(now);
 
-            verify(authKeyRepository, times(1))
+            verify(authKeyDao, times(1))
                 .update(any(AuthKeyType.class), anyString(), any(Instant.class));
         }
 
@@ -455,7 +456,7 @@ class RememberMeKeyManagerTest {
             initManager(settings, lastUpdate);
             manager.rotateIfNecessary(now);
 
-            verify(authKeyRepository, never())
+            verify(authKeyDao, never())
                 .update(any(AuthKeyType.class), anyString(), any(Instant.class));
         }
 
@@ -478,7 +479,7 @@ class RememberMeKeyManagerTest {
 
             manager.rotateIfNecessary(Instant.now());
 
-            verify(authKeyRepository, never())
+            verify(authKeyDao, never())
                 .update(any(AuthKeyType.class), anyString(), any(Instant.class));
         }
 
@@ -501,7 +502,7 @@ class RememberMeKeyManagerTest {
 
             manager.rotateIfNecessary(Instant.now());
 
-            verify(authKeyRepository, never())
+            verify(authKeyDao, never())
                 .update(any(AuthKeyType.class), anyString(), any(Instant.class));
         }
 
@@ -522,7 +523,7 @@ class RememberMeKeyManagerTest {
 
             manager.rotateIfNecessary(Instant.now());
 
-            verify(authKeyRepository, never())
+            verify(authKeyDao, never())
                 .update(any(AuthKeyType.class), anyString(), any(Instant.class));
         }
     }

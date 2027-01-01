@@ -19,7 +19,7 @@
 
 package com.tesshu.jpsonic.ajax;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
+import static com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils.now;
 import static org.junit.Assert.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -28,10 +28,12 @@ import static org.springframework.util.ObjectUtils.isEmpty;
 import java.util.Arrays;
 import java.util.List;
 
-import com.tesshu.jpsonic.AbstractNeedsScan;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
+import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.feature.i18n.AirsonicLocaleResolver;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
+import com.tesshu.jpsonic.infrastructure.scanner.AbstractNeedsScan;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
-import com.tesshu.jpsonic.persistence.api.entity.MusicFolder;
 import com.tesshu.jpsonic.persistence.api.repository.MediaFileDao;
 import com.tesshu.jpsonic.persistence.core.entity.UserSettings;
 import com.tesshu.jpsonic.persistence.param.ShuffleSelectionParam;
@@ -48,6 +50,8 @@ class MultiServiceTest extends AbstractNeedsScan {
 
     private static final String ADMIN_NAME = "admin";
 
+    @Autowired
+    private MusicFolderProvider musicFolderProvider;
     @Autowired
     private MediaFileService mediaFileService;
     @Autowired
@@ -75,8 +79,9 @@ class MultiServiceTest extends AbstractNeedsScan {
     @BeforeEach
     void setup() {
         populateDatabaseOnlyOnce();
-        multiService = new MultiService(musicFolderService, userService, mediaFileService,
-                lastFmService, airsonicLocaleResolver, AjaxMockUtils.mock(AjaxHelper.class));
+        multiService = new MultiService(musicFolderProvider, userService, mediaFileService,
+                lastFmService, airsonicLocaleResolver, AjaxMockUtils.mock(AjaxHelper.class),
+                DatabaseTimeTestUtils.createDatabaseTime());
     }
 
     @WithMockUser(username = ADMIN_NAME)

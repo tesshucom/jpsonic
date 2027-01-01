@@ -49,6 +49,7 @@ import com.tesshu.jpsonic.infrastructure.core.DisabledOnWindowsJdk21OrEarlier;
 import com.tesshu.jpsonic.infrastructure.core.EnvironmentProvider;
 import com.tesshu.jpsonic.infrastructure.core.NeedsHome;
 import com.tesshu.jpsonic.infrastructure.core.NeedsTranscode;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTimeTestUtils;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile;
 import com.tesshu.jpsonic.persistence.api.entity.MediaFile.MediaType;
@@ -141,7 +142,8 @@ class TranscodingServiceTest {
         transcodingService = new TranscodingService(settingsFacade, userService,
                 mock(UPnPSubnet.class), transcodingDao, playerService, executor);
         playerDao = mock(PlayerDao.class);
-        playerService = new PlayerService(playerDao, null, userService, transcodingService);
+        playerService = new PlayerService(playerDao, null, userService, transcodingService,
+                DatabaseTimeTestUtils.createDatabaseTime());
         // for lazy
         transcodingService = new TranscodingService(settingsFacade, userService,
                 mock(UPnPSubnet.class), transcodingDao, playerService, executor);

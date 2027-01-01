@@ -36,7 +36,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
-import com.tesshu.jpsonic.AbstractNeedsScan;
 import com.tesshu.jpsonic.domain.model.Album;
 import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.provider.resource.AlbumProvider;
@@ -44,6 +43,8 @@ import com.tesshu.jpsonic.domain.provider.resource.MediaFileProvider;
 import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.feature.upnp.content.UPnPDIDLFactory;
 import com.tesshu.jpsonic.infrastructure.collection.util.LegacyMap;
+import com.tesshu.jpsonic.infrastructure.scanner.AbstractNeedsScan;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -118,8 +119,8 @@ class RecentAlbumId3ProcTest {
     @Nested
     class IntegrationTest extends AbstractNeedsScan {
 
-        private static final List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> MUSIC_FOLDERS = Arrays
-            .asList(new com.tesshu.jpsonic.persistence.api.entity.MusicFolder(1,
+        private static final List<MusicFolder> MUSIC_FOLDERS = Arrays
+            .asList(new MusicFolder(1,
                     resolveBaseMediaPath("Sort/Pagination/Albums"), "Albums", true, Instant.now(),
                     1, false));
 
@@ -127,7 +128,7 @@ class RecentAlbumId3ProcTest {
         private RecentAlbumId3Proc processor;
 
         @Override
-        public List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> getMusicFolders() {
+        public List<MusicFolder> getMusicFolders() {
             return MUSIC_FOLDERS;
         }
 

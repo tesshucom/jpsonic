@@ -21,7 +21,6 @@
 
 package com.tesshu.jpsonic.controller;
 
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 import static org.springframework.util.ObjectUtils.isEmpty;
 
 import java.util.Arrays;
@@ -38,6 +37,7 @@ import com.tesshu.jpsonic.domain.system.SpeechToTextLangScheme;
 import com.tesshu.jpsonic.domain.system.SupportableBCP47;
 import com.tesshu.jpsonic.feature.theme.ServerThemeService;
 import com.tesshu.jpsonic.feature.theme.Theme;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.persistence.core.entity.User;
@@ -74,11 +74,12 @@ public class PersonalSettingsController {
     private final ShareService shareService;
     private final AvatarService avatarService;
     private final OutlineHelpSelector outlineHelpSelector;
+    private final DatabaseTime databaseTime;
 
     public PersonalSettingsController(SettingsFacade settingsFacade, UserService userService,
             ServerLocaleProvider serverLocaleProvider, ServerThemeService serverThemeService,
             ShareService shareService, AvatarService avatarService,
-            OutlineHelpSelector outlineHelpSelector) {
+            OutlineHelpSelector outlineHelpSelector, DatabaseTime databaseTime) {
         super();
         this.settingsFacade = settingsFacade;
         this.userService = userService;
@@ -87,6 +88,7 @@ public class PersonalSettingsController {
         this.shareService = shareService;
         this.avatarService = avatarService;
         this.outlineHelpSelector = outlineHelpSelector;
+        this.databaseTime = databaseTime;
     }
 
     @ModelAttribute
@@ -339,7 +341,7 @@ public class PersonalSettingsController {
         settings.setOpenDetailIndex(command.isOpenDetailIndex());
         settings.setOpenDetailSetting(command.isOpenDetailSetting());
         settings.setOpenDetailStar(command.isOpenDetailStar());
-        settings.setChanged(now());
+        settings.setChanged(databaseTime.now());
         redirectAttributes.addFlashAttribute(Attributes.Redirect.RELOAD_FLAG.value(), true);
 
         userService.updateUserSettings(settings);

@@ -37,10 +37,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
-import com.tesshu.jpsonic.AbstractNeedsScan;
 import com.tesshu.jpsonic.domain.model.Genre;
 import com.tesshu.jpsonic.domain.model.MediaFile;
 import com.tesshu.jpsonic.domain.model.MenuItem;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.provider.master.GenreMasterCriteria;
 import com.tesshu.jpsonic.domain.provider.master.GenreMasterProvider;
 import com.tesshu.jpsonic.domain.provider.resource.MediaFileProvider;
@@ -51,6 +51,7 @@ import com.tesshu.jpsonic.feature.transcoding.TranscodingParametersPlanner;
 import com.tesshu.jpsonic.feature.upnp.content.UPnPDIDLFactory;
 import com.tesshu.jpsonic.infrastructure.collection.util.LegacyMap;
 import com.tesshu.jpsonic.infrastructure.language.I18nSKeys;
+import com.tesshu.jpsonic.infrastructure.scanner.AbstractNeedsScan;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacade;
 import com.tesshu.jpsonic.infrastructure.settings.SettingsFacadeBuilder;
 import org.junit.jupiter.api.BeforeEach;
@@ -162,8 +163,8 @@ class AudiobookByGenreProcTest {
     @Nested
     class IntegrationTest extends AbstractNeedsScan {
 
-        private static final List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> MUSIC_FOLDERS = Arrays
-            .asList(new com.tesshu.jpsonic.persistence.api.entity.MusicFolder(1,
+        private static final List<MusicFolder> MUSIC_FOLDERS = Arrays
+            .asList(new MusicFolder(1,
                     resolveBaseMediaPath("MultiGenre"), "MultiGenre", true, Instant.now(), 1,
                     false));
         
@@ -177,7 +178,7 @@ class AudiobookByGenreProcTest {
         private AudiobookByGenreProc audiobookByGenreProc;
 
         @Override
-        public List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> getMusicFolders() {
+        public List<MusicFolder> getMusicFolders() {
             return MUSIC_FOLDERS;
         }
 

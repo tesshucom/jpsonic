@@ -45,8 +45,8 @@ import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
-import com.tesshu.jpsonic.AbstractNeedsScan;
 import com.tesshu.jpsonic.domain.model.MediaFile;
+import com.tesshu.jpsonic.domain.model.MusicFolder;
 import com.tesshu.jpsonic.domain.model.MusicFolderContent;
 import com.tesshu.jpsonic.domain.model.MusicIndex;
 import com.tesshu.jpsonic.domain.policy.RuntimeOrderPolicy.ChildOrder;
@@ -56,6 +56,7 @@ import com.tesshu.jpsonic.domain.provider.resource.MusicIndexProvider;
 import com.tesshu.jpsonic.feature.upnp.content.ProcId;
 import com.tesshu.jpsonic.feature.upnp.content.UPnPDIDLFactory;
 import com.tesshu.jpsonic.feature.upnp.content.processor.composite.IndexOrSong;
+import com.tesshu.jpsonic.infrastructure.scanner.AbstractNeedsScan;
 import com.tesshu.jpsonic.infrastructure.settings.SKeys;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.ClassOrderer;
@@ -294,8 +295,8 @@ class IndexProcTest {
     @Nested
     class IntegrationTest extends AbstractNeedsScan {
 
-        private final List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> musicFolders = Arrays
-            .asList(new com.tesshu.jpsonic.persistence.api.entity.MusicFolder(1,
+        private final List<MusicFolder> musicFolders = Arrays
+            .asList(new MusicFolder(1,
                     resolveBaseMediaPath("Sort/Pagination/Artists"), "Artists", true, Instant.now(),
                     1, false));
 
@@ -305,7 +306,7 @@ class IndexProcTest {
         private MediaFileProvider mediaFileProvider;
 
         @Override
-        public List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> getMusicFolders() {
+        public List<MusicFolder> getMusicFolders() {
             return musicFolders;
         }
 

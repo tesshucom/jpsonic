@@ -22,7 +22,6 @@
 package com.tesshu.jpsonic.controller;
 
 import static com.tesshu.jpsonic.feature.auth.rest.RESTRequestParameterProcessingFilter.decrypt;
-import static com.tesshu.jpsonic.util.PlayerUtils.now;
 
 import java.io.IOException;
 import java.time.Instant;
@@ -57,11 +56,13 @@ import com.tesshu.jpsonic.domain.provider.resource.MediaFileProvider;
 import com.tesshu.jpsonic.domain.provider.resource.MusicFolderProvider;
 import com.tesshu.jpsonic.domain.provider.resource.MusicIndexProvider;
 import com.tesshu.jpsonic.domain.provider.resource.ServerLocaleProvider;
+import com.tesshu.jpsonic.domain.provider.state.ScannerManager;
 import com.tesshu.jpsonic.domain.type.CoverArtType;
-import com.tesshu.jpsonic.feature.filesystem.LibraryAccessPolicy;
 import com.tesshu.jpsonic.feature.i18n.AirsonicLocaleResolver;
 import com.tesshu.jpsonic.feature.stream.DownloadController;
 import com.tesshu.jpsonic.feature.stream.StreamController;
+import com.tesshu.jpsonic.infrastructure.db.DatabaseTime;
+import com.tesshu.jpsonic.infrastructure.filesystem.LibraryAccessPolicy;
 import com.tesshu.jpsonic.infrastructure.filesystem.MediaTypeDetector;
 import com.tesshu.jpsonic.infrastructure.scanner.HttpSearchCriteriaDirector;
 import com.tesshu.jpsonic.infrastructure.scanner.IndexType;
@@ -90,8 +91,6 @@ import com.tesshu.jpsonic.service.BookmarkService;
 import com.tesshu.jpsonic.service.InternetRadioService;
 import com.tesshu.jpsonic.service.LastFmService;
 import com.tesshu.jpsonic.service.MediaFileService;
-import com.tesshu.jpsonic.service.MediaScannerService;
-import com.tesshu.jpsonic.service.MusicFolderService;
 import com.tesshu.jpsonic.service.PlayerService;
 import com.tesshu.jpsonic.service.PlaylistService;
 import com.tesshu.jpsonic.service.PodcastService;
@@ -198,7 +197,6 @@ public class SubsonicRESTController {
 
     private final SettingsFacade settingsFacade;
     private final ServerLocaleProvider serverLocaleProvider;
-    private final MusicFolderService musicFolderService;
     private final LibraryAccessPolicy libraryAccessPolicy;
     private final UserService userService;
     private final PlayerService playerService;
@@ -231,16 +229,16 @@ public class SubsonicRESTController {
     private final AlbumDao albumDao;
     private final BookmarkService bookmarkService;
     private final PlayQueueDao playQueueDao;
-    private final MediaScannerService mediaScannerService;
+    private final ScannerManager scannerManager;
     private final AirsonicLocaleResolver airsonicLocaleResolver;
     private final HttpSearchCriteriaDirector director;
 
     private final JAXBWriter jaxbWriter;
+    private final DatabaseTime databaseTime;
 
     public SubsonicRESTController(SettingsFacade settingsFacade,
-            ServerLocaleProvider serverLocaleProvider, MusicFolderService musicFolderService,
-            LibraryAccessPolicy libraryAccessPolicy, UserService userService,
-            PlayerService playerService, MediaFileService mediaFileService,
+            ServerLocaleProvider serverLocaleProvider, LibraryAccessPolicy libraryAccessPolicy,
+            UserService userService, PlayerService playerService, MediaFileService mediaFileService,
             MediaFileProvider mediaFileProvider, WritableMediaFileService writableMediaFileService,
             LastFmService lastFmService, MusicFolderProvider musicFolderProvider,
             MusicIndexProvider musicIndexProvider, TranscodingService transcodingService,
@@ -254,12 +252,11 @@ public class SubsonicRESTController {
             GenreMasterProvider genreMasterProvider, InternetRadioService internetRadioService,
             MediaFileDao mediaFileDao, ArtistDao artistDao, AlbumDao albumDao,
             BookmarkService bookmarkService, PlayQueueDao playQueueDao,
-            MediaScannerService mediaScannerService, AirsonicLocaleResolver airsonicLocaleResolver,
-            HttpSearchCriteriaDirector director) {
+            ScannerManager scannerManager, AirsonicLocaleResolver airsonicLocaleResolver,
+            HttpSearchCriteriaDirector director, DatabaseTime databaseTime) {
         super();
         this.settingsFacade = settingsFacade;
         this.serverLocaleProvider = serverLocaleProvider;
-        this.musicFolderService = musicFolderService;
         this.libraryAccessPolicy = libraryAccessPolicy;
         this.userService = userService;
         this.playerService = playerService;
@@ -292,10 +289,11 @@ public class SubsonicRESTController {
         this.albumDao = albumDao;
         this.bookmarkService = bookmarkService;
         this.playQueueDao = playQueueDao;
-        this.mediaScannerService = mediaScannerService;
+        this.scannerManager = scannerManager;
         this.airsonicLocaleResolver = airsonicLocaleResolver;
         this.director = director;
         jaxbWriter = new JAXBWriter(settingsFacade);
+        this.databaseTime = databaseTime;
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)
@@ -338,11 +336,11 @@ public class SubsonicRESTController {
 
         MusicFolders musicFolders = new MusicFolders();
         User user = userService.getCurrentUserStrict(request);
-        for (com.tesshu.jpsonic.persistence.api.entity.MusicFolder musicFolder : musicFolderService
-            .getMusicFoldersForUser(user.getUsername())) {
+        for (MusicFolder musicFolder : musicFolderProvider
+            .findMusicFoldersForUser(user.getUsername())) {
             org.subsonic.restapi.MusicFolder mf = new org.subsonic.restapi.MusicFolder();
-            mf.setId(musicFolder.getId());
-            mf.setName(musicFolder.getName());
+            mf.setId(musicFolder.id());
+            mf.setName(musicFolder.name());
             musicFolders.getMusicFolder().add(mf);
         }
         Response res = createResponse();
@@ -369,13 +367,12 @@ public class SubsonicRESTController {
         indexes.setLastModified(lastModified);
         indexes.setIgnoredArticles(settingsFacade.get(SKeys.general.index.ignoredArticles));
 
-        List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> musicFolders = musicFolderService
-            .getMusicFoldersForUser(username);
+        List<MusicFolder> musicFolders = musicFolderProvider.findMusicFoldersForUser(username);
         Integer musicFolderId = ServletRequestUtils
             .getIntParameter(request, Attributes.Request.MUSIC_FOLDER_ID.value());
         if (musicFolderId != null) {
-            for (com.tesshu.jpsonic.persistence.api.entity.MusicFolder musicFolder : musicFolders) {
-                if (musicFolderId.equals(musicFolder.getId())) {
+            for (MusicFolder musicFolder : musicFolders) {
+                if (musicFolderId.equals(musicFolder.id())) {
                     musicFolders = Collections.singletonList(musicFolder);
                     break;
                 }
@@ -384,7 +381,7 @@ public class SubsonicRESTController {
 
         List<MusicFolder> folders = musicFolders
             .stream()
-            .map(com.tesshu.jpsonic.persistence.api.entity.MusicFolder::getId)
+            .map(MusicFolder::id)
             .map(musicFolderProvider::requireMusicFolder)
             .toList();
 
@@ -472,8 +469,8 @@ public class SubsonicRESTController {
         count = Math.max(0, Math.min(count, 500));
         Integer musicFolderId = ServletRequestUtils
             .getIntParameter(request, Attributes.Request.MUSIC_FOLDER_ID.value());
-        List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> musicFolders = musicFolderService
-            .getMusicFoldersForUser(user.getUsername(), musicFolderId);
+        List<MusicFolder> musicFolders = musicFolderProvider
+            .findMusicFoldersForUser(user.getUsername(), musicFolderId);
 
         MediaFile.MediaType[] types = { MediaFile.MediaType.MUSIC, MediaFile.MediaType.AUDIOBOOK,
                 MediaFile.MediaType.PODCAST };
@@ -493,12 +490,8 @@ public class SubsonicRESTController {
 
         ArtistsID3 result = new ArtistsID3();
         result.setIgnoredArticles(settingsFacade.get(SKeys.general.index.ignoredArticles));
-        List<MusicFolder> musicFolders = musicFolderService
-            .getMusicFoldersForUser(user.getUsername())
-            .stream()
-            .map(com.tesshu.jpsonic.persistence.api.entity.MusicFolder::getId)
-            .map(musicFolderProvider::requireMusicFolder)
-            .toList();
+        List<MusicFolder> musicFolders = musicFolderProvider
+            .findMusicFoldersForUser(user.getUsername());
 
         SortedMap<MusicIndex, List<Artist>> indexedArtists = musicIndexProvider
             .findIndexedId3Artists(musicFolders);
@@ -537,8 +530,8 @@ public class SubsonicRESTController {
             .getIntParameter(request, Attributes.Request.COUNT.value(), 50);
         SimilarSongs result = new SimilarSongs();
 
-        List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> musicFolders = musicFolderService
-            .getMusicFoldersForUser(user.getUsername());
+        List<MusicFolder> musicFolders = musicFolderProvider
+            .findMusicFoldersForUser(user.getUsername());
         List<MediaFile> similarSongs = lastFmService
             .getSimilarSongs(mediaFile, count, musicFolders);
         Player player = playerService.getPlayer(request, response);
@@ -568,8 +561,8 @@ public class SubsonicRESTController {
         int count = ServletRequestUtils
             .getIntParameter(request, Attributes.Request.COUNT.value(), 50);
         SimilarSongs2 result = new SimilarSongs2();
-        List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> musicFolders = musicFolderService
-            .getMusicFoldersForUser(user.getUsername());
+        List<MusicFolder> musicFolders = musicFolderProvider
+            .findMusicFoldersForUser(user.getUsername());
         List<MediaFile> similarSongs = lastFmService.getSimilarSongs(artist, count, musicFolders);
         Player player = playerService.getPlayer(request, response);
         for (MediaFile similarSong : similarSongs) {
@@ -594,8 +587,8 @@ public class SubsonicRESTController {
 
         TopSongs result = new TopSongs();
 
-        List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> musicFolders = musicFolderService
-            .getMusicFoldersForUser(user.getUsername());
+        List<MusicFolder> musicFolders = musicFolderProvider
+            .findMusicFoldersForUser(user.getUsername());
         List<MediaFile> topSongs = lastFmService.getTopSongs(artist, count, musicFolders);
         Player player = playerService.getPlayer(request, response);
         for (MediaFile topSong : topSongs) {
@@ -627,8 +620,8 @@ public class SubsonicRESTController {
         ArtistInfo result = new ArtistInfo();
 
         User user = userService.getCurrentUserStrict(request);
-        List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> musicFolders = musicFolderService
-            .getMusicFoldersForUser(user.getUsername());
+        List<MusicFolder> musicFolders = musicFolderProvider
+            .findMusicFoldersForUser(user.getUsername());
         List<MediaFile> similarArtists = lastFmService
             .getSimilarArtists(mediaFile, count, includeNotPresent, musicFolders);
         for (MediaFile similarArtist : similarArtists) {
@@ -672,8 +665,8 @@ public class SubsonicRESTController {
             .getBooleanParameter(request, Attributes.Request.INCLUDE_NOT_PRESENT.value(), false);
         ArtistInfo2 result = new ArtistInfo2();
         User user = userService.getCurrentUserStrict(request);
-        List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> musicFolders = musicFolderService
-            .getMusicFoldersForUser(user.getUsername());
+        List<MusicFolder> musicFolders = musicFolderProvider
+            .findMusicFoldersForUser(user.getUsername());
         List<com.tesshu.jpsonic.persistence.api.entity.Artist> similarArtists = lastFmService
             .getSimilarArtists(artist, count, includeNotPresent, musicFolders);
         for (com.tesshu.jpsonic.persistence.api.entity.Artist similarArtist : similarArtists) {
@@ -761,8 +754,7 @@ public class SubsonicRESTController {
 
         User user = userService.getCurrentUserStrict(request);
         String username = user.getUsername();
-        List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> musicFolders = musicFolderService
-            .getMusicFoldersForUser(username);
+        List<MusicFolder> musicFolders = musicFolderProvider.findMusicFoldersForUser(username);
         ArtistWithAlbumsID3 result = createJaxbArtist(new ArtistWithAlbumsID3(), artist, username);
         for (Album album : albumDao
             .getAlbumsForArtist(0L, Integer.MAX_VALUE, artist.getName(), false, musicFolders)) {
@@ -955,8 +947,8 @@ public class SubsonicRESTController {
                     .getUserSettings(user.getUsername())
                     .getMainVisibility()
                     .isComposerVisible();
-        List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> musicFolders = musicFolderService
-            .getMusicFoldersForUser(user.getUsername());
+        List<MusicFolder> musicFolders = musicFolderProvider
+            .findMusicFoldersForUser(user.getUsername());
         HttpSearchCriteria criteria = director
             .construct(query.toString().trim(), offset, count, includeComposer, musicFolders,
                     IndexType.SONG);
@@ -996,8 +988,8 @@ public class SubsonicRESTController {
             .getIntParameter(request, Attributes.Request.ARTIST_COUNT.value(), 20);
         boolean includeComposer = settingsFacade.get(SKeys.general.search.searchComposer)
                 || userService.getUserSettings(username).getMainVisibility().isComposerVisible();
-        List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> musicFolders = musicFolderService
-            .getMusicFoldersForUser(username, musicFolderId);
+        List<MusicFolder> musicFolders = musicFolderProvider
+            .findMusicFoldersForUser(username, musicFolderId);
 
         HttpSearchCriteria criteria = director
             .construct(searchInput, offset, count, includeComposer, musicFolders, IndexType.ARTIST);
@@ -1057,8 +1049,8 @@ public class SubsonicRESTController {
             .getIntParameter(request, Attributes.Request.ARTIST_COUNT.value(), 20);
         boolean includeComposer = settingsFacade.get(SKeys.general.search.searchComposer)
                 || userService.getUserSettings(username).getMainVisibility().isComposerVisible();
-        List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> musicFolders = musicFolderService
-            .getMusicFoldersForUser(username, musicFolderId);
+        List<MusicFolder> musicFolders = musicFolderProvider
+            .findMusicFoldersForUser(username, musicFolderId);
 
         HttpSearchCriteria criteria = director
             .construct(searchInput, offset, count, includeComposer, musicFolders,
@@ -1184,7 +1176,7 @@ public class SubsonicRESTController {
         if (playlistId == null) {
             playlist = new com.tesshu.jpsonic.persistence.api.entity.Playlist();
             playlist.setName(name);
-            Instant now = now();
+            Instant now = databaseTime.now();
             playlist.setCreated(now);
             playlist.setChanged(now);
             playlist.setShared(false);
@@ -1324,8 +1316,8 @@ public class SubsonicRESTController {
         Integer musicFolderId = ServletRequestUtils
             .getIntParameter(request, Attributes.Request.MUSIC_FOLDER_ID.value());
 
-        List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> musicFolders = musicFolderService
-            .getMusicFoldersForUser(user.getUsername(), musicFolderId);
+        List<MusicFolder> musicFolders = musicFolderProvider
+            .findMusicFoldersForUser(user.getUsername(), musicFolderId);
 
         size = Math.max(0, Math.min(size, 500));
         String type = ServletRequestUtils
@@ -1393,8 +1385,8 @@ public class SubsonicRESTController {
         User user = userService.getCurrentUserStrict(request);
         Integer musicFolderId = ServletRequestUtils
             .getIntParameter(request, Attributes.Request.MUSIC_FOLDER_ID.value());
-        List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> musicFolders = musicFolderService
-            .getMusicFoldersForUser(user.getUsername(), musicFolderId);
+        List<MusicFolder> musicFolders = musicFolderProvider
+            .findMusicFoldersForUser(user.getUsername(), musicFolderId);
 
         List<Album> albums;
         if ("frequent".equals(type)) {
@@ -1461,8 +1453,8 @@ public class SubsonicRESTController {
             .getIntParameter(request, Attributes.Request.TO_YEAR.value());
         Integer musicFolderId = ServletRequestUtils
             .getIntParameter(request, Attributes.Request.MUSIC_FOLDER_ID.value());
-        List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> musicFolders = musicFolderService
-            .getMusicFoldersForUser(user.getUsername(), musicFolderId);
+        List<MusicFolder> musicFolders = musicFolderProvider
+            .findMusicFoldersForUser(user.getUsername(), musicFolderId);
         ShuffleSelectionParam criteria = new ShuffleSelectionParam(size, genres, fromYear, toYear,
                 musicFolders);
 
@@ -1486,8 +1478,8 @@ public class SubsonicRESTController {
             .getIntParameter(request, Attributes.Request.SIZE.value(), Integer.MAX_VALUE);
         int offset = ServletRequestUtils
             .getIntParameter(request, Attributes.Request.OFFSET.value(), 0);
-        List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> musicFolders = musicFolderService
-            .getMusicFoldersForUser(user.getUsername());
+        List<MusicFolder> musicFolders = musicFolderProvider
+            .findMusicFoldersForUser(user.getUsername());
 
         Videos result = new Videos();
         for (MediaFile mediaFile : mediaFileDao.getVideos(size, offset, musicFolders)) {
@@ -1580,7 +1572,7 @@ public class SubsonicRESTController {
             child.setSuffix(suffix);
             child.setContentType(MediaTypeDetector.getMimeType(suffix));
             child.setIsVideo(mediaFile.isVideo());
-            child.setPath(getRelativePath(mediaFile, serverLocaleProvider, musicFolderService));
+            child.setPath(getRelativePath(mediaFile, serverLocaleProvider, musicFolderProvider));
 
             String albumArtist = mediaFile.getAlbumArtist();
             String albumName = mediaFile.getAlbumName();
@@ -1633,7 +1625,7 @@ public class SubsonicRESTController {
     }
 
     public static String getRelativePath(MediaFile musicFile,
-            ServerLocaleProvider serverLocaleProvider, MusicFolderService musicFolderService) {
+            ServerLocaleProvider serverLocaleProvider, MusicFolderProvider musicFolderProvider) {
 
         String filePath = musicFile.getPathString();
 
@@ -1642,11 +1634,10 @@ public class SubsonicRESTController {
 
         String filePathLower = filePath.toLowerCase(serverLocaleProvider.getLocale());
 
-        List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> musicFolders = musicFolderService
-            .getAllMusicFolders(false, true);
+        List<MusicFolder> musicFolders = musicFolderProvider.findAllMusicFolders();
         StringBuilder builder = new StringBuilder();
-        for (com.tesshu.jpsonic.persistence.api.entity.MusicFolder musicFolder : musicFolders) {
-            String folderPath = musicFolder.getPathString().replace('\\', '/');
+        for (MusicFolder musicFolder : musicFolders) {
+            String folderPath = musicFolder.pathString().replace('\\', '/');
             String folderPathLower = folderPath.toLowerCase(serverLocaleProvider.getLocale());
             if (!folderPathLower.endsWith("/")) {
                 builder.setLength(0);
@@ -1752,8 +1743,8 @@ public class SubsonicRESTController {
                 }
                 continue;
             }
-            Instant time = times.length == 0 ? now() : Instant.ofEpochMilli(times[i]);
-            statusService.addRemotePlay(new PlayStatus(file, player, time));
+            Instant time = times.length == 0 ? databaseTime.now() : Instant.ofEpochMilli(times[i]);
+            statusService.addRemotePlay(new PlayStatus(file, player, time, databaseTime::now));
             writableMediaFileService.incrementPlayCount(file);
             if (userService.getUserSettings(player.getUsername()).isLastFmEnabled()) {
                 audioScrobblerService.register(file, player.getUsername(), submission, time);
@@ -1828,8 +1819,8 @@ public class SubsonicRESTController {
         String username = user.getUsername();
         Integer musicFolderId = ServletRequestUtils
             .getIntParameter(request, Attributes.Request.MUSIC_FOLDER_ID.value());
-        List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> musicFolders = musicFolderService
-            .getMusicFoldersForUser(username, musicFolderId);
+        List<MusicFolder> musicFolders = musicFolderProvider
+            .findMusicFoldersForUser(username, musicFolderId);
 
         Starred result = new Starred();
         for (MediaFile artist : mediaFileDao
@@ -1858,8 +1849,8 @@ public class SubsonicRESTController {
         String username = user.getUsername();
         Integer musicFolderId = ServletRequestUtils
             .getIntParameter(request, Attributes.Request.MUSIC_FOLDER_ID.value());
-        List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> musicFolders = musicFolderService
-            .getMusicFoldersForUser(username, musicFolderId);
+        List<MusicFolder> musicFolders = musicFolderProvider
+            .findMusicFoldersForUser(username, musicFolderId);
 
         Starred2 result = new Starred2();
         for (com.tesshu.jpsonic.persistence.api.entity.Artist artist : artistDao
@@ -1970,7 +1961,7 @@ public class SubsonicRESTController {
     public void refreshPodcasts(HttpServletRequest req, HttpServletResponse response) {
         HttpServletRequest request = wrapRequest(req);
 
-        if (mediaScannerService.isScanning()) {
+        if (scannerManager.isScanning()) {
             writeError(request, response, ErrorCode.GENERIC, MSG_SCANNING_NOW);
             return;
         }
@@ -1990,7 +1981,7 @@ public class SubsonicRESTController {
             throws ServletRequestBindingException {
         HttpServletRequest request = wrapRequest(req);
 
-        if (mediaScannerService.isScanning()) {
+        if (scannerManager.isScanning()) {
             writeError(request, response, ErrorCode.GENERIC, MSG_SCANNING_NOW);
             return;
         }
@@ -2047,7 +2038,7 @@ public class SubsonicRESTController {
             throws ServletRequestBindingException {
         HttpServletRequest request = wrapRequest(req);
 
-        if (mediaScannerService.isScanning()) {
+        if (scannerManager.isScanning()) {
             writeError(request, response, ErrorCode.GENERIC, MSG_SCANNING_NOW);
             return;
         }
@@ -2130,7 +2121,7 @@ public class SubsonicRESTController {
             .getRequiredLongParameter(request, Attributes.Request.POSITION.value());
         String comment = request.getParameter(Attributes.Request.COMMENT.value());
 
-        Instant now = now();
+        Instant now = databaseTime.now();
         Bookmark bookmark = new Bookmark(0, mediaFileId, position, username, comment, now, now);
         bookmarkService.createOrUpdateBookmark(bookmark);
         writeEmptyResponse(request, response);
@@ -2199,7 +2190,7 @@ public class SubsonicRESTController {
         String username = userService.getCurrentUsername(request);
         Long position = ServletRequestUtils
             .getLongParameter(request, Attributes.Request.POSITION.value());
-        Instant changed = now();
+        Instant changed = databaseTime.now();
         String changedBy = ServletRequestUtils
             .getRequiredStringParameter(request, Attributes.Request.C.value());
 
@@ -2215,8 +2206,8 @@ public class SubsonicRESTController {
         HttpServletRequest request = wrapRequest(req);
         Player player = playerService.getPlayer(request, response);
         User user = userService.getCurrentUserStrict(request);
-        List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> musicFolders = musicFolderService
-            .getMusicFoldersForUser(user.getUsername());
+        List<MusicFolder> musicFolders = musicFolderProvider
+            .findMusicFoldersForUser(user.getUsername());
 
         Shares result = new Shares();
         for (com.tesshu.jpsonic.persistence.api.entity.Share share : shareService
@@ -2269,8 +2260,7 @@ public class SubsonicRESTController {
         if (username == null) {
             writeError(request, response, ErrorCode.NOT_AUTHENTICATED, "Wrong username.");
         }
-        List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> musicFolders = musicFolderService
-            .getMusicFoldersForUser(username);
+        List<MusicFolder> musicFolders = musicFolderProvider.findMusicFoldersForUser(username);
         for (MediaFile mediaFile : shareService.getSharedFiles(share.getId(), musicFolders)) {
             s.getEntry().add(createJaxbChild(player, mediaFile, username));
         }
@@ -2463,10 +2453,10 @@ public class SubsonicRESTController {
             result.setMaxBitRate(bitRateLimit.getMaxBitRate());
         }
 
-        List<com.tesshu.jpsonic.persistence.api.entity.MusicFolder> musicFolders = musicFolderService
-            .getMusicFoldersForUser(user.getUsername());
-        for (com.tesshu.jpsonic.persistence.api.entity.MusicFolder musicFolder : musicFolders) {
-            result.getFolder().add(musicFolder.getId());
+        List<MusicFolder> musicFolders = musicFolderProvider
+            .findMusicFoldersForUser(user.getUsername());
+        for (MusicFolder musicFolder : musicFolders) {
+            result.getFolder().add(musicFolder.id());
         }
         return result;
     }
@@ -2529,8 +2519,7 @@ public class SubsonicRESTController {
             .getIntParameters(request, Attributes.Request.MUSIC_FOLDER_ID.value());
         if (folderIds.length == 0) {
             folderIds = PlayerUtils
-                .toIntArray(com.tesshu.jpsonic.persistence.api.entity.MusicFolder
-                    .toIdList(musicFolderService.getAllMusicFolders()));
+                .toIntArray(MusicFolder.toIdList(musicFolderProvider.findAllMusicFolders()));
         }
         command.setAllowedMusicFolderIds(folderIds);
 
@@ -2632,8 +2621,8 @@ public class SubsonicRESTController {
             .getIntParameters(request, Attributes.Request.MUSIC_FOLDER_ID.value());
         if (folderIds.length == 0) {
             folderIds = PlayerUtils
-                .toIntArray(com.tesshu.jpsonic.persistence.api.entity.MusicFolder
-                    .toIdList(musicFolderService.getMusicFoldersForUser(username)));
+                .toIntArray(MusicFolder
+                    .toIdList(musicFolderProvider.findMusicFoldersForUser(username)));
         }
         command.setAllowedMusicFolderIds(folderIds);
 
@@ -2802,15 +2791,15 @@ public class SubsonicRESTController {
     @RequestMapping({ "/startScan", "/startScan.view" })
     public void startScan(HttpServletRequest req, HttpServletResponse response) {
         HttpServletRequest request = wrapRequest(req);
-        mediaScannerService.scanLibrary();
+        scannerManager.scanLibrary();
         getScanStatus(request, response);
     }
 
     @RequestMapping({ "/getScanStatus", "/getScanStatus.view" })
     public void getScanStatus(HttpServletRequest req, HttpServletResponse response) {
         ScanStatus scanStatus = new ScanStatus();
-        scanStatus.setScanning(this.mediaScannerService.isScanning());
-        scanStatus.setCount(this.mediaScannerService.getScanCount());
+        scanStatus.setScanning(this.scannerManager.isScanning());
+        scanStatus.setCount(this.scannerManager.getScannedFileCount());
 
         Response res = createResponse();
         res.setScanStatus(scanStatus);
